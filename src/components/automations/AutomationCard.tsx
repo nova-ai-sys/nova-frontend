@@ -56,7 +56,7 @@ export function AutomationCard({ task, runs, now, busy, canRun = true, onToggle,
   return (
     <Card className={cn('p-4 sm:p-5', !task.enabled && 'bg-muted')}>
       <div className="flex items-start gap-3">
-        <h3 className="min-w-0 flex-1 break-words text-[15px] font-semibold text-fg">{task.name}</h3>
+        <h2 className="min-w-0 flex-1 break-words text-[15px] font-semibold text-fg">{task.name}</h2>
         <span className="flex shrink-0 items-center gap-2 text-sm text-fg-muted">
           <span aria-hidden>{t(task.enabled ? 'automations.card.on' : 'automations.card.off')}</span>
           <Switch

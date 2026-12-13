@@ -151,7 +151,7 @@ describe('TemplateGallery', () => {
     expect(html).toContain('Daily email summary (Gmail)');
     expect(html).toContain('Every day at 08:00');
     expect(html).toContain('Every Friday at 17:00');
-    expect(html).toContain('aria-label="Use the example “Weekly review”"');
+    expect(html).toContain('aria-label="Use this example: Weekly review"');
     expect(html).not.toContain('/connections');
   });
 

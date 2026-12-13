@@ -26,6 +26,7 @@ import {
 import { DocsMarkdown } from '@/components/docs/DocsMarkdown';
 import { Spinner } from '@/components/ui/Spinner';
 import { useDocs, type DocPage } from '@/hooks/useDocs';
+import { useI18n } from '@/lib/i18n';
 
 /**
  * The documentation reader.
@@ -96,6 +97,7 @@ function DocsShellMessage({ children }: { children: React.ReactNode }) {
    DOCS PAGE
    ═══════════════════════════════════════════════════════ */
 export function DocsPage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { slug } = useParams();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -179,6 +181,7 @@ export function DocsPage() {
           </button>
           <button
             onClick={() => setSidebarOpen(false)}
+            aria-label={t('nav.closeMenu')}
             className="cursor-pointer rounded-lg p-1.5 text-fg-muted hover:bg-muted lg:hidden"
           >
             <X className="h-4 w-4" />
@@ -224,6 +227,7 @@ export function DocsPage() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => setSidebarOpen(true)}
+              aria-label={t('nav.openMenu')}
               className="cursor-pointer rounded-lg p-1.5 text-fg-muted hover:bg-muted lg:hidden"
             >
               <Menu className="h-5 w-5" />
@@ -239,6 +243,7 @@ export function DocsPage() {
             href="https://github.com/nova-ai-sys/nova-agent"
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="GitHub"
             className="rounded-lg p-2 text-fg-muted transition-colors hover:bg-muted hover:text-fg"
           >
             <Github className="h-4 w-4" />

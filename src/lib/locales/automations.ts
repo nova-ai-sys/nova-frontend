@@ -113,7 +113,7 @@ export const automations: LocaleModule = {
     'automations.templates.title': 'Start from an example',
     'automations.templates.body': 'Pick one and adjust it. Nothing is created until you save.',
     'automations.templates.use': 'Use this example',
-    'automations.templates.useNamed': 'Use the example “{name}”',
+    'automations.templates.useNamed': 'Use this example: {name}',
     'automations.templates.needs': 'This needs {service} to be connected first.',
     'automations.templates.connect': 'Go to Connections',
 
@@ -271,7 +271,7 @@ export const automations: LocaleModule = {
     'automations.templates.title': 'Empezar con un ejemplo',
     'automations.templates.body': 'Elige uno y ajústalo. No se crea nada hasta que guardes.',
     'automations.templates.use': 'Usar este ejemplo',
-    'automations.templates.useNamed': 'Usar el ejemplo «{name}»',
+    'automations.templates.useNamed': 'Usar este ejemplo: {name}',
     'automations.templates.needs': 'Para esto hay que conectar antes {service}.',
     'automations.templates.connect': 'Ir a Conexiones',
 

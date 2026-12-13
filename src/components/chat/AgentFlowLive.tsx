@@ -538,7 +538,13 @@ function LiveLog({ entries, running }: { entries: LogEntry[]; running: boolean }
           />
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 scrollbar-none">
+      {/* Focusable, so the log can be scrolled from the keyboard. */}
+      <div
+        tabIndex={0}
+        role="group"
+        aria-label={t('flow.activity')}
+        className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 scrollbar-none"
+      >
         {entries.length === 0 ? (
           <p className="text-[11px] text-fg-subtle">{t('flow.activityEmpty')}</p>
         ) : (
@@ -815,6 +821,7 @@ export function AgentFlow({ plan, taskStates }: AgentFlowProps) {
         animate={{ width: `${Math.round(progress * 100)}%` }}
         transition={{ duration: 0.4, ease: 'easeOut' }}
         role="progressbar"
+        aria-label={t('flow.title')}
         aria-valuenow={settled}
         aria-valuemin={0}
         aria-valuemax={plan.length}
