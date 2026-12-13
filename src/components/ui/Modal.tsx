@@ -17,6 +17,13 @@ interface ModalProps {
   footer?: ReactNode;
   /** Tailwind max-width class for the dialog. Defaults to the classic form-modal size. */
   maxWidthClassName?: string;
+  /**
+   * `dialog` (the default) is as tall as its content and scrolls its body.
+   * `viewer` is a near-fullscreen frame (the whole screen on a phone) whose
+   * body has a fixed size and no padding, for content that fills it and
+   * handles its own movement: a canvas, a diagram.
+   */
+  size?: 'dialog' | 'viewer';
   /** Tailwind z-index class. Raise it to stack above another overlay. */
   zIndexClassName?: string;
 }
@@ -31,13 +38,15 @@ export function Modal({
   description,
   children,
   footer,
-  maxWidthClassName = 'max-w-lg',
+  maxWidthClassName,
+  size = 'dialog',
   zIndexClassName = 'z-50',
 }: ModalProps) {
   const titleId = useId();
   const descriptionId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const { t } = useI18n();
+  const viewer = size === 'viewer';
 
   // The dialog is in the page while it is open and until its exit animation
   // has finished; the rest of the time this component renders nothing at all.
@@ -145,15 +154,21 @@ export function Modal({
             aria-describedby={description ? descriptionId : undefined}
             tabIndex={-1}
             className={cn(
-              'focus-plain relative z-10 flex max-h-[92dvh] w-full flex-col rounded-t-2xl border border-line bg-raised shadow-overlay sm:rounded-2xl',
-              maxWidthClassName,
+              'focus-plain relative z-10 flex w-full flex-col border border-line bg-raised shadow-overlay sm:rounded-2xl',
+              viewer ? 'h-dvh sm:h-[90dvh]' : 'max-h-[92dvh] rounded-t-2xl',
+              maxWidthClassName ?? (viewer ? 'sm:max-w-[95vw]' : 'max-w-lg'),
             )}
             initial={{ y: 12, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 12, opacity: 0 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
           >
-            <div className="flex items-start gap-4 px-6 pb-3 pt-5">
+            <div
+              className={cn(
+                'flex items-start gap-4',
+                viewer ? 'px-4 pb-3 pt-[calc(0.875rem+env(safe-area-inset-top))] sm:px-5 sm:pt-4' : 'px-6 pb-3 pt-5',
+              )}
+            >
               <div className="min-w-0 flex-1">
                 <h2 id={titleId} className="text-base font-semibold text-fg">
                   {title}
@@ -168,7 +183,11 @@ export function Modal({
                 <X className="h-4 w-4" />
               </Button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-1 scrollbar-thin">{children}</div>
+            {viewer ? (
+              <div className="min-h-0 flex-1 overflow-hidden border-t border-line sm:rounded-b-2xl">{children}</div>
+            ) : (
+              <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-1 scrollbar-thin">{children}</div>
+            )}
             {footer && (
               <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-4 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]">
                 {footer}
