@@ -84,14 +84,6 @@ export interface ChatMessage {
   run_id?: string | null;
 }
 
-export interface ChatResponse {
-  response: string;
-  tools_used: ToolInfo[];
-  token_usage: TokenUsage | null;
-  total_tokens: number;
-  iteration_count: number;
-}
-
 export interface HistoryResponse {
   session_id: string;
   messages: ChatMessage[];
@@ -109,11 +101,6 @@ export interface SessionSummary {
   updated_at: number; // epoch seconds
 }
 
-export interface SessionListResponse {
-  sessions: SessionSummary[];
-}
-
-export type Theme = 'light' | 'dark';
 
 /* ── Settings ─────────────────────────────────────────────── */
 
@@ -515,4 +502,26 @@ export interface SystemMetrics {
   network: NetworkMetrics | null;
   models_path: string | null;
   process: ProcessMetrics | null;
+}
+
+/* ── Pending actions (confirm before NOVA acts on a service) ── */
+
+export type PendingActionStatus =
+  | 'pending'
+  | 'running'
+  | 'done'
+  | 'failed'
+  | 'cancelled'
+  | 'expired';
+
+export interface PendingAction {
+  id: string;
+  tool: string;
+  args: Record<string, unknown>;
+  session_id: string | null;
+  origin: 'chat' | 'automation' | 'a2a' | string;
+  status: PendingActionStatus;
+  created_at: string;
+  resolved_at: string | null;
+  result: string | null;
 }

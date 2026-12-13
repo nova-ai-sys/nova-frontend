@@ -80,7 +80,26 @@ let idCounter = 0;
 const nextId = () => `msg-${++idCounter}-${Date.now()}`;
 const RUNS_STORAGE_KEY = 'nova-chat-runs-v1';
 
+// Writing every run to localStorage is a JSON.stringify of every pending
+// message in every session; doing it once per streamed token made long
+// answers stutter. Coalesce writes, and flush whatever is pending on unload.
+const PERSIST_DELAY_MS = 500;
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+
 function persistRuns(): void {
+  if (persistTimer !== null) return;
+  persistTimer = setTimeout(flushRuns, PERSIST_DELAY_MS);
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => flushRuns());
+}
+
+function flushRuns(): void {
+  if (persistTimer !== null) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
+  }
   if (typeof window === 'undefined' || !('localStorage' in window)) return;
 
   try {
@@ -159,7 +178,9 @@ function hydrateRuns(): void {
         controller: null,
         streamText: typeof value.streamingContent === 'string' ? value.streamingContent : '',
         lastUserContent: typeof value.lastUserContent === 'string' ? value.lastUserContent : '',
-        queue: Array.isArray(value.queue) ? value.queue : [],
+        // A queued message from before the reload would otherwise be sent
+        // whenever some later run finishes, out of order. Drop it.
+        queue: [],
         modelLoadingTimer: null,
         hasReceivedToken: !!value.streamingContent || run.isLoading,
       });
@@ -506,16 +527,20 @@ async function runStream(sessionId: string, content: string): Promise<void> {
     }
   } finally {
     clearModelLoadingTimer(internal);
-    patch(sessionId, { statusMessage: null });
+    // Discarded while streaming (the chat was deleted): patching now would
+    // re-create the run and persist the deleted chat back into storage.
+    if (internals.get(sessionId) === internal) {
+      patch(sessionId, { statusMessage: null });
 
-    const nextMessage = internal.queue.shift();
-    if (nextMessage) {
-      // Keep isLoading true — immediately process next in queue
-      internal.streamText = '';
-      void runStream(sessionId, nextMessage);
-    } else {
-      internal.controller = null;
-      patch(sessionId, { isLoading: false, settledAt: Date.now() });
+      const nextMessage = internal.queue.shift();
+      if (nextMessage) {
+        // Keep isLoading true — immediately process next in queue
+        internal.streamText = '';
+        void runStream(sessionId, nextMessage);
+      } else {
+        internal.controller = null;
+        patch(sessionId, { isLoading: false, settledAt: Date.now() });
+      }
     }
   }
 }
@@ -588,10 +613,6 @@ export function retry(sessionId: string): void {
   void runStream(sessionId, internal.lastUserContent);
 }
 
-export function clearError(sessionId: string): void {
-  if (runs.has(sessionId)) patch(sessionId, { error: null });
-}
-
 /** Drop every pending message, keeping any in-flight stream untouched. */
 export function resetPending(sessionId: string): void {
   if (runs.has(sessionId)) patch(sessionId, { pending: [] });
@@ -621,11 +642,6 @@ export function releaseIfSettledBefore(sessionId: string, since: number): void {
   const run = runs.get(sessionId);
   if (!run || run.isLoading) return;
   if (run.settledAt !== null && run.settledAt <= since) discard(sessionId);
-}
-
-/** Drop every session's state — used when the signed-in user changes. */
-export function discardAll(): void {
-  for (const sessionId of [...runs.keys()]) discard(sessionId);
 }
 
 /** Drop all state for a session (its stream too, if any). */

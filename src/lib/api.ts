@@ -1,22 +1,6 @@
-import type { AuthorizeUrlResponse, ChatResponse, ConnectionListResponse, GitHubManifestResponse, DocumentDeleteResponse, DocumentInfo, DocumentListResponse, EpisodeListResponse, FactListResponse, HistoryResponse, MemoryClearResponse, OllamaCatalogModel, OllamaModel, OllamaStatus, ProviderTestResult, PullProgress, ScheduledTask, ScheduledTaskListResponse, SessionSummary, SettingsData, StreamEvent, StreamReplanEvent, StreamTaskEndEvent, StreamTaskRetryEvent, SystemMetrics, TaskExecutionListResponse, ToolInfo } from './types';
+import type { AuthorizeUrlResponse, ConnectionListResponse, GitHubManifestResponse, DocumentDeleteResponse, DocumentInfo, DocumentListResponse, EpisodeListResponse, FactListResponse, HistoryResponse, MemoryClearResponse, OllamaCatalogModel, OllamaModel, OllamaStatus, PendingAction, ProviderTestResult, PullProgress, ScheduledTask, ScheduledTaskListResponse, SessionSummary, SettingsData, StreamEvent, StreamReplanEvent, StreamTaskEndEvent, StreamTaskRetryEvent, SystemMetrics, TaskExecutionListResponse, ToolInfo } from './types';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
-
-export async function sendMessage(
-  sessionId: string,
-  message: string
-): Promise<ChatResponse> {
-  const res = await fetch(`${API_BASE}/api/v1/chat`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, session_id: sessionId }),
-  });
-  if (!res.ok) {
-    const detail = await res.text();
-    throw new Error(`API error ${res.status}: ${detail}`);
-  }
-  return res.json() as Promise<ChatResponse>;
-}
 
 export async function listSessions(): Promise<SessionSummary[]> {
   const res = await fetch(`${API_BASE}/api/v1/chat/history`);
@@ -51,9 +35,47 @@ export async function stopGeneration(sessionId: string): Promise<boolean> {
 }
 
 export async function clearHistory(sessionId: string): Promise<void> {
-  await fetch(`${API_BASE}/api/v1/chat/history/${sessionId}`, {
+  const res = await fetch(`${API_BASE}/api/v1/chat/history/${encodeURIComponent(sessionId)}`, {
     method: 'DELETE',
   });
+  if (!res.ok) throw new Error(`API error ${res.status}`);
+}
+
+/* ── Server-sent events ───────────────────────────────────── */
+
+/**
+ * Read a `text/event-stream` body and hand each `data:` payload, parsed as
+ * JSON, to `onData`. Events may arrive split across chunks or several to a
+ * chunk; malformed payloads are skipped without ending the stream; a last
+ * event without a trailing newline is still delivered.
+ */
+export async function readSse(res: Response, onData: (data: unknown) => void): Promise<void> {
+  if (!res.body) return;
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  const handle = (line: string) => {
+    if (!line.startsWith('data: ')) return;
+    let data: unknown;
+    try {
+      data = JSON.parse(line.slice(6));
+    } catch {
+      return; // malformed event: skip it, keep the stream
+    }
+    onData(data);
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() ?? '';
+    lines.forEach(handle);
+  }
+  buffer += decoder.decode();
+  if (buffer) handle(buffer);
 }
 
 /* ── Streaming chat ───────────────────────────────────────── */
@@ -87,7 +109,6 @@ export async function sendMessageStream(
 ): Promise<void> {
   const res = await fetch(`${API_BASE}/api/v1/chat/stream`, {
     method: 'POST',
-    // The JWT tells the backend whose connected accounts the agent acts on.
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message, session_id: sessionId }),
     signal,
@@ -99,65 +120,47 @@ export async function sendMessageStream(
     return;
   }
 
-  const reader = res.body!.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split('\n');
-    buffer = lines.pop() || '';
-
-    for (const line of lines) {
-      if (!line.startsWith('data: ')) continue;
-      try {
-        const event = JSON.parse(line.slice(6)) as StreamEvent;
-        switch (event.type) {
-          case 'plan':
-            callbacks.onPlan?.(event.tasks);
-            break;
-          case 'token':
-            callbacks.onToken(event.content);
-            break;
-          case 'task_start':
-            callbacks.onTaskStart?.(event);
-            break;
-          case 'task_end':
-            callbacks.onTaskEnd?.(event);
-            break;
-          case 'task_retry':
-            callbacks.onTaskRetry?.(event);
-            break;
-          case 'replan':
-            callbacks.onReplan?.(event);
-            break;
-          case 'tool_start':
-            callbacks.onToolStart(event.name, event.task_id);
-            break;
-          case 'tool_end':
-            callbacks.onToolEnd({ name: event.name, result: event.result }, event.task_id);
-            break;
-          case 'done':
-            callbacks.onDone(event);
-            break;
-          case 'error':
-            callbacks.onError(event.message);
-            break;
-          case 'status':
-            callbacks.onStatus?.(event.message);
-            break;
-          case 'cancelled':
-            callbacks.onCancelled?.();
-            break;
-        }
-      } catch {
-        /* skip malformed SSE */
-      }
+  await readSse(res, (data) => {
+    const event = data as StreamEvent;
+    switch (event.type) {
+      case 'plan':
+        callbacks.onPlan?.(event.tasks);
+        break;
+      case 'token':
+        callbacks.onToken(event.content);
+        break;
+      case 'task_start':
+        callbacks.onTaskStart?.(event);
+        break;
+      case 'task_end':
+        callbacks.onTaskEnd?.(event);
+        break;
+      case 'task_retry':
+        callbacks.onTaskRetry?.(event);
+        break;
+      case 'replan':
+        callbacks.onReplan?.(event);
+        break;
+      case 'tool_start':
+        callbacks.onToolStart(event.name, event.task_id);
+        break;
+      case 'tool_end':
+        callbacks.onToolEnd({ name: event.name, result: event.result }, event.task_id);
+        break;
+      case 'done':
+        callbacks.onDone(event);
+        break;
+      case 'error':
+        callbacks.onError(event.message);
+        break;
+      case 'status':
+        callbacks.onStatus?.(event.message);
+        break;
+      case 'cancelled':
+        callbacks.onCancelled?.();
+        break;
     }
-  }
+  });
 }
 
 /* ── Title generation ─────────────────────────────────────── */
@@ -262,24 +265,7 @@ export async function pullOllamaModel(
   });
   if (!res.ok || !res.body) throw new Error(`API error ${res.status}`);
 
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split('\n');
-    buffer = lines.pop() || '';
-    for (const line of lines) {
-      if (!line.startsWith('data: ')) continue;
-      try {
-        onProgress(JSON.parse(line.slice(6)) as PullProgress);
-      } catch {
-        /* skip malformed SSE */
-      }
-    }
-  }
+  await readSse(res, (data) => onProgress(data as PullProgress));
 }
 
 /* ── Host resource metrics ────────────────────────────────── */
@@ -469,13 +455,6 @@ export async function saveProviderCredentials(
   }
 }
 
-export async function clearProviderCredentials(provider: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/v1/connections/${provider}/credentials`, {
-    method: 'DELETE',
-  });
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-}
-
 /** Fetch the GitHub App manifest the setup popup has to submit. */
 export async function getGitHubManifest(
   name: string,
@@ -494,3 +473,26 @@ export async function getGitHubManifest(
   }
   return res.json() as Promise<GitHubManifestResponse>;
 }
+
+/* ── Pending actions ──────────────────────────────────────── */
+
+export async function listPendingActions(): Promise<PendingAction[]> {
+  const res = await fetch(`${API_BASE}/api/v1/actions`);
+  if (!res.ok) throw new Error(`API error ${res.status}`);
+  const data = (await res.json()) as { actions: PendingAction[] };
+  return data.actions;
+}
+
+async function resolveAction(id: string, verb: 'confirm' | 'cancel'): Promise<PendingAction> {
+  const res = await fetch(`${API_BASE}/api/v1/actions/${encodeURIComponent(id)}/${verb}`, {
+    method: 'POST',
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.detail ?? `API error ${res.status}`);
+  }
+  return res.json() as Promise<PendingAction>;
+}
+
+export const confirmAction = (id: string) => resolveAction(id, 'confirm');
+export const cancelAction = (id: string) => resolveAction(id, 'cancel');

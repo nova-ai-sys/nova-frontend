@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect, useMemo, useSyncExternalStore } from 'react';
-import { getHistory, clearHistory } from '@/lib/api';
+import { getHistory } from '@/lib/api';
 import * as chatRuns from '@/lib/chatRuns';
 import type { DisplayMessage } from '@/lib/chatRuns';
 import type { AgentPlanTask, ChatMessage } from '@/lib/types';
@@ -201,14 +201,6 @@ export function useChat(sessionId: string) {
     }
   }, [sessionId]);
 
-  const clear = useCallback(async () => {
-    await clearHistory(sessionId);
-    chatRuns.discard(sessionId);
-    setHistoryMessages([]);
-    setTotalTokens(0);
-    setIterationCount(0);
-  }, [sessionId]);
-
   return {
     messages,
     isLoading: run.isLoading,
@@ -227,6 +219,5 @@ export function useChat(sessionId: string) {
     retry,
     editMessage,
     loadHistory,
-    clear,
   } as const;
 }

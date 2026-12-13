@@ -3,12 +3,17 @@
  * Supports plain text files and PDFs.
  */
 
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
-
-GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url,
-).toString();
+// pdf.js is loaded on the first PDF, not with the app: statically imported it
+// was most of the main bundle, paid on every page load by people who never
+// attach a PDF.
+async function loadPdfJs() {
+  const pdfjs = await import('pdfjs-dist');
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+    'pdfjs-dist/build/pdf.worker.min.mjs',
+    import.meta.url,
+  ).toString();
+  return pdfjs;
+}
 
 const TEXT_EXTENSIONS = new Set([
   // Documents
@@ -39,8 +44,6 @@ export interface FileReadResult {
   size: number;
 }
 
-export type FileReadError = { name: string; reason: string };
-
 function getExtension(name: string): string {
   return name.split('.').pop()?.toLowerCase() ?? '';
 }
@@ -52,6 +55,7 @@ export function isSupported(name: string): boolean {
 
 async function readPdf(file: File): Promise<string> {
   const buffer = await file.arrayBuffer();
+  const { getDocument } = await loadPdfJs();
   const pdf = await getDocument({ data: buffer }).promise;
   const pages: string[] = [];
 

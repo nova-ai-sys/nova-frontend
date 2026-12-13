@@ -75,6 +75,14 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
     }
   }, []);
 
+  // Read through a ref: `t` changes with the language, and the language
+  // switch lives in this panel, so depending on it reset the whole panel
+  // (typed key, test results) on every language change.
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
+
   const loadAll = useCallback(async () => {
     setMsg(''); setTempMsg(''); setTestError('');
     setProviderModels([]); setApiKey('');
@@ -84,10 +92,10 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
       setProvider(s.provider);
       setTemperature(s.temperature);
     } catch {
-      setMsg(t('set.loadError'));
+      setMsg(tRef.current('set.loadError'));
     }
     await refreshOllama();
-  }, [refreshOllama, t]);
+  }, [refreshOllama]);
 
   useEffect(() => { if (open) loadAll(); }, [open, loadAll]);
 

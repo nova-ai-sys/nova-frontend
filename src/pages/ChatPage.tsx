@@ -185,7 +185,13 @@ export function ChatPage() {
     chatHistoryRef.current = chatHistory;
   }, [chatHistory]);
 
+  // Whether the sidebar list has arrived. Until it has, "not in the list" says
+  // nothing: on a reload of /chat/:id the list is still empty, and returning
+  // early then left the page on the welcome screen for good.
+  const [sessionsLoaded, setSessionsLoaded] = useState(false);
+
   useEffect(() => {
+    if (!sessionsLoaded) return;
     const existsInHistory = chatHistoryRef.current.some((e) => e.id === activeSessionId);
     if (!existsInHistory) return;
 
@@ -194,7 +200,7 @@ export function ChatPage() {
         setChatHistory((prev) => prev.filter((e) => e.id !== activeSessionId));
       }
     });
-  }, [loadHistory, activeSessionId]);
+  }, [loadHistory, activeSessionId, sessionsLoaded]);
 
   useEffect(() => {
     const savedHistory = loadPersistedHistory(storageKey);
@@ -227,11 +233,13 @@ export function ChatPage() {
         for (const s of sessions) titleGeneratedFor.current.add(s.session_id);
         for (const e of savedHistory) titleGeneratedFor.current.add(e.id);
         setChatHistory([...merged, ...localOnly]);
+        setSessionsLoaded(true);
       })
       .catch(() => {
         // Backend unreachable — fall back to local history only.
         for (const e of savedHistory) titleGeneratedFor.current.add(e.id);
         if (savedHistory.length > 0) setChatHistory(savedHistory);
+        setSessionsLoaded(true);
       });
   }, []);
 
@@ -330,7 +338,14 @@ export function ChatPage() {
     // right after it was deleted, and the chat would come back on its own.
     if (chatRuns.getRun(id).isLoading) await chatRuns.stop(id);
     chatRuns.discard(id);
-    await clearHistory(id);
+    try {
+      await clearHistory(id);
+    } catch (err) {
+      // The server still has it, so the sidebar keeps it: removing it here
+      // only for it to come back on the next reload reads as a ghost chat.
+      console.error('Could not delete chat', id, err);
+      return;
+    }
     setChatHistory((prev) => prev.filter((e) => e.id !== id));
     if (id === activeSessionId) {
       goToNewChat();
@@ -421,6 +436,8 @@ export function ChatPage() {
               onStop={stop}
               onRetry={retry}
               onEditMessage={editMessage}
+              sessionId={activeSessionId}
+              onActionResolved={() => void loadHistory()}
             />
 
             <AnimatePresence>

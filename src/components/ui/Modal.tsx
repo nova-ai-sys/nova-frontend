@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
@@ -23,7 +23,7 @@ export function Modal({
   maxWidthClassName = 'max-w-lg',
   zIndexClassName = 'z-50',
 }: ModalProps) {
-  const overlayRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -45,19 +45,20 @@ export function Modal({
     <AnimatePresence>
       {open && (
         <motion.div
-          ref={overlayRef}
           className={`fixed inset-0 ${zIndexClassName} flex items-center justify-center p-4`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          onClick={(e) => {
-            if (e.target === overlayRef.current) onClose();
-          }}
         >
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" />
+          {/* The backdrop covers the overlay, so it is what receives the
+              outside click; a target check on the overlay never matched. */}
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
 
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
             className={`relative z-10 w-full ${maxWidthClassName} rounded-xl border border-surface-700/50 bg-surface-900 p-6 shadow-2xl`}
             initial={{ scale: 0.95, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
@@ -65,8 +66,8 @@ export function Modal({
             transition={{ duration: 0.15, ease: 'easeOut' }}
           >
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">{title}</h2>
-              <Button variant="ghost" size="icon" onClick={onClose}>
+              <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
+              <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
                 <X className="h-4 w-4" />
               </Button>
             </div>

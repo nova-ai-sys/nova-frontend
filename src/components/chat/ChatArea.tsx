@@ -7,6 +7,7 @@ import { WelcomeScreen } from './WelcomeScreen';
 import { NovaSparkle } from '@/components/ui/NovaSparkle';
 import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
 import { ToolBadge } from './ToolBadge';
+import { PendingActions } from './PendingActions';
 import { AgentFlow, MESSAGE_COLUMN_CLASS, type TaskStateInfo } from './AgentFlowLive';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { useToast } from '@/components/ui/Toast';
@@ -109,6 +110,8 @@ interface ChatAreaProps {
   onStop?: () => void;
   onRetry: () => void;
   onEditMessage: (id: string, newContent: string) => void;
+  sessionId: string;
+  onActionResolved?: () => void;
 }
 
 export function ChatArea({
@@ -125,6 +128,8 @@ export function ChatArea({
   onStop,
   onRetry,
   onEditMessage,
+  sessionId,
+  onActionResolved,
 }: ChatAreaProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -162,14 +167,32 @@ export function ChatArea({
      still streaming there is no obvious way back down. The button only exists
      once there is somewhere to go: within a screen of the end it would just be
      clutter over the conversation. */
+  // Whether new content should keep the view at the end. Only scrolling *up*
+  // unpins it -- our own smooth scrolls only ever go down -- so a reader who
+  // scrolled up stays put while tokens stream in, and the jump-to-end button
+  // (or reaching the end again) re-pins it.
+  const pinnedToEnd = useRef(true);
+  const lastScrollTop = useRef(0);
+
   const syncJumpToEnd = useCallback(() => {
     const el = scrollerRef.current;
     if (!el) return;
-    setShowJumpToEnd(el.scrollHeight - el.scrollTop - el.clientHeight > 160);
+    const away = el.scrollHeight - el.scrollTop - el.clientHeight > 160;
+    if (!away) pinnedToEnd.current = true;
+    else if (el.scrollTop < lastScrollTop.current - 2) pinnedToEnd.current = false;
+    lastScrollTop.current = el.scrollTop;
+    setShowJumpToEnd(away);
   }, []);
 
+  const lastMessageCount = useRef(messages.length);
+
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const userSent =
+      messages.length > lastMessageCount.current && messages[messages.length - 1]?.role === 'user';
+    lastMessageCount.current = messages.length;
+    if (pinnedToEnd.current || userSent) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
     // Growing the conversation moves the end away without the user scrolling,
     // so the button cannot be left to scroll events alone — re-check once the
     // smooth scroll has landed, which is where the view actually ends up.
@@ -178,6 +201,7 @@ export function ChatArea({
   }, [messages, isLoading, streamingContent, syncJumpToEnd]);
 
   const jumpToEnd = useCallback(() => {
+    pinnedToEnd.current = true;
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
@@ -400,6 +424,14 @@ export function ChatArea({
                   </ErrorBoundary>
                 ))}
               </AnimatePresence>
+
+              <div className={MESSAGE_COLUMN_CLASS}>
+                <PendingActions
+                  sessionId={sessionId}
+                  isLoading={isLoading}
+                  onResolved={onActionResolved}
+                />
+              </div>
 
               {isLoading && (
                 <div className="flex flex-col gap-2">
