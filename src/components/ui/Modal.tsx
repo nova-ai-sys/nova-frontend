@@ -31,6 +31,13 @@ interface ModalProps {
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/**
+ * The dialogs that are open, in the order they opened. One can open over
+ * another (a detail over a viewer): only the last answers the keyboard, so
+ * Escape closes the one on top and Tab stays inside it.
+ */
+const openDialogs: object[] = [];
+
 export function Modal({
   open,
   onClose,
@@ -80,7 +87,11 @@ export function Modal({
     };
     const raf = requestAnimationFrame(focusFirst);
 
+    const self = {};
+    openDialogs.push(self);
+
     const onKeyDown = (e: KeyboardEvent) => {
+      if (openDialogs[openDialogs.length - 1] !== self) return;
       if (e.key === 'Escape') {
         e.stopPropagation();
         onCloseRef.current();
@@ -109,6 +120,7 @@ export function Modal({
     return () => {
       cancelAnimationFrame(raf);
       document.removeEventListener('keydown', onKeyDown);
+      openDialogs.splice(openDialogs.indexOf(self), 1);
       opener?.focus?.();
     };
   }, [open]);

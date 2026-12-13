@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type TouchEvent as ReactTouchEvent, type WheelEvent as ReactWheelEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   Activity,
   Ban,
@@ -15,9 +15,6 @@ import {
   Mail,
   Maximize2,
   Minimize2,
-  Minus,
-  Plus,
-  RotateCcw,
   SkipForward,
   TimerOff,
   Wrench,
@@ -25,6 +22,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
+import { PanZoom, PanZoomButton } from '@/components/ui/PanZoom';
 import { useI18n } from '@/lib/i18n';
 import type { AgentPlanTask, AgentTaskRuntimeState } from '@/lib/types';
 
@@ -86,13 +84,13 @@ function SkillIcon({ skill, className }: { skill: string; className?: string }) 
 }
 
 const STATE_STYLE: Record<TaskStateInfo['state'], { ring: string; icon: string; label: string; text: string; line: string }> = {
-  pending: { ring: 'border-line bg-surface/40', icon: 'bg-muted/80 text-fg-subtle', label: 'flow.stPending', text: 'text-fg-subtle', line: '#3f3f46' },
-  working: { ring: 'border-accent-line bg-muted/70 shadow-card', icon: 'bg-accent-soft text-accent-text', label: 'flow.stWorking', text: 'text-accent-text', line: '#4ade80' },
-  completed: { ring: 'border-accent-line bg-surface/60', icon: 'bg-accent-soft text-accent-text', label: 'flow.stCompleted', text: 'text-accent-text', line: '#10b981' },
-  failed: { ring: 'border-danger-line bg-surface/60', icon: 'bg-danger-soft text-danger-text', label: 'flow.stFailed', text: 'text-danger-text', line: '#ef4444' },
-  canceled: { ring: 'border-line bg-surface/50', icon: 'bg-muted/80 text-fg-subtle', label: 'flow.stCanceled', text: 'text-fg-subtle', line: '#52525b' },
+  pending: { ring: 'border-line bg-surface/40', icon: 'bg-muted/80 text-fg-subtle', label: 'flow.stPending', text: 'text-fg-subtle', line: 'var(--line-strong)' },
+  working: { ring: 'border-accent-line bg-muted/70 shadow-card', icon: 'bg-accent-soft text-accent-text', label: 'flow.stWorking', text: 'text-accent-text', line: 'var(--accent-text)' },
+  completed: { ring: 'border-accent-line bg-surface/60', icon: 'bg-accent-soft text-accent-text', label: 'flow.stCompleted', text: 'text-accent-text', line: 'var(--accent)' },
+  failed: { ring: 'border-danger-line bg-surface/60', icon: 'bg-danger-soft text-danger-text', label: 'flow.stFailed', text: 'text-danger-text', line: 'var(--danger)' },
+  canceled: { ring: 'border-line bg-surface/50', icon: 'bg-muted/80 text-fg-subtle', label: 'flow.stCanceled', text: 'text-fg-subtle', line: 'var(--line-strong)' },
   // Deliberately not red: a skipped task is not broken, it was never attempted.
-  skipped: { ring: 'border-warning-line bg-surface/50', icon: 'bg-warning-soft text-warning-text', label: 'flow.stSkipped', text: 'text-warning-text', line: '#a16207' },
+  skipped: { ring: 'border-warning-line bg-surface/50', icon: 'bg-warning-soft text-warning-text', label: 'flow.stSkipped', text: 'text-warning-text', line: 'var(--warning)' },
 };
 
 function StatusPill({ state }: { state: TaskStateInfo['state'] }) {
@@ -186,10 +184,10 @@ function computeWaves(plan: AgentPlanTask[]): AgentPlanTask[][] {
 }
 
 /** Position of `el`, in unscaled layout pixels relative to `ancestor`.
- * `offsetLeft`/`offsetTop` are layout properties — unaffected by a CSS
- * `transform: scale()` on an intermediate wrapper — which is what lets the
- * connector lines stay correct at any zoom level without recomputing on
- * every zoom change. */
+ * `offsetLeft`/`offsetTop` are layout properties — unaffected by the CSS
+ * transform the canvas pans and zooms with — which is what lets the connector
+ * lines stay correct at any zoom level without recomputing when the view
+ * changes. `ancestor` must be positioned, so the walk up ends on it. */
 function relativePosition(el: HTMLElement, ancestor: HTMLElement): { x: number; y: number } {
   let x = 0;
   let y = 0;
@@ -280,7 +278,7 @@ function TaskDetailModal({
   const { t } = useI18n();
   if (!task) return null;
   return (
-    // z-[60]: the expanded diagram overlay sits at z-50 and this opens on top of it.
+    // z-[60]: the expanded diagram is a Modal at z-50 and this opens on top of it.
     <Modal
       open={open}
       onClose={onClose}
@@ -375,7 +373,7 @@ function RootNode({
   return (
     <div
       ref={innerRef}
-      data-node
+      data-node="root"
       className={`relative flex items-center gap-2 rounded-full border px-4 py-2 transition-colors ${
         running ? 'border-accent-line bg-accent-soft' : 'border-accent-line bg-accent-soft'
       }`}
@@ -418,7 +416,7 @@ function TaskNode({
     <button
       type="button"
       ref={innerRef}
-      data-node
+      data-node={task.id}
       onMouseMove={onHoverMove}
       onMouseLeave={onHoverEnd}
       onClick={onClick}
@@ -575,63 +573,47 @@ interface Edge {
   y2: number;
 }
 
-interface AgentFlowProps {
+function sameEdges(a: Edge[], b: Edge[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((edge, i) => {
+      const other = b[i];
+      return (
+        edge.key === other.key &&
+        edge.x1 === other.x1 &&
+        edge.y1 === other.y1 &&
+        edge.x2 === other.x2 &&
+        edge.y2 === other.y2
+      );
+    })
+  );
+}
+
+interface FlowDiagramProps {
   plan: AgentPlanTask[];
+  waves: AgentPlanTask[][];
   taskStates: Record<string, TaskStateInfo>;
+  /** Whether any agent is working, which is what makes the root pulse. */
+  working: boolean;
+  onHover: (taskId: string, e: ReactMouseEvent) => void;
+  onHoverEnd: (taskId: string) => void;
+  onOpen: (taskId: string) => void;
 }
 
 /**
- * Width cap for message bubbles. The conversation column itself is wider than
- * this (see `ChatArea`) so the flow diagram has room to breathe; text stays at
- * a readable measure by opting into this class instead.
+ * The nodes and the lines between them, at their natural size. It goes on a
+ * `PanZoom` canvas, which moves and scales it as a whole; the lines are
+ * measured in layout pixels, which the canvas's transform does not touch, and
+ * measured again whenever the plan or the size of the diagram changes — the
+ * plan can grow while agents are still running.
  */
-export const MESSAGE_COLUMN_CLASS = 'mx-auto w-full max-w-3xl';
-
-const ZOOM_MIN = 0.5;
-const ZOOM_MAX = 2.5;
-const ZOOM_STEP = 0.15;
-/** The fullscreen view exists to see the diagram big — start it zoomed in. */
-const EXPANDED_ZOOM = 1.8;
-
-/**
- * Inline branching flow diagram: NOVA at the root, fanning out into the
- * agents the orchestrator dispatched, wired by actual dependency (not just
- * wave order) so a task only connects to the specific step it waited on.
- * Cards show just an icon and a name; hover previews everything else next to
- * the cursor. Pan by dragging or scrolling, zoom with the controls, the
- * wheel, or a pinch gesture.
- */
-export function AgentFlow({ plan, taskStates }: AgentFlowProps) {
-  const { t } = useI18n();
-  // Inline and fullscreen keep their own zoom: the big view opens zoomed in,
-  // and closing it must not drag that zoom back into the chat.
-  const [inlineZoom, setInlineZoom] = useState(1);
-  const [expandedZoom, setExpandedZoom] = useState(EXPANDED_ZOOM);
-  const [hover, setHover] = useState<{ taskId: string; x: number; y: number } | null>(null);
+function FlowDiagram({ plan, waves, taskStates, working, onHover, onHoverEnd, onOpen }: FlowDiagramProps) {
   const [edges, setEdges] = useState<Edge[]>([]);
-  const [contentSize, setContentSize] = useState({ w: 0, h: 0 });
-  const [expanded, setExpanded] = useState(false);
-  const [clickedTaskId, setClickedTaskId] = useState<string | null>(null);
-
-  const viewportRef = useRef<HTMLDivElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const nodeRefs = useRef(new Map<string, HTMLButtonElement>());
-  const drag = useRef<{ x: number; y: number; scrollLeft: number; scrollTop: number } | null>(null);
-  /** Two-finger gesture in progress: the span between the fingers when it
-   *  started, and the zoom it started from. */
-  const pinch = useRef<{ distance: number; zoom: number } | null>(null);
 
-  const waves = useMemo(() => computeWaves(plan), [plan]);
-  const waveOf = useMemo(() => {
-    const map = new Map<string, number>();
-    waves.forEach((wave, i) => wave.forEach((task) => map.set(task.id, i)));
-    return map;
-  }, [waves]);
-  const topology = plan.map((task) => `${task.id}:${task.depends_on.join(',')}`).join('|');
-  const log = useMemo(() => buildLog(plan, taskStates, waveOf, t), [plan, taskStates, waveOf, t]);
-
-  useLayoutEffect(() => {
+  const measure = useCallback(() => {
     const wrapper = wrapperRef.current;
     const root = rootRef.current;
     if (!wrapper || !root) return;
@@ -658,10 +640,140 @@ export function AgentFlow({ plan, taskStates }: AgentFlowProps) {
         }
       }
     }
-    setEdges(next);
-    setContentSize({ w: wrapper.scrollWidth, h: wrapper.scrollHeight });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [topology, expanded]);
+    setEdges((previous) => (sameEdges(previous, next) ? previous : next));
+  }, [plan]);
+
+  // Before the first paint and after every change of plan, so a node never
+  // shows without its line; and whenever the diagram's own size changes (a
+  // label in another language, a font that arrives late).
+  useLayoutEffect(() => {
+    const wrapper = wrapperRef.current;
+    if (!wrapper) return;
+    // Reading the layout React has just committed is what a layout effect is
+    // for; waiting for the observer would paint one frame without the lines.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(wrapper);
+    return () => observer.disconnect();
+  }, [measure]);
+
+  return (
+    <div ref={wrapperRef} className="relative flex w-max flex-col items-center gap-8 p-3">
+      <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+        {edges.map((edge) => {
+          const midY = (edge.y1 + edge.y2) / 2;
+          const state = taskStates[edge.target]?.state ?? 'pending';
+          const active = state === 'working';
+          return (
+            <path
+              key={edge.key}
+              data-edge={edge.key}
+              d={`M ${edge.x1} ${edge.y1} C ${edge.x1} ${midY}, ${edge.x2} ${midY}, ${edge.x2} ${edge.y2}`}
+              fill="none"
+              stroke={STATE_STYLE[state].line}
+              strokeWidth={active ? 2 : 1.5}
+              strokeOpacity={active ? 0.95 : 0.6}
+              strokeDasharray={active ? '5 5' : undefined}
+            >
+              {/* Dashes crawl towards the agent that is currently working. */}
+              {active && (
+                <animate attributeName="stroke-dashoffset" from="20" to="0" dur="0.9s" repeatCount="indefinite" />
+              )}
+            </path>
+          );
+        })}
+      </svg>
+
+      <RootNode innerRef={(el) => { rootRef.current = el; }} plan={plan} running={working} />
+
+      {waves.map((wave, wi) => (
+        <div key={wi} className="flex gap-4">
+          {wave.map((task) => (
+            <TaskNode
+              key={task.id}
+              innerRef={(el) => {
+                if (el) nodeRefs.current.set(task.id, el);
+                else nodeRefs.current.delete(task.id);
+              }}
+              task={task}
+              info={taskStates[task.id] ?? { state: 'pending' }}
+              onHoverMove={(e) => onHover(task.id, e)}
+              onHoverEnd={() => onHoverEnd(task.id)}
+              onClick={() => onOpen(task.id)}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+interface AgentFlowProps {
+  plan: AgentPlanTask[];
+  taskStates: Record<string, TaskStateInfo>;
+}
+
+/**
+ * Width cap for message bubbles. The conversation column itself is wider than
+ * this (see `ChatArea`) so the flow diagram has room to breathe; text stays at
+ * a readable measure by opting into this class instead.
+ */
+export const MESSAGE_COLUMN_CLASS = 'mx-auto w-full max-w-3xl';
+
+/** The inline canvas is as tall as the fitted diagram needs, within these. */
+const INLINE_HEIGHT = { min: 200, max: 520 };
+/** The viewer exists to see the diagram big, so "Fit" may enlarge it there. */
+const VIEWER_FIT_ZOOM = 2;
+
+/**
+ * Branching flow diagram: NOVA at the root, fanning out into the agents the
+ * orchestrator dispatched, wired by actual dependency (not just wave order) so
+ * a task only connects to the specific step it waited on. Cards show just an
+ * icon and a name; hover previews everything else next to the cursor, and a
+ * click opens the whole detail.
+ *
+ * It sits on the same pan-and-zoom canvas as the documentation's diagrams. In
+ * the chat it is fitted to the column, and a plain wheel still scrolls the
+ * conversation (⌘/Ctrl + wheel or a pinch zooms); the expand button opens it
+ * in the viewer, where the wheel zooms towards the pointer and the live log
+ * sits beside it.
+ */
+export function AgentFlow({ plan, taskStates }: AgentFlowProps) {
+  const { t } = useI18n();
+  const [hover, setHover] = useState<{ taskId: string; x: number; y: number } | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [clickedTaskId, setClickedTaskId] = useState<string | null>(null);
+  const expandButton = useRef<HTMLButtonElement | null>(null);
+  const wasExpanded = useRef(false);
+
+  const waves = useMemo(() => computeWaves(plan), [plan]);
+  const waveOf = useMemo(() => {
+    const map = new Map<string, number>();
+    waves.forEach((wave, i) => wave.forEach((task) => map.set(task.id, i)));
+    return map;
+  }, [waves]);
+  const log = useMemo(() => buildLog(plan, taskStates, waveOf, t), [plan, taskStates, waveOf, t]);
+
+  // Closing the viewer puts the focus back on the button that opened it. The
+  // Modal restores focus to whatever had it, but a browser that does not focus
+  // a button on click (Safari) leaves it nothing to restore.
+  useEffect(() => {
+    if (wasExpanded.current && !expanded) expandButton.current?.focus();
+    wasExpanded.current = expanded;
+  }, [expanded]);
+
+  const onHover = useCallback((taskId: string, e: ReactMouseEvent) => {
+    // A button held down is a drag across the node, not a look at it.
+    setHover(e.buttons === 0 ? { taskId, x: e.clientX, y: e.clientY } : null);
+  }, []);
+  const onHoverEnd = useCallback((taskId: string) => {
+    setHover((current) => (current?.taskId === taskId ? null : current));
+  }, []);
+  const onOpen = useCallback((taskId: string) => {
+    setHover(null);
+    setClickedTaskId(taskId);
+  }, []);
 
   if (plan.length === 0) return null;
 
@@ -672,272 +784,142 @@ export function AgentFlow({ plan, taskStates }: AgentFlowProps) {
     0,
   );
 
-  const zoom = expanded ? expandedZoom : inlineZoom;
-  const setZoom = expanded ? setExpandedZoom : setInlineZoom;
-  const zoomBy = (delta: number) => setZoom((z) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, +(z + delta).toFixed(2))));
-  const toggleExpanded = () => {
-    setExpanded((wasExpanded) => {
-      if (!wasExpanded) setExpandedZoom(EXPANDED_ZOOM);
-      return !wasExpanded;
-    });
-  };
+  const hoveredTask = hover ? plan.find((task) => task.id === hover.taskId) : undefined;
+  const clickedTask = clickedTaskId ? plan.find((task) => task.id === clickedTaskId) ?? null : null;
 
-  const onWheel = (e: ReactWheelEvent) => {
-    if (!e.ctrlKey && !e.metaKey) return; // plain wheel still scrolls/pans normally
-    e.preventDefault();
-    zoomBy(e.deltaY > 0 ? -ZOOM_STEP : ZOOM_STEP);
-  };
+  const summary = done
+    ? failed + canceled > 0
+      ? t('flow.completedFailed', { done: completed, total: plan.length, failed: failed + canceled })
+      : t('flow.completed', { done: completed, total: plan.length })
+    : working === 1
+      ? t('flow.runningOne')
+      : t('flow.runningMany', { n: working });
+  const summaryClassName = failed > 0 ? 'text-danger-text' : 'text-accent-text';
 
-  const onMouseDown = (e: ReactMouseEvent) => {
-    if ((e.target as HTMLElement).closest('[data-node]')) return;
-    const vp = viewportRef.current;
-    if (!vp) return;
-    drag.current = { x: e.clientX, y: e.clientY, scrollLeft: vp.scrollLeft, scrollTop: vp.scrollTop };
-  };
-  const onMouseMove = (e: ReactMouseEvent) => {
-    if (!drag.current) return;
-    const vp = viewportRef.current;
-    if (!vp) return;
-    vp.scrollLeft = drag.current.scrollLeft - (e.clientX - drag.current.x);
-    vp.scrollTop = drag.current.scrollTop - (e.clientY - drag.current.y);
-  };
-  const endDrag = () => {
-    drag.current = null;
-  };
+  /* Running cost: it climbs as each agent finishes, rather than appearing
+     only once the whole turn has settled. */
+  const tokens = spentTokens > 0 && (
+    <>
+      <Zap className="h-2.5 w-2.5 text-accent-text" />
+      {spentTokens.toLocaleString()} {t('flow.tokens')}
+    </>
+  );
 
-  /* Pinch to zoom. The page itself has zoom switched off (see index.html), so
-     the diagram is the one place a pinch still means something — and without
-     this the touch zoom would only be reachable through the +/- buttons. One
-     finger is left alone: that is the viewport's own scroll, which is how
-     panning already works on touch. */
-  const touchDistance = (touches: React.TouchList) => {
-    const [a, b] = [touches[0], touches[1]];
-    return Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
-  };
-
-  const onTouchStart = (e: ReactTouchEvent) => {
-    if (e.touches.length !== 2) return;
-    pinch.current = { distance: touchDistance(e.touches), zoom };
-  };
-
-  const onTouchMove = (e: ReactTouchEvent) => {
-    // No `preventDefault` here — React registers touchmove passively, and the
-    // `touch-pan-x touch-pan-y` on the viewport has already told the browser
-    // that a two-finger gesture is ours, leaving one-finger scroll to it.
-    if (!pinch.current || e.touches.length !== 2) return;
-    const ratio = touchDistance(e.touches) / pinch.current.distance;
-    setZoom(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, +(pinch.current.zoom * ratio).toFixed(2))));
-  };
-
-  const onTouchEnd = (e: ReactTouchEvent) => {
-    if (e.touches.length < 2) pinch.current = null;
-  };
-
-  const hoveredTask = hover ? plan.find((t) => t.id === hover.taskId) : undefined;
-  const clickedTask = clickedTaskId ? plan.find((t) => t.id === clickedTaskId) ?? null : null;
-
-  const header = (
-    <div className="flex items-center gap-2 border-b border-line px-3 py-2">
-      <Bot className={`h-3.5 w-3.5 shrink-0 ${running ? 'text-accent-text' : 'text-fg-subtle'}`} />
-      <span className="text-[11px] font-semibold uppercase tracking-widest text-fg-muted">
-        {t('flow.title')}
-      </span>
-      <span className="hidden text-[11px] text-fg-subtle sm:inline">·</span>
-      <span className={`hidden text-[11px] sm:inline ${failed > 0 ? 'text-danger-text' : running ? 'text-accent-text' : 'text-accent-text'}`}>
-        {done
-          ? failed + canceled > 0
-            ? t('flow.completedFailed', { done: completed, total: plan.length, failed: failed + canceled })
-            : t('flow.completed', { done: completed, total: plan.length })
-          : working === 1
-            ? t('flow.runningOne')
-            : t('flow.runningMany', { n: working })}
-      </span>
-      <span className="flex-1" />
-      {/* Running cost: it climbs as each agent finishes, rather than appearing
-          only once the whole turn has settled. */}
-      {spentTokens > 0 && (
-        <span className="mr-1 hidden items-center gap-1 text-[11px] text-fg-subtle sm:inline-flex">
-          <Zap className="h-2.5 w-2.5 text-accent-text" />
-          {spentTokens.toLocaleString()} {t('flow.tokens')}
-        </span>
-      )}
-      <div className="flex items-center gap-0.5 rounded-lg border border-line bg-surface/60 p-0.5">
-        <button type="button" onClick={() => zoomBy(-ZOOM_STEP)} title={t('flow.zoomOut')} className="cursor-pointer rounded-md p-1 text-fg-muted hover:bg-muted hover:text-fg">
-          <Minus className="h-3 w-3" />
-        </button>
-        <button type="button" onClick={() => setZoom(expanded ? EXPANDED_ZOOM : 1)} title={t('flow.zoomReset')} className="cursor-pointer rounded-md px-1.5 py-1 text-[11px] text-fg-muted hover:bg-muted hover:text-fg">
-          <RotateCcw className="h-3 w-3" />
-        </button>
-        <button type="button" onClick={() => zoomBy(ZOOM_STEP)} title={t('flow.zoomIn')} className="cursor-pointer rounded-md p-1 text-fg-muted hover:bg-muted hover:text-fg">
-          <Plus className="h-3 w-3" />
-        </button>
-        <div className="mx-0.5 h-4 w-px bg-muted-strong/60" />
-        <button
-          type="button"
-          onClick={toggleExpanded}
-          title={t(expanded ? 'flow.collapse' : 'flow.expand')}
-          className="cursor-pointer rounded-md p-1 text-fg-muted hover:bg-muted hover:text-fg"
-        >
-          {expanded ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
-        </button>
-      </div>
+  /* Task-based progress: on a run that takes minutes, "3 of 5 settled" is the
+     only honest answer to "how much longer", and a spinner is not. */
+  const progressBar = (
+    <div className="h-px w-full shrink-0 bg-muted/70">
+      <motion.div
+        className={`h-full ${failed > 0 ? 'bg-danger/70' : 'bg-accent/80'}`}
+        initial={false}
+        animate={{ width: `${Math.round(progress * 100)}%` }}
+        transition={{ duration: 0.4, ease: 'easeOut' }}
+        role="progressbar"
+        aria-valuenow={settled}
+        aria-valuemin={0}
+        aria-valuemax={plan.length}
+      />
     </div>
   );
 
-  const canvas = (
-    <div
-      ref={viewportRef}
-      onWheel={onWheel}
-      onMouseDown={onMouseDown}
-      onMouseMove={onMouseMove}
-      onMouseUp={endDrag}
-      onMouseLeave={endDrag}
-      onTouchStart={onTouchStart}
-      onTouchMove={onTouchMove}
-      onTouchEnd={onTouchEnd}
-      onTouchCancel={onTouchEnd}
-      /* `scrollbar-none`: the canvas is panned by dragging or the wheel, so the
-         bars are just noise on top of the diagram. `safe center` centres the
-         diagram when it fits and falls back to start-alignment when it does
-         not — plain centring would push the overflowing part out of reach. */
-      className={`flex cursor-grab touch-pan-x touch-pan-y overflow-auto active:cursor-grabbing scrollbar-none [align-items:safe_center] [justify-content:safe_center] ${
-        expanded ? 'h-full' : 'h-[300px]'
-      }`}
-    >
-      {/* Reserves the *scaled* footprint in layout. The diagram itself is
-          scaled by a transform, which leaves the layout box at 1× — without
-          this spacer the centring above would work off the wrong size and the
-          zoomed diagram would drift off to one side. */}
-      <div
-        className="relative shrink-0"
-        style={{ width: contentSize.w * zoom || undefined, height: contentSize.h * zoom || undefined }}
-      >
-        <motion.div
-          ref={wrapperRef}
-          className="absolute left-0 top-0 inline-flex origin-top-left flex-col items-center gap-8 p-6"
-          animate={{ scale: zoom }}
-          transition={{ duration: 0.15 }}
-        >
-          <svg className="pointer-events-none absolute left-0 top-0" width={contentSize.w} height={contentSize.h}>
-            {edges.map((edge) => {
-              const midY = (edge.y1 + edge.y2) / 2;
-              const state = taskStates[edge.target]?.state ?? 'pending';
-              const active = state === 'working';
-              return (
-                <path
-                  key={edge.key}
-                  d={`M ${edge.x1} ${edge.y1} C ${edge.x1} ${midY}, ${edge.x2} ${midY}, ${edge.x2} ${edge.y2}`}
-                  fill="none"
-                  stroke={STATE_STYLE[state].line}
-                  strokeWidth={active ? 2 : 1.5}
-                  strokeOpacity={active ? 0.95 : 0.6}
-                  strokeDasharray={active ? '5 5' : undefined}
-                >
-                  {/* Dashes crawl towards the agent that is currently working. */}
-                  {active && (
-                    <animate attributeName="stroke-dashoffset" from="20" to="0" dur="0.9s" repeatCount="indefinite" />
-                  )}
-                </path>
-              );
-            })}
-          </svg>
-
-          <RootNode innerRef={(el) => { rootRef.current = el; }} plan={plan} running={working > 0} />
-
-          {waves.map((wave, wi) => (
-            <div key={wi} className="flex gap-4">
-              {wave.map((task) => (
-                <TaskNode
-                  key={task.id}
-                  innerRef={(el) => {
-                    if (el) nodeRefs.current.set(task.id, el);
-                    else nodeRefs.current.delete(task.id);
-                  }}
-                  task={task}
-                  info={taskStates[task.id] ?? { state: 'pending' }}
-                  onHoverMove={(e) => setHover({ taskId: task.id, x: e.clientX, y: e.clientY })}
-                  onHoverEnd={() => setHover((h) => (h?.taskId === task.id ? null : h))}
-                  onClick={() => setClickedTaskId(task.id)}
-                />
-              ))}
-            </div>
-          ))}
-        </motion.div>
-        </div>
-    </div>
-  );
-
-  const body = (
-    <div
-      className={`flex min-h-0 select-none flex-col overflow-hidden rounded-2xl border bg-canvas/90 transition-colors ${
-        running
-          ? 'border-accent-line shadow-raised'
-          : failed > 0
-            ? 'border-danger-line'
-            : 'border-line'
-      } ${expanded ? 'h-full w-full shadow-overlay' : ''}`}
-    >
-      {header}
-
-      {/* Task-based progress: on a run that takes minutes, "3 of 5 settled" is
-          the only honest answer to "how much longer", and a spinner is not. */}
-      <div className="h-px w-full shrink-0 bg-muted/70">
-        <motion.div
-          className={`h-full ${failed > 0 ? 'bg-danger/70' : 'bg-accent/80'}`}
-          initial={false}
-          animate={{ width: `${Math.round(progress * 100)}%` }}
-          transition={{ duration: 0.4, ease: 'easeOut' }}
-          role="progressbar"
-          aria-valuenow={settled}
-          aria-valuemin={0}
-          aria-valuemax={plan.length}
-        />
-      </div>
-
-      {/* Side by side once expanded — the log is the point of the big view.
-          A phone has no width to give away, so there the two stack instead:
-          the diagram takes the top and the log sits under it, rather than a
-          288px column covering most of the diagram it is describing. */}
-      <div className={`flex min-h-0 flex-1 ${expanded ? 'flex-col md:flex-row' : 'flex-col'}`}>
-        <div className="min-h-0 min-w-0 flex-1">{canvas}</div>
-        <div
-          className={
-            expanded
-              ? 'flex h-40 shrink-0 flex-col border-t border-line md:h-auto md:w-72 md:border-l md:border-t-0'
-              : 'flex h-28 shrink-0 flex-col border-t border-line'
-          }
-        >
-          <LiveLog entries={log} running={running} />
-        </div>
-      </div>
-    </div>
+  const diagram = (
+    <FlowDiagram
+      plan={plan}
+      waves={waves}
+      taskStates={taskStates}
+      working={working > 0}
+      onHover={onHover}
+      onHoverEnd={onHoverEnd}
+      onOpen={onOpen}
+    />
   );
 
   return (
     <>
-      {expanded
-        ? createPortal(
-            <AnimatePresence>
-              <motion.div
-                className="fixed inset-0 z-50 p-3 max-md:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-md:pt-[calc(0.75rem+env(safe-area-inset-top))] sm:p-5"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-              >
-                <div className="fixed inset-0 bg-scrim backdrop-blur-sm" onClick={() => setExpanded(false)} />
-                <motion.div
-                  className="relative z-10 h-full w-full"
-                  initial={{ scale: 0.98, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.98, opacity: 0 }}
-                >
-                  {body}
-                </motion.div>
-              </motion.div>
-            </AnimatePresence>,
-            document.body,
-          )
-        : body}
+      <div
+        className={`flex min-h-0 select-none flex-col overflow-hidden rounded-2xl border bg-canvas/90 transition-colors ${
+          running ? 'border-accent-line shadow-raised' : failed > 0 ? 'border-danger-line' : 'border-line'
+        }`}
+      >
+        <div className="flex items-center gap-2 border-b border-line px-3 py-2">
+          <Bot className={`h-3.5 w-3.5 shrink-0 ${running ? 'text-accent-text' : 'text-fg-subtle'}`} />
+          <span className="text-[11px] font-semibold uppercase tracking-widest text-fg-muted">{t('flow.title')}</span>
+          <span className="hidden text-[11px] text-fg-subtle sm:inline">·</span>
+          <span className={`hidden text-[11px] sm:inline ${summaryClassName}`}>{summary}</span>
+          <span className="flex-1" />
+          {tokens && <span className="hidden items-center gap-1 text-[11px] text-fg-subtle sm:inline-flex">{tokens}</span>}
+        </div>
+
+        {progressBar}
+
+        <PanZoom
+          label={t('flow.title')}
+          wheel="modifier"
+          autoHeight={INLINE_HEIGHT}
+          fitMaxZoom={1}
+          anchor="top"
+          actions={
+            <PanZoomButton ref={expandButton} label={t('viewer.expand')} onClick={() => setExpanded(true)}>
+              <Maximize2 className="h-4 w-4" />
+            </PanZoomButton>
+          }
+        >
+          {diagram}
+        </PanZoom>
+
+        <div className="flex h-28 shrink-0 flex-col border-t border-line">
+          <LiveLog entries={log} running={running} />
+        </div>
+      </div>
+
+      <Modal
+        open={expanded}
+        onClose={() => setExpanded(false)}
+        title={t('flow.title')}
+        size="viewer"
+        description={
+          <>
+            <span className="pointer-coarse:hidden">{t('flow.hint')}</span>
+            <span className="hidden pointer-coarse:inline">{t('flow.hintTouch')}</span>
+          </>
+        }
+      >
+        <div className="flex h-full select-none flex-col">
+          <div className="flex shrink-0 items-center gap-2 px-4 py-2 sm:px-5">
+            <Bot className={`h-3.5 w-3.5 shrink-0 ${running ? 'text-accent-text' : 'text-fg-subtle'}`} />
+            <span className={`min-w-0 truncate text-xs ${summaryClassName}`}>{summary}</span>
+            <span className="flex-1" />
+            {tokens && <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-fg-subtle">{tokens}</span>}
+          </div>
+
+          {progressBar}
+
+          {/* Side by side — the log is the point of the big view. A phone has
+              no width to give away, so there the two stack instead: the
+              diagram takes the top and the log sits under it, rather than a
+              288px column covering most of the diagram it is describing. */}
+          <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+            <PanZoom
+              label={t('flow.title')}
+              wheel="free"
+              fitMaxZoom={VIEWER_FIT_ZOOM}
+              anchor="top"
+              autoFocus
+              className="min-h-0 min-w-0 flex-1"
+              actions={
+                <PanZoomButton label={t('viewer.close')} onClick={() => setExpanded(false)}>
+                  <Minimize2 className="h-4 w-4" />
+                </PanZoomButton>
+              }
+            >
+              {diagram}
+            </PanZoom>
+            <div className="flex h-40 shrink-0 flex-col border-t border-line md:h-auto md:w-72 md:border-l md:border-t-0">
+              <LiveLog entries={log} running={running} />
+            </div>
+          </div>
+        </div>
+      </Modal>
 
       {hoveredTask && (
         <HoverDetail

@@ -294,6 +294,33 @@ export function isDoubleTap(first: Tap | null, second: Tap): boolean {
   return gap >= 0 && gap <= 350 && distance <= 30;
 }
 
+/**
+ * A pointer that travels less than this between going down and coming up was
+ * a tap (or a click on whatever is under it), not a drag.
+ */
+export const TAP_SLOP = 4;
+
+/** Whether a pointer that went down at `from` and is now at `to` is dragging. */
+export function isDrag(from: Point, to: Point, slop = TAP_SLOP): boolean {
+  return Math.hypot(to.x - from.x, to.y - from.y) >= slop;
+}
+
+/* ── Content that changes size ────────────────────────────── */
+
+/**
+ * The point of the content that stays where it is when the content changes
+ * size under a view the reader has chosen. `top-left` suits content that grows
+ * to the right and downwards; `top` suits content laid out around its vertical
+ * axis (a tree under its root), which grows to both sides at once.
+ */
+export type ContentAnchor = 'top-left' | 'top';
+
+/** The same view after the content went from `previous` to `next`, with the anchor held still. */
+export function keepAnchor(view: View, previous: Size, next: Size, anchor: ContentAnchor): View {
+  if (anchor === 'top-left') return view;
+  return { ...view, x: view.x - ((next.w - previous.w) / 2) * view.zoom };
+}
+
 /* ── Background ───────────────────────────────────────────── */
 
 /**

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DOUBLE_TAP_ZOOM,
+  TAP_SLOP,
   PAN_STEP,
   ZOOM_MAX,
   ZOOM_MIN,
@@ -12,6 +13,8 @@ import {
   gridStep,
   heightToFit,
   isDoubleTap,
+  isDrag,
+  keepAnchor,
   keyAction,
   pinchView,
   wheelIntent,
@@ -317,5 +320,51 @@ describe('gridStep', () => {
       // Always the true spacing times a power of two, so the dots stay on the grid.
       expect(Math.log2(step / (22 * zoom)) % 1).toBeCloseTo(0, 9);
     }
+  });
+});
+
+describe('isDrag', () => {
+  const from = { x: 100, y: 100 };
+
+  it('a press that stays within the slop is still a click', () => {
+    expect(isDrag(from, from)).toBe(false);
+    expect(isDrag(from, { x: 103, y: 100 })).toBe(false);
+    expect(isDrag(from, { x: 102, y: 102 })).toBe(false);
+  });
+
+  it('becomes a drag once it has travelled the slop, in any direction', () => {
+    expect(TAP_SLOP).toBe(4);
+    expect(isDrag(from, { x: 104, y: 100 })).toBe(true);
+    expect(isDrag(from, { x: 100, y: 96 })).toBe(true);
+    expect(isDrag(from, { x: 97, y: 103 })).toBe(true);
+  });
+
+  it('takes another slop when asked', () => {
+    expect(isDrag(from, { x: 108, y: 100 }, 10)).toBe(false);
+    expect(isDrag(from, { x: 110, y: 100 }, 10)).toBe(true);
+  });
+});
+
+describe('keepAnchor', () => {
+  const view = { x: 40, y: 30, zoom: 2 };
+  const before = { w: 300, h: 200 };
+  const wider = { w: 400, h: 260 };
+
+  it('leaves the view alone when the content grows from its top-left corner', () => {
+    expect(keepAnchor(view, before, wider, 'top-left')).toEqual(view);
+  });
+
+  it('keeps the middle of the top edge where it was when the content grows to both sides', () => {
+    const next = keepAnchor(view, before, wider, 'top');
+    // Where the middle of the top edge is drawn: x + (w / 2) · zoom.
+    expect(next.x + (wider.w / 2) * next.zoom).toBe(view.x + (before.w / 2) * view.zoom);
+    expect(next.y).toBe(view.y);
+    expect(next.zoom).toBe(view.zoom);
+  });
+
+  it('does the same when the content shrinks, and nothing when only the height changes', () => {
+    const back = keepAnchor(keepAnchor(view, before, wider, 'top'), wider, before, 'top');
+    expect(back).toEqual(view);
+    expect(keepAnchor(view, before, { w: 300, h: 900 }, 'top')).toEqual(view);
   });
 });

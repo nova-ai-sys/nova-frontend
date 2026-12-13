@@ -24,12 +24,15 @@ import {
   gridStep,
   heightToFit,
   isDoubleTap,
+  isDrag,
+  keepAnchor,
   keyAction,
   pinchView,
   wheelIntent,
   wheelZoomFactor,
   zoomAbout,
   zoomPercent,
+  type ContentAnchor,
   type Insets,
   type KeyAction,
   type Point,
@@ -54,8 +57,9 @@ import { cn } from '@/lib/utils';
 
 /** The fitted content keeps clear of the edges and of the toolbar underneath it. */
 const FIT_INSETS: Insets = { top: 20, right: 20, bottom: 60, left: 20 };
-/** A pointer that travels less than this between down and up was a tap, not a drag. */
-const TAP_SLOP = 4;
+/** What a press on the canvas may land on and still be that thing's own click,
+ *  rather than half of a double-tap. */
+const INTERACTIVE = 'button, a[href], input, select, textarea, [role="button"]';
 
 interface Sizes {
   viewport: Size;
@@ -88,6 +92,13 @@ interface PanZoomProps {
   autoHeight?: { min: number; max: number };
   /** The most "Fit" will enlarge the content. */
   fitMaxZoom?: number;
+  /**
+   * What stays in place when the content changes size after the reader has
+   * moved the view: its top-left corner (the default) or the middle of its top
+   * edge, for content that grows to both sides. Until they have moved it, the
+   * view is simply fitted again.
+   */
+  anchor?: ContentAnchor;
   /** Extra buttons at the end of the toolbar (`PanZoomButton`s). */
   actions?: ReactNode;
   /** Take the focus when a `Modal` opens around this canvas. */
@@ -101,6 +112,7 @@ export function PanZoom({
   wheel,
   autoHeight,
   fitMaxZoom = ZOOM_MAX,
+  anchor = 'top-left',
   actions,
   autoFocus = false,
   className,
@@ -128,10 +140,15 @@ export function PanZoom({
   const pointers = useRef(new Map<number, Point>());
   const gesture = useRef<Gesture | null>(null);
   const lastTap = useRef<Tap | null>(null);
+  /** Set once a press has turned into a drag, so the click the browser sends
+   *  when the button comes up is not taken for a click on what was under it. */
+  const swallowClick = useRef(false);
   const fitRef = useRef({ insets: FIT_INSETS, maxZoom: fitMaxZoom });
+  const anchorRef = useRef(anchor);
   useEffect(() => {
     fitRef.current = { insets: FIT_INSETS, maxZoom: fitMaxZoom };
-  }, [fitMaxZoom]);
+    anchorRef.current = anchor;
+  }, [fitMaxZoom, anchor]);
 
   /** Show a view. `hand` says the reader chose it, which ends automatic fitting. */
   const show = useCallback((next: View, options: { smooth?: boolean; hand?: boolean } = {}) => {
@@ -188,7 +205,12 @@ export function PanZoom({
       sizesRef.current = next;
       setSizes(next);
       const current = viewRef.current;
-      show(byHandRef.current && current ? current : fitView(next.viewport, next.content, fitRef.current));
+      if (byHandRef.current && current) {
+        // The reader's view: it does not move, whatever the content does.
+        show(previous ? keepAnchor(current, previous.content, next.content, anchorRef.current) : current);
+      } else {
+        show(fitView(next.viewport, next.content, fitRef.current));
+      }
     };
 
     const observer = new ResizeObserver(measure);
@@ -268,15 +290,29 @@ export function PanZoom({
     }
   };
 
-  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
+  /**
+   * Take the pointer for the canvas, so a drag carries on outside it. Not done
+   * on the way down: a captured pointer's click goes to the canvas, and a
+   * button or a link inside the content would never hear its own.
+   */
+  const capture = (target: HTMLDivElement, pointerId: number) => {
     try {
-      e.currentTarget.setPointerCapture(e.pointerId);
+      target.setPointerCapture(pointerId);
     } catch {
       /* the pointer is already gone: the move and up handlers cope */
     }
+  };
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    swallowClick.current = false;
     pointers.current.set(e.pointerId, pointOf(e));
-    rebase(pointers.current.size > 1);
+    const pinching = pointers.current.size > 1;
+    if (pinching) {
+      swallowClick.current = true;
+      for (const id of pointers.current.keys()) capture(e.currentTarget, id);
+    }
+    rebase(pinching);
     setDragging(true);
   };
 
@@ -290,8 +326,12 @@ export function PanZoom({
     if (current.kind === 'drag') {
       const dx = point.x - current.from.x;
       const dy = point.y - current.from.y;
-      if (!current.moved && Math.hypot(dx, dy) < TAP_SLOP) return;
-      current.moved = true;
+      if (!current.moved) {
+        if (!isDrag(current.from, point)) return;
+        current.moved = true;
+        swallowClick.current = true;
+        capture(e.currentTarget, e.pointerId);
+      }
       show({ ...current.view, x: current.view.x + dx, y: current.view.y + dy }, { hand: true });
       return;
     }
@@ -310,7 +350,8 @@ export function PanZoom({
     // A press that went nowhere is a tap; two of them in a row zoom in on the
     // spot (out with Shift). Done here rather than on `dblclick` so a finger
     // and a pen get it too.
-    if (!cancelled && current?.kind === 'drag' && !current.moved) {
+    const onControl = e.target instanceof Element && e.target.closest(INTERACTIVE) !== null;
+    if (!cancelled && !onControl && current?.kind === 'drag' && !current.moved) {
       const tap: Tap = { time: e.timeStamp, point };
       const view = viewRef.current;
       if (view && isDoubleTap(lastTap.current, tap)) {
@@ -323,7 +364,14 @@ export function PanZoom({
     }
 
     rebase(true);
-    if (pointers.current.size === 0) setDragging(false);
+    if (pointers.current.size === 0) {
+      setDragging(false);
+      // The click that ends a drag is sent before any timer runs; one that
+      // never comes (released outside the window) must not cost the next.
+      window.setTimeout(() => {
+        swallowClick.current = false;
+      }, 0);
+    }
   };
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -360,6 +408,15 @@ export function PanZoom({
         onPointerMove={onPointerMove}
         onPointerUp={(e) => endPointer(e, false)}
         onPointerCancel={(e) => endPointer(e, true)}
+        // Only reaches the canvas for a pointer it has not captured: a press
+        // that wandered off before it became a drag. It is over.
+        onPointerLeave={(e) => endPointer(e, true)}
+        onClickCapture={(e) => {
+          if (!swallowClick.current) return;
+          swallowClick.current = false;
+          e.preventDefault();
+          e.stopPropagation();
+        }}
         onKeyDown={onKeyDown}
         className={cn(
           'peer focus-plain absolute inset-0 select-none outline-none',
