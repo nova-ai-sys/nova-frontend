@@ -274,6 +274,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         await api.deleteProject(id, forget);
         setApiProjects((prev) => prev.filter((p) => p.id !== id));
       }
+      // Or the next message of a chat started there is refused: "Project not found".
+      chatRuns.dropProject(id);
       setChats((prev) => prev.map((e) => (e.projectId === id ? { ...e, projectId: undefined } : e)));
     },
     [isLocal, saveLocalFolders],
@@ -287,6 +289,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         setChats((prev) => prev.map((e) => (e.id === chatId ? { ...e, projectId: target } : e)));
 
       place(projectId ?? undefined);
+      // Filed by hand from here on: the next message must not send the chat
+      // back to the project it was started in.
+      chatRuns.setSessionProject(chatId, null);
       // The server only knows its own projects: filing under one that lives in
       // this browser means "in no project" as far as it is concerned.
       const serverTarget = projectId && !isLocal(projectId) ? projectId : null;

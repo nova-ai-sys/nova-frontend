@@ -292,14 +292,22 @@ function patch(sessionId: string, changes: Partial<ChatRun>): void {
  * The project a chat is started in, by session.
  *
  * Only the first message needs it — it is what files a new conversation under
- * its project — but it is sent with every message of that session, which is
- * harmless and saves tracking which send was the first.
+ * its project — but it is sent with every message of that session, which saves
+ * tracking which send was the first. The API files the chat there each time,
+ * so the entry has to go when the chat is moved or the project is deleted.
  */
 const sessionProjects = new Map<string, string>();
 
 export function setSessionProject(sessionId: string, projectId: string | null): void {
   if (projectId) sessionProjects.set(sessionId, projectId);
   else sessionProjects.delete(sessionId);
+}
+
+/** Stop sending *projectId* with any chat: the project no longer exists. */
+export function dropProject(projectId: string): void {
+  for (const [sessionId, id] of sessionProjects) {
+    if (id === projectId) sessionProjects.delete(sessionId);
+  }
 }
 
 export function getRun(sessionId: string): ChatRun {

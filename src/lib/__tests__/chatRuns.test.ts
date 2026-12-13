@@ -51,3 +51,30 @@ describe('releaseIfSettledBefore', () => {
     expect(chatRuns.getRun('s-ok').pending).toEqual([]);
   });
 });
+
+describe('the project a chat was started in', () => {
+  const sentProject = () => (stream.mock.calls.at(-1)?.[4] as { projectId: string | null }).projectId;
+
+  async function sendIn(id: string): Promise<void> {
+    stream.mockImplementationOnce(async () => undefined);
+    chatRuns.send(id, 'hello', 'hello');
+    await vi.waitFor(() => expect(chatRuns.getRun(id).isLoading).toBe(false));
+  }
+
+  it('is sent with the chat until the chat is moved', async () => {
+    chatRuns.setSessionProject('p-moved', 'project-a');
+    await sendIn('p-moved');
+    expect(sentProject()).toBe('project-a');
+
+    chatRuns.setSessionProject('p-moved', null);
+    await sendIn('p-moved');
+    expect(sentProject()).toBeNull();
+  });
+
+  it('is no longer sent once the project is deleted', async () => {
+    chatRuns.setSessionProject('p-deleted', 'project-b');
+    chatRuns.dropProject('project-b');
+    await sendIn('p-deleted');
+    expect(sentProject()).toBeNull();
+  });
+});
