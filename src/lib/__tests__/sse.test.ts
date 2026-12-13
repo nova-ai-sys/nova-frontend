@@ -93,4 +93,13 @@ describe('sendMessageStream', () => {
     expect(cb.onError).toHaveBeenCalledWith('API error 503: busy');
     vi.unstubAllGlobals();
   });
+
+  it('reports the sentence of a JSON error, not its envelope', async () => {
+    const body = JSON.stringify({ detail: 'NOVA is still answering in this chat.' });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status: 409 })));
+    const cb = callbacks();
+    await sendMessageStream('s1', 'hello', cb);
+    expect(cb.onError).toHaveBeenCalledWith('NOVA is still answering in this chat.');
+    vi.unstubAllGlobals();
+  });
 });

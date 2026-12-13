@@ -209,8 +209,15 @@ export async function sendMessageStream(
   });
 
   if (!res.ok) {
-    const detail = await res.text();
-    callbacks.onError(`API error ${res.status}: ${detail}`);
+    const body = await res.text();
+    // The sentence the API gave, when it gave one, not its JSON envelope.
+    let detail = '';
+    try {
+      detail = detailText((JSON.parse(body) as { detail?: unknown } | null)?.detail);
+    } catch {
+      /* not JSON */
+    }
+    callbacks.onError(detail || `API error ${res.status}: ${body}`);
     return;
   }
 
