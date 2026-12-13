@@ -1,3 +1,4 @@
+import { NovaLogo } from '@/components/ui/NovaLogo';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -173,7 +174,7 @@ export function DocsPage() {
             className="flex cursor-pointer items-center gap-2 text-fg-muted transition-colors hover:text-accent-text"
           >
             <ArrowLeft className="h-4 w-4" />
-            <img src={`${import.meta.env.BASE_URL}ai-bot.png`} alt="NOVA" className="h-5 w-5" />
+            <NovaLogo className="h-5 w-5" />
             <span className="text-sm font-bold text-accent-text tracking-wider">NOVA</span>
           </button>
           <button

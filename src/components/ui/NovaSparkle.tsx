@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { NOVA_MARK_PATH } from './NovaLogo';
 
 interface NovaSparkleProps {
   className?: string;
@@ -9,7 +10,7 @@ interface NovaSparkleProps {
 function StarSvg({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
-      <path d="M12 1 L13.2 10 L22 12 L13.2 14 L12 23 L10.8 14 L2 12 L10.8 10 Z" />
+      <path d={NOVA_MARK_PATH} />
     </svg>
   );
 }
