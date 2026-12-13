@@ -148,7 +148,7 @@ export function useChat(sessionId: string) {
 
       // Turns that finished before this request are now part of the history —
       // keeping them locally too would show every one of them twice.
-      chatRuns.releaseIfSettledBefore(sessionId, requestedAt);
+      chatRuns.releaseIfSettledBefore(sessionId, requestedAt, mapped);
 
       const live = chatRuns.getRun(sessionId);
       const visible = mapped.length + live.pending.length;

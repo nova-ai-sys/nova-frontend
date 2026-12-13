@@ -652,11 +652,33 @@ export function truncatePending(sessionId: string, count: number, lastContent?: 
  *
  * *since* is the moment the history request was issued: a run that settled
  * after that point is not in the response yet, so its messages must stay.
+ *
+ * A run that ended in an error is kept: the error and its retry exist only
+ * here, and dropping them made a failed message vanish without a word. Only
+ * the pending messages that *persisted* (the history just loaded) already
+ * ends with are dropped, so nothing is shown twice.
  */
-export function releaseIfSettledBefore(sessionId: string, since: number): void {
+export function releaseIfSettledBefore(
+  sessionId: string,
+  since: number,
+  persisted: readonly Pick<DisplayMessage, 'role' | 'content'>[] = [],
+): void {
   const run = runs.get(sessionId);
   if (!run || run.isLoading) return;
-  if (run.settledAt !== null && run.settledAt <= since) discard(sessionId);
+  if (run.settledAt === null || run.settledAt > since) return;
+  if (!run.error) {
+    discard(sessionId);
+    return;
+  }
+
+  const same = (a: Pick<DisplayMessage, 'role' | 'content'>, b: typeof a) =>
+    a.role === b.role && a.content === b.content;
+  let absorbed = Math.min(run.pending.length, persisted.length);
+  for (; absorbed > 0; absorbed--) {
+    const tail = persisted.slice(persisted.length - absorbed);
+    if (tail.every((m, i) => same(m, run.pending[i]))) break;
+  }
+  if (absorbed > 0) patch(sessionId, { pending: run.pending.slice(absorbed) });
 }
 
 /** Drop all state for a session (its stream too, if any). */
