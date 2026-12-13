@@ -18,25 +18,17 @@ import type { AgentPlanTask, ToolInfo } from '@/lib/types';
 import { projectColour, type WorkspaceProject } from '@/lib/projects';
 import { Spinner } from '@/components/ui/Spinner';
 
-/** Rotating placeholder text for the plain (non-orchestrated) waiting state —
- * there is no per-step diagram to look at there, so the copy itself has to
- * communicate that something is still happening. */
-const THINKING_KEYS = ['chat.thinking1', 'chat.thinking2', 'chat.thinking3', 'chat.thinking4'];
-
-function useCyclingText(phrases: string[], active: boolean, intervalMs = 2800): string {
-  const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    if (!active) {
-      setIndex(0);
-      return;
-    }
-    const timer = setInterval(() => setIndex((i) => (i + 1) % phrases.length), intervalMs);
-    return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, intervalMs]);
-
-  return phrases[index];
+/** Three dots that take turns rising: the plain "NOVA is thinking" signal.
+ * Wordless on purpose — rotating phrases ("Almost there…") promised progress
+ * nobody had measured. Screen readers get one steady label instead. */
+function ThinkingDots({ label }: { label: string }) {
+  return (
+    <span role="status" aria-label={label} className="thinking-dots inline-flex h-6 items-center gap-1.5">
+      <span aria-hidden />
+      <span aria-hidden />
+      <span aria-hidden />
+    </span>
+  );
 }
 
 /** The "back to the latest message" control, minus whatever surface it sits on. */
@@ -132,15 +124,8 @@ export function ChatArea({
     const s = taskStates[t.id]?.state;
     return s === 'completed' || s === 'failed';
   });
-  const cyclingThinkingText = useCyclingText(
-    THINKING_KEYS.map((key) => t(key)),
-    isLoading && !orchestrating && !streamingContent,
-  );
-  const fallbackWaitingText = orchestrating
-    ? allTasksSettled
-      ? t('chat.combining')
-      : null
-    : cyclingThinkingText;
+  const thinking = isLoading && !orchestrating && !streamingContent;
+  const fallbackWaitingText = orchestrating && allTasksSettled ? t('chat.combining') : null;
 
   /* Reading back through a long answer means scrolling up, and with a reply
      still streaming there is no obvious way back down. The button only exists
@@ -416,7 +401,7 @@ export function ChatArea({
                       with several agents gets clipped. */}
                   {orchestrating && <AgentFlow plan={plan} taskStates={taskStates} />}
 
-                  {(streamingContent || streamingTools.length > 0 || fallbackWaitingText) && (
+                  {(streamingContent || streamingTools.length > 0 || fallbackWaitingText || thinking) && (
                     <div className={`flex gap-3 ${MESSAGE_COLUMN_CLASS}`}>
                       <div className="flex h-7 w-7 shrink-0 items-center justify-center text-accent-text">
                         <NovaSparkle className="h-5 w-5" thinking />
@@ -436,22 +421,12 @@ export function ChatArea({
                             <span aria-hidden className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-accent" />
                           </div>
                         ) : fallbackWaitingText ? (
-                          <AnimatePresence mode="wait">
-                            <motion.div
-                              key={fallbackWaitingText}
-                              initial={{ opacity: 0 }}
-                              animate={{ opacity: 1 }}
-                              exit={{ opacity: 0 }}
-                              className="flex items-center gap-2"
-                            >
-                              <motion.span
-                                className="h-1.5 w-1.5 rounded-full bg-accent"
-                                animate={{ opacity: [0.3, 1, 0.3] }}
-                                transition={{ duration: 1, repeat: Infinity, ease: 'easeInOut' }}
-                              />
-                              <span className="text-sm text-fg-muted">{fallbackWaitingText}</span>
-                            </motion.div>
-                          </AnimatePresence>
+                          <div className="flex items-center gap-2.5">
+                            <ThinkingDots label={fallbackWaitingText} />
+                            <span aria-hidden className="text-sm text-fg-muted">{fallbackWaitingText}</span>
+                          </div>
+                        ) : thinking ? (
+                          <ThinkingDots label={t('chat.thinking')} />
                         ) : null}
                       </div>
                     </div>
