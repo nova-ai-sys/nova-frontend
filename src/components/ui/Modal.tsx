@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
@@ -38,6 +38,15 @@ export function Modal({
   const descriptionId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const { t } = useI18n();
+
+  // The dialog is in the page while it is open and until its exit animation
+  // has finished; the rest of the time this component renders nothing at all.
+  const [present, setPresent] = useState(open);
+  if (open && !present) setPresent(true);
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
 
   // Focus moves into the dialog when it opens, stays inside while it is open
   // and goes back to whatever opened it when it closes.
@@ -95,10 +104,18 @@ export function Modal({
     };
   }, [open]);
 
+  // Nothing to show, or no page to show it in (rendering to a string).
+  if (!present || typeof document === 'undefined') return null;
+
   // Rendered into <body> so the dialog is never trapped inside the stacking
   // context of whatever opened it (an animated message row, another overlay…).
   return createPortal(
-    <AnimatePresence>
+    <AnimatePresence
+      onExitComplete={() => {
+        // Reopened while it was leaving: it stays.
+        if (!openRef.current) setPresent(false);
+      }}
+    >
       {open && (
         <motion.div
           className={cn('fixed inset-0 flex items-end justify-center p-0 sm:items-center sm:p-4', zIndexClassName)}
