@@ -4,6 +4,9 @@ import { Button } from '@/components/ui/Button';
 import { cancelAction, confirmAction, errorMessage, listPendingActions } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import type { PendingAction } from '@/lib/types';
+import { AutomationCard } from './AutomationCard';
+import { ConnectCard } from './ConnectCard';
+import { automationProposal, cardKind, cardText, connectRequest } from './cards';
 
 interface PendingActionsProps {
   sessionId: string;
@@ -32,7 +35,7 @@ function formatValue(value: unknown): string {
  * have no chat of their own, so they show in every chat until answered.
  */
 export function PendingActions({ sessionId, isLoading, onResolved }: PendingActionsProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [actions, setActions] = useState<PendingAction[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,26 +54,64 @@ export function PendingActions({ sessionId, isLoading, onResolved }: PendingActi
     if (!isLoading) void refresh();
   }, [isLoading, refresh]);
 
-  const resolve = async (action: PendingAction, verb: 'confirm' | 'cancel') => {
+  /** Answer a card; says whether the API went along with it. */
+  const resolve = async (
+    action: PendingAction,
+    verb: 'confirm' | 'cancel',
+    failureText?: string,
+  ): Promise<boolean> => {
     setBusy(action.id);
     setError(null);
     try {
       const done = verb === 'confirm' ? await confirmAction(action.id) : await cancelAction(action.id);
-      if (done.status === 'failed') setError(done.result ?? t('actions.failed'));
+      if (done.status === 'failed') setError(failureText ?? done.result ?? t('actions.failed'));
       onResolved?.();
+      return done.status !== 'failed';
     } catch (err) {
       setError(errorMessage(err, t('actions.failed')));
+      return false;
     } finally {
       setBusy(null);
       void refresh();
     }
   };
 
+  /** The cards that put a question to the user, drawn as what they are. */
+  const renderQuestion = (action: PendingAction) => {
+    const kind = cardKind(action);
+    const connect = kind === 'connect' ? connectRequest(action) : null;
+    if (connect) {
+      return (
+        <ConnectCard
+          key={action.id}
+          request={connect}
+          disabled={busy !== null && busy !== action.id}
+          onConnected={() => resolve(action, 'confirm', cardText(lang, 'chatcard.connect.notYet', { service: connect.label }))}
+          onDismiss={() => void resolve(action, 'cancel')}
+        />
+      );
+    }
+    const proposal = kind === 'automation' ? automationProposal(action) : null;
+    if (proposal) {
+      return (
+        <AutomationCard
+          key={action.id}
+          proposal={proposal}
+          working={busy === action.id}
+          disabled={busy !== null && busy !== action.id}
+          onCreate={() => void resolve(action, 'confirm', cardText(lang, 'chatcard.failed'))}
+          onCancel={() => void resolve(action, 'cancel')}
+        />
+      );
+    }
+    return null;
+  };
+
   if (actions.length === 0 && !error) return null;
 
   return (
     <div className="space-y-3">
-      {actions.map((action) => (
+      {actions.map((action) => renderQuestion(action) ?? (
         <div
           key={action.id}
           className="rounded-xl border border-warning-line bg-warning-soft px-4 py-3"
