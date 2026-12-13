@@ -65,6 +65,12 @@ export function parseMessage(content: string): ParsedMessage {
   return { text, attachments };
 }
 
+/** What to name a chat after: the words typed, or else the files' names. */
+export function titleSource(content: string): string {
+  const { text, attachments } = parseMessage(content);
+  return text.trim() || attachments.map((f) => f.name).join(', ') || content;
+}
+
 function finish(file: { name: string; lines: string[] }): Attachment {
   return { name: file.name, content: file.lines.join('\n').replace(/\n+$/, '') };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composeMessage, extensionOf, formatLabel, formatSize, kindOf, parseMessage } from '../attachments';
+import { composeMessage, extensionOf, formatLabel, formatSize, kindOf, parseMessage, titleSource } from '../attachments';
 
 describe('chat attachments', () => {
   it('leaves a plain message alone', () => {
@@ -58,5 +58,12 @@ describe('chat attachments', () => {
     expect(formatSize(2048)).toBe('2.0 KB');
     expect(formatSize(300 * 1024)).toBe('300 KB');
     expect(formatSize(5 * 1024 * 1024)).toBe('5.0 MB');
+  });
+
+  it('names a chat after the words typed, not the attached text', () => {
+    const files = [{ name: 'notes.md', content: '# Notes\n\nlong text' }];
+    expect(titleSource('plain question')).toBe('plain question');
+    expect(titleSource(composeMessage('What is this?', files))).toBe('What is this?');
+    expect(titleSource(composeMessage('', files))).toBe('notes.md');
   });
 });

@@ -5,6 +5,7 @@ import { useChat } from '@/hooks/useChat';
 import { generateSessionId } from '@/lib/utils';
 import * as chatRuns from '@/lib/chatRuns';
 import { generateTitle } from '@/lib/api';
+import { titleSource } from '@/lib/attachments';
 import { useWorkspace } from '@/state/workspace';
 
 const DEFAULT_TITLE = 'NOVA — AI Agent';
@@ -106,9 +107,12 @@ export function ChatPage() {
     const firstUserMsg = messages.find((m) => m.role === 'user');
     if (!firstUserMsg) return;
 
+    // The title comes from what was typed, never from an attached file's text.
+    const opening = titleSource(firstUserMsg.content);
+
     upsertChat({
       id: activeSessionId,
-      title: firstUserMsg.content.slice(0, 50) + (firstUserMsg.content.length > 50 ? '…' : ''),
+      title: opening.slice(0, 50) + (opening.length > 50 ? '…' : ''),
       messageCount: messages.length,
       projectId: draftProjectRef.current,
     });
@@ -119,7 +123,7 @@ export function ChatPage() {
       claimTitle(activeSessionId)
     ) {
       const sid = activeSessionId;
-      generateTitle(firstUserMsg.content).then((aiTitle) => renameChat(sid, aiTitle));
+      generateTitle(opening).then((aiTitle) => renameChat(sid, aiTitle));
     }
   }, [messages, activeSessionId, upsertChat, claimTitle, renameChat]);
 
