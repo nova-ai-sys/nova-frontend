@@ -106,7 +106,7 @@ export interface SessionSummary {
 
 /* ── Settings ─────────────────────────────────────────────── */
 
-export type LLMProvider = 'ollama' | 'openai' | 'anthropic';
+export type LLMProvider = 'ollama' | 'openai' | 'anthropic' | 'gemini';
 
 export interface SettingsData {
   provider: LLMProvider;
@@ -118,6 +118,8 @@ export interface SettingsData {
   anthropic_key_set: boolean;
   openai_key_masked: string;
   anthropic_key_masked: string;
+  gemini_key_set: boolean;
+  gemini_key_masked: string;
 }
 
 /* ── Ollama models ────────────────────────────────────────── */

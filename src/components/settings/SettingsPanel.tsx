@@ -6,7 +6,7 @@ import {
   Download, Check, AlertTriangle, KeyRound,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { OllamaIcon, OpenAIIcon, AnthropicIcon } from '@/components/ui/BrandIcons';
+import { OllamaIcon, OpenAIIcon, AnthropicIcon, GeminiIcon } from '@/components/ui/BrandIcons';
 import { useI18n } from '@/lib/i18n';
 import {
   getSettings, updateSettings, fetchOllamaModels, getOllamaStatus, startOllama,
@@ -20,7 +20,23 @@ const PROVIDERS: { id: LLMProvider; label: string; icon: typeof OllamaIcon }[] =
   { id: 'ollama', label: 'Ollama', icon: OllamaIcon },
   { id: 'openai', label: 'OpenAI', icon: OpenAIIcon },
   { id: 'anthropic', label: 'Anthropic', icon: AnthropicIcon },
+  { id: 'gemini', label: 'Gemini', icon: GeminiIcon },
 ];
+
+type CloudProvider = Exclude<LLMProvider, 'ollama'>;
+
+/** What each cloud provider calls its key, in the API and on screen. */
+const CLOUD: Record<CloudProvider, {
+  name: string;
+  field: 'openai_api_key' | 'anthropic_api_key' | 'gemini_api_key';
+  isSet: 'openai_key_set' | 'anthropic_key_set' | 'gemini_key_set';
+  masked: 'openai_key_masked' | 'anthropic_key_masked' | 'gemini_key_masked';
+  placeholder: string;
+}> = {
+  openai: { name: 'OpenAI', field: 'openai_api_key', isSet: 'openai_key_set', masked: 'openai_key_masked', placeholder: 'sk-...' },
+  anthropic: { name: 'Anthropic', field: 'anthropic_api_key', isSet: 'anthropic_key_set', masked: 'anthropic_key_masked', placeholder: 'sk-ant-...' },
+  gemini: { name: 'Gemini', field: 'gemini_api_key', isSet: 'gemini_key_set', masked: 'gemini_key_masked', placeholder: 'AIza...' },
+};
 
 const TIER_META: Record<string, { key: string; icon: typeof Zap; color: string }> = {
   basic: { key: 'Básico', icon: Zap, color: 'text-accent-text' },
@@ -35,6 +51,7 @@ export function SettingsPanel() {
   const { t } = useI18n();
   const [settings, setSettings] = useState<SettingsData | null>(null);
   const [provider, setProvider] = useState<LLMProvider>('ollama');
+  const cloud = provider === 'ollama' ? null : CLOUD[provider];
   const [temperature, setTemperature] = useState(0.7);
   const [tempMsg, setTempMsg] = useState('');
   const [msg, setMsg] = useState('');
@@ -175,9 +192,7 @@ export function SettingsPanel() {
       // the old one in place — the panel kept showing the previous key and
       // every request kept failing with a 401.
       if (typed) {
-        const s = await updateSettings(
-          provider === 'openai' ? { openai_api_key: typed } : { anthropic_api_key: typed },
-        );
+        const s = await updateSettings(cloud ? { [cloud.field]: typed } : {});
         setSettings(s);
         setApiKey('');
         setMsg(t('set.keyStored'));
@@ -192,8 +207,7 @@ export function SettingsPanel() {
     try {
       const payload: Parameters<typeof updateSettings>[0] = { provider, model_name: modelId };
       // Only send a new key if the user typed one; otherwise keep the stored key intact.
-      if (apiKey.trim() && provider === 'openai') payload.openai_api_key = apiKey.trim();
-      if (apiKey.trim() && provider === 'anthropic') payload.anthropic_api_key = apiKey.trim();
+      if (apiKey.trim() && cloud) payload[cloud.field] = apiKey.trim();
       const s = await updateSettings(payload);
       setSettings(s);
       setMsg(t('set.activeModel', { model: modelId }));
@@ -202,11 +216,8 @@ export function SettingsPanel() {
     } finally { setSaving(false); }
   };
 
-  const keyIsStored =
-    (provider === 'openai' && settings?.openai_key_set) ||
-    (provider === 'anthropic' && settings?.anthropic_key_set);
-  const keyMasked =
-    provider === 'openai' ? settings?.openai_key_masked : settings?.anthropic_key_masked;
+  const keyIsStored = Boolean(cloud && settings?.[cloud.isSet]);
+  const keyMasked = cloud ? settings?.[cloud.masked] : undefined;
 
   const grouped: Record<string, OllamaModel[]> = {};
   for (const m of ollamaModels) (grouped[m.tier] ||= []).push(m);
@@ -220,7 +231,7 @@ export function SettingsPanel() {
           <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-widest text-fg-subtle">
             {t('set.provider')}
           </label>
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
             {PROVIDERS.map((p) => {
               const Icon = p.icon;
               const isActive = provider === p.id;
@@ -406,12 +417,12 @@ export function SettingsPanel() {
           </div>
         )}
 
-        {/* OpenAI / Anthropic */}
-        {(provider === 'openai' || provider === 'anthropic') && (
+        {/* OpenAI / Anthropic / Gemini */}
+        {cloud && (
           <div className="space-y-3">
             <div>
               <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-widest text-fg-subtle">
-                {t('set.apiKey', { provider })}
+                {t('set.apiKey', { provider: cloud.name })}
               </label>
               {keyIsStored && (
                 <p className="mb-1.5 flex items-center gap-1.5 text-[11px] text-accent-text">
@@ -425,7 +436,9 @@ export function SettingsPanel() {
                     type="password"
                     value={apiKey}
                     onChange={(e) => setApiKey(e.target.value)}
-                    placeholder={provider === 'openai' ? 'sk-...' : 'sk-ant-...'}
+                    placeholder={cloud.placeholder}
+                    autoComplete="off"
+                    aria-label={t('set.apiKey', { provider: cloud.name })}
                     className="w-full rounded-lg border border-line bg-muted py-2 pl-9 pr-3 text-xs text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none"
                   />
                 </div>

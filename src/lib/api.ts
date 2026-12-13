@@ -292,6 +292,7 @@ export const updateSettings = (data: {
   ollama_base_url?: string;
   openai_api_key?: string;
   anthropic_api_key?: string;
+  gemini_api_key?: string;
 }) => request<SettingsData>('/settings', { method: 'PUT', json: data });
 
 /* ── Ollama models ────────────────────────────────────────── */
