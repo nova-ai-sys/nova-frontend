@@ -138,7 +138,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           const local = localById.get(s.session_id);
           return {
             id: s.session_id,
-            title: local?.title ?? s.title,
+            // A title saved before chats were named after the typed words is
+            // the raw attachment text: the API's own title replaces it.
+            title: local && !local.title.startsWith('[Attached files]') ? local.title : s.title,
             messageCount: s.message_count,
             createdAt: local?.createdAt ?? Math.round(s.created_at * 1000),
             // An API that knows about projects answers with the field, null
