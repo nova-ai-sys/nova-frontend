@@ -66,7 +66,16 @@ export function ChatInput({
 
   useEffect(() => {
     // A phone would answer this by opening the keyboard over the conversation.
-    if (!isLoading && !isMobile) textareaRef.current?.focus();
+    if (isLoading || isMobile) return;
+    // Not while the user is in a dialog or typing in another field: an answer
+    // finishing must not pull the cursor out of what they are writing.
+    const active = document.activeElement;
+    const busyElsewhere =
+      document.querySelector('[role="dialog"]') !== null ||
+      (active instanceof HTMLElement &&
+        active !== textareaRef.current &&
+        (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable));
+    if (!busyElsewhere) textareaRef.current?.focus();
   }, [isLoading, isMobile]);
 
   // Merge in externally dropped files

@@ -48,6 +48,15 @@ export function Modal({
     openRef.current = open;
   }, [open]);
 
+  // Callers usually pass a fresh `onClose` on every render. It is read through
+  // a ref so that a re-render of the parent does not re-run the focus effect
+  // below: re-running it sent focus back to the opener and then into the
+  // dialog again, which threw away whatever the user was typing in a field.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   // Focus moves into the dialog when it opens, stays inside while it is open
   // and goes back to whatever opened it when it closes.
   useEffect(() => {
@@ -65,7 +74,7 @@ export function Modal({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key !== 'Tab' || !dialog) return;
@@ -93,7 +102,7 @@ export function Modal({
       document.removeEventListener('keydown', onKeyDown);
       opener?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
