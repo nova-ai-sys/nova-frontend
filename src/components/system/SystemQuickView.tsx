@@ -124,11 +124,10 @@ export function SystemQuickView({ samples, latest, loading, unreachable }: Syste
                   <Meter
                     percent={gpu.memory_percent}
                     color={markColor(SERIES.gpu, gpuStatus.vram)}
-                    caption={t(sharedMemory ? 'sysq.sharedMemory' : 'sys.vram')}
+                    caption={`${formatBytes(gpu.memory_used_bytes)} / ${formatBytes(gpu.memory_total_bytes)}`}
                   />
-                  <p className="mt-1 text-[11px] tabular-nums text-fg-muted">
-                    {formatBytes(gpu.memory_used_bytes)} / {formatBytes(gpu.memory_total_bytes)}
-                  </p>
+                  {/* Its own line, free to wrap: a narrow card must not cut the label short. */}
+                  <p className="mt-1 text-[11px] text-fg-muted">{t(sharedMemory ? 'sysq.sharedMemory' : 'sys.vram')}</p>
                 </>
               )}
             </Card>
