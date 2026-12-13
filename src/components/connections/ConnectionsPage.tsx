@@ -1,21 +1,118 @@
+import { useCallback, useEffect, useState } from 'react';
+import { LockKeyhole, Plug, RefreshCw } from 'lucide-react';
 import { Page } from '@/components/layout/Page';
+import { Button } from '@/components/ui/Button';
+import { EmptyState, Notice } from '@/components/ui/Feedback';
+import { Spinner } from '@/components/ui/Spinner';
+import { useConnections } from '@/hooks/useConnections';
 import { useI18n } from '@/lib/i18n';
-import { ConnectionsPanel } from './ConnectionsPanel';
+import { ProviderCard } from './ProviderCard';
 
 /**
- * Connections. Route: `/connections`. Strings for new work in
- * `lib/locales/connections.ts` (the existing `conn.*` keys are in
- * `lib/translations.ts`).
+ * Connections. Route: `/connections`. Strings in `lib/locales/connections.ts`.
  *
- * For now this frames the existing panel — a Connect button per service and
- * the own-credentials wizard. One-click sign-in (`ConnectionStatus.sign_in`,
- * `startGitHubDeviceFlow`, `getGitHubDeviceStatus` in `lib/api`) replaces it.
+ * One card per service (`ProviderCard`) with a single way in, chosen by the
+ * API's `ConnectionStatus.sign_in`:
+ * - `pkce`: `getAuthorizeUrl` opens the service's own page in a window, then
+ *   the connections are re-read until the service is connected (`popupFlow`);
+ * - `device` (GitHub): `startGitHubDeviceFlow` gives a code to type there and
+ *   `getGitHubDeviceStatus` is checked until it settles (`deviceFlow`);
+ * - `setup_required`: nothing built in, so the card points at the advanced
+ *   path, registering your own app (`ProviderSetup`).
+ *
+ * The list itself comes from `useConnections`, shared with the sidebar, so a
+ * sign-in here re-tints the service marks there.
  */
 export function ConnectionsPage() {
   const { t } = useI18n();
+  const { connections, ok, refresh } = useConnections();
+  // The shared store starts empty and "not ok"; only after one answer (or one
+  // failure) do we know which of loading / offline / empty this is.
+  const [settled, setSettled] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    void refresh().finally(() => {
+      if (alive) setSettled(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [refresh]);
+
+  // Both the sign-in window and the GitHub app-registration window say they
+  // are done through postMessage, when they share this page's origin.
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if ((event.data as { source?: unknown } | null)?.source !== 'nova-oauth') return;
+      void refresh();
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [refresh]);
+
+  const retry = useCallback(async () => {
+    setRetrying(true);
+    try {
+      await refresh();
+    } finally {
+      setRetrying(false);
+    }
+  }, [refresh]);
+
+  const retryButton = (
+    <Button variant="secondary" size="sm" onClick={retry} disabled={retrying}>
+      <RefreshCw className={retrying ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} aria-hidden />
+      {t('common.retry')}
+    </Button>
+  );
+
+  let body;
+  if (connections.length > 0) {
+    body = (
+      <>
+        {!ok && settled && (
+          <Notice tone="warning" className="mb-4" action={retryButton}>
+            {t('connections.stale')}
+          </Notice>
+        )}
+        <Notice className="mb-4" icon={<LockKeyhole className="h-4 w-4" />}>
+          {t('connections.privacy')}
+        </Notice>
+        <ul className="space-y-4">
+          {connections.map((conn) => (
+            <li key={conn.provider}>
+              <ProviderCard conn={conn} onChanged={refresh} />
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  } else if (!settled) {
+    body = (
+      <div className="flex justify-center py-16">
+        <Spinner label={t('common.loading')} />
+      </div>
+    );
+  } else if (!ok) {
+    body = (
+      <EmptyState icon={<Plug className="h-5 w-5" />} title={t('connections.offline.title')} action={retryButton}>
+        {t('connections.offline.hint')}
+      </EmptyState>
+    );
+  } else {
+    body = (
+      <EmptyState icon={<Plug className="h-5 w-5" />} title={t('connections.empty.title')}>
+        {t('connections.empty.hint')}
+      </EmptyState>
+    );
+  }
+
   return (
     <Page title={t('connections.title')} description={t('connections.subtitle')} width="narrow">
-      <ConnectionsPanel />
+      {body}
     </Page>
   );
 }

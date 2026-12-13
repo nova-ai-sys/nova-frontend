@@ -1,55 +1,57 @@
-import { useState, useCallback } from 'react';
-import {
-  ArrowLeft,
-  Check,
-  Copy,
-  ExternalLink,
-  Loader2,
-  AlertCircle,
-  Wand2,
-  ChevronDown,
-} from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Check, Copy, ExternalLink } from 'lucide-react';
+import { GitHubIcon } from '@/components/ui/BrandIcons';
 import { Button } from '@/components/ui/Button';
-import { GoogleIcon, MicrosoftIcon, GitHubIcon } from '@/components/ui/BrandIcons';
+import { Notice } from '@/components/ui/Feedback';
+import { Field, Input } from '@/components/ui/Field';
+import { Spinner } from '@/components/ui/Spinner';
+import { getGitHubManifest, saveProviderCredentials } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
-import { saveProviderCredentials, getGitHubManifest } from '@/lib/api';
-import type { ConnectionProvider, ConnectionStatus } from '@/lib/types';
-
-const PROVIDER_ICONS: Record<ConnectionProvider, (p: { className?: string }) => React.ReactElement> = {
-  google: GoogleIcon,
-  microsoft: MicrosoftIcon,
-  github: GitHubIcon,
-};
+import type { ConnectionStatus } from '@/lib/types';
+import { explainError, usesOwnApp } from './signIn';
 
 /* ── Copyable value ───────────────────────────────────────── */
 
+/** A value to paste somewhere else (an address, a command). Never used for secrets. */
 function CopyBox({ label, value }: { label: string; value: string }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
+  const resetTimer = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
+    },
+    [],
+  );
 
   const copy = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
+      if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
+      resetTimer.current = window.setTimeout(() => setCopied(false), 2000);
     } catch {
       /* clipboard unavailable — the value is selectable anyway */
     }
   }, [value]);
 
   return (
-    <div className="mt-1">
-      <p className="mb-0.5 text-[11px] uppercase tracking-wider text-fg-subtle">{label}</p>
-      <div className="flex items-center gap-1.5 rounded border border-line bg-canvas/60 px-2 py-1.5">
-        <code className="flex-1 overflow-x-auto whitespace-nowrap text-[11px] text-accent-text scrollbar-thin">
+    <div className="mt-2">
+      <p className="text-xs font-medium text-fg-muted">{label}</p>
+      <div className="mt-1 flex items-center gap-2 rounded-lg border border-line bg-surface py-1 pl-3 pr-1">
+        <code className="min-w-0 flex-1 select-all overflow-x-auto whitespace-nowrap py-1 font-mono text-xs text-fg scrollbar-thin">
           {value}
         </code>
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={copy}
-          className="shrink-0 cursor-pointer rounded p-1 text-fg-subtle transition-colors hover:bg-muted hover:text-fg"
-          title={label}
+          aria-label={t('connections.advanced.copyValue', { label })}
         >
-          {copied ? <Check className="h-3 w-3 text-accent-text" /> : <Copy className="h-3 w-3" />}
-        </button>
+          {copied ? <Check className="h-3.5 w-3.5 text-accent-text" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
+          <span aria-live="polite">{copied ? t('connections.advanced.copied') : t('connections.advanced.copy')}</span>
+        </Button>
       </div>
     </div>
   );
@@ -57,28 +59,48 @@ function CopyBox({ label, value }: { label: string; value: string }) {
 
 /* ── Numbered instruction ─────────────────────────────────── */
 
-function Step({ n, children }: { n: number; children: React.ReactNode }) {
+function Steps({ children }: { children: ReactNode }) {
+  return <ol className="space-y-3">{children}</ol>;
+}
+
+function Step({ n, children }: { n: number; children: ReactNode }) {
   return (
-    <li className="flex gap-2.5">
-      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[9px] font-semibold text-accent-text ring-1 ring-accent-line">
+    <li className="flex gap-3">
+      <span
+        aria-hidden
+        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted-strong text-xs font-medium text-fg-muted"
+      >
         {n}
       </span>
-      <div className="min-w-0 flex-1 text-[11px] leading-relaxed text-fg-muted">{children}</div>
+      <div className="min-w-0 flex-1 text-sm leading-relaxed text-fg-muted">{children}</div>
     </li>
   );
 }
 
-function ConsoleLink({ href, children }: { href: string; children: React.ReactNode }) {
+function ConsoleLink({ href, children }: { href: string; children: ReactNode }) {
+  const { t } = useI18n();
   return (
     <a
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-0.5 text-accent-text underline-offset-2 hover:underline"
+      className="inline-flex items-center gap-1 font-medium text-accent-text underline-offset-2 hover:underline"
     >
       {children}
-      <ExternalLink className="h-2.5 w-2.5" />
+      <ExternalLink className="h-3 w-3" aria-hidden />
+      <span className="sr-only">({t('connections.advanced.newTab')})</span>
     </a>
+  );
+}
+
+/** A quieter block inside the setup: the shortcut each service offers. */
+function Shortcut({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+  return (
+    <div className="rounded-xl border border-line bg-surface p-4">
+      <h4 className="text-sm font-semibold text-fg">{title}</h4>
+      <p className="mt-1 text-sm text-fg-muted">{hint}</p>
+      {children}
+    </div>
   );
 }
 
@@ -89,188 +111,187 @@ function GitHubAutoSetup({ onStarted }: { onStarted: () => void }) {
   const [name, setName] = useState('NOVA Agent');
   const [org, setOrg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [started, setStarted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   /**
    * GitHub's manifest flow needs a real form POST, so build one on the fly
-   * and target it at a popup we open first.
+   * and target it at a popup. The popup is opened first, while the click is
+   * still being handled, or the browser would block it.
    */
-  const register = useCallback(async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const { registration_url, manifest, state } = await getGitHubManifest(
-        name.trim() || 'NOVA Agent',
-        org.trim() || undefined,
-        lang,
-      );
+  const register = useCallback(
+    async (event: FormEvent) => {
+      event.preventDefault();
+      setError(null);
+      setStarted(false);
 
       const popup = window.open('', 'nova-github-setup', 'width=980,height=760');
       if (!popup) {
-        setError(t('conn.popupBlocked'));
+        setError(t('connections.error.popup'));
         return;
       }
 
-      const form = document.createElement('form');
-      form.method = 'POST';
-      form.action = `${registration_url}?state=${encodeURIComponent(state)}`;
-      form.target = 'nova-github-setup';
+      setBusy(true);
+      try {
+        const { registration_url, manifest, state } = await getGitHubManifest(
+          name.trim() || 'NOVA Agent',
+          org.trim() || undefined,
+          lang,
+        );
 
-      const input = document.createElement('input');
-      input.type = 'hidden';
-      input.name = 'manifest';
-      input.value = manifest;
-      form.appendChild(input);
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `${registration_url}?state=${encodeURIComponent(state)}`;
+        form.target = 'nova-github-setup';
 
-      document.body.appendChild(form);
-      form.submit();
-      document.body.removeChild(form);
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'manifest';
+        input.value = manifest;
+        form.appendChild(input);
 
-      onStarted();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  }, [name, org, onStarted, t, lang]);
+        document.body.appendChild(form);
+        form.submit();
+        document.body.removeChild(form);
+
+        setStarted(true);
+        onStarted();
+      } catch (err) {
+        popup.close();
+        setError(explainError(err, t, 'connections.error.register'));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [name, org, onStarted, t, lang],
+  );
 
   return (
-    <div className="rounded-lg border border-accent-line bg-accent-soft p-3">
-      <div className="flex items-center gap-1.5">
-        <Wand2 className="h-3.5 w-3.5 text-accent-text" />
-        <h4 className="text-xs font-medium text-fg">{t('conn.gh.autoTitle')}</h4>
-      </div>
-      <p className="mt-1 text-[11px] leading-relaxed text-fg-muted">{t('conn.gh.autoHint')}</p>
-
-      <div className="mt-2.5 grid grid-cols-2 gap-2">
-        <label className="block">
-          <span className="text-[11px] uppercase tracking-wider text-fg-subtle">
-            {t('conn.gh.appName')}
-          </span>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="mt-0.5 w-full rounded border border-line bg-canvas/60 px-2 py-1 text-[11px] text-fg outline-none focus:border-accent"
-          />
-        </label>
-        <label className="block">
-          <span className="text-[11px] uppercase tracking-wider text-fg-subtle">
-            {t('conn.gh.org')}
-          </span>
-          <input
-            value={org}
-            onChange={(e) => setOrg(e.target.value)}
-            placeholder={t('conn.gh.orgPlaceholder')}
-            className="mt-0.5 w-full rounded border border-line bg-canvas/60 px-2 py-1 text-[11px] text-fg outline-none placeholder:text-fg-subtle focus:border-accent"
-          />
-        </label>
-      </div>
-
-      {error && (
-        <div className="mt-2 flex items-start gap-2 rounded border border-danger-line bg-danger-soft px-2 py-1.5">
-          <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-danger-text" />
-          <p className="text-[11px] text-danger-text">{error}</p>
+    <Shortcut title={t('connections.advanced.gh.autoTitle')} hint={t('connections.advanced.gh.autoHint')}>
+      <form onSubmit={register} className="mt-3 space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t('connections.advanced.gh.appName')} hint={t('connections.advanced.gh.appNameHint')}>
+            {(ids) => <Input {...ids} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />}
+          </Field>
+          <Field label={t('connections.advanced.gh.org')} hint={t('connections.advanced.gh.orgHint')}>
+            {(ids) => <Input {...ids} value={org} onChange={(e) => setOrg(e.target.value)} autoComplete="off" />}
+          </Field>
         </div>
-      )}
 
-      <Button variant="primary" size="sm" className="mt-2.5 w-full gap-1.5" onClick={register} disabled={busy}>
-        {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <GitHubIcon className="h-3 w-3" />}
-        {t('conn.gh.createApp')}
-      </Button>
+        {error && <Notice tone="danger">{error}</Notice>}
+        {started && !error && <Notice role="status">{t('connections.advanced.gh.started')}</Notice>}
 
-      <p className="mt-1.5 text-[11px] leading-relaxed text-fg-subtle">{t('conn.gh.autoNote')}</p>
-    </div>
+        <Button type="submit" variant="secondary" className="w-full sm:w-auto" disabled={busy}>
+          {busy ? <Spinner className="h-4 w-4" /> : <GitHubIcon className="h-4 w-4" />}
+          {t('connections.advanced.gh.createApp')}
+        </Button>
+      </form>
+    </Shortcut>
   );
 }
 
 /* ── Manual credential form ───────────────────────────────── */
 
-function CredentialsForm({
-  conn,
-  onSaved,
-}: {
-  conn: ConnectionStatus;
-  onSaved: () => void;
-}) {
+function CredentialsForm({ conn, onSaved }: { conn: ConnectionStatus; onSaved: () => Promise<unknown> }) {
   const { t } = useI18n();
   const [clientId, setClientId] = useState('');
   const [clientSecret, setClientSecret] = useState('');
   const [tenantId, setTenantId] = useState('common');
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const submit = useCallback(async () => {
-    if (!clientId.trim() || !clientSecret.trim()) {
-      setError(t('conn.setup.required'));
-      return;
-    }
-    setSaving(true);
-    setError(null);
-    try {
-      await saveProviderCredentials(conn.provider, {
-        client_id: clientId.trim(),
-        client_secret: clientSecret.trim(),
-        ...(conn.provider === 'microsoft' ? { tenant_id: tenantId.trim() || 'common' } : {}),
-      });
-      onSaved();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setSaving(false);
-    }
-  }, [clientId, clientSecret, tenantId, conn.provider, onSaved, t]);
+  const submit = useCallback(
+    async (event: FormEvent) => {
+      event.preventDefault();
+      setSaved(false);
+      if (!clientId.trim() || !clientSecret.trim()) {
+        setError(t('connections.advanced.required'));
+        return;
+      }
+      setSaving(true);
+      setError(null);
+      try {
+        await saveProviderCredentials(conn.provider, {
+          client_id: clientId.trim(),
+          client_secret: clientSecret.trim(),
+          ...(conn.provider === 'microsoft' ? { tenant_id: tenantId.trim() || 'common' } : {}),
+        });
+        // The secret has done its job: do not keep it in the page.
+        setClientId('');
+        setClientSecret('');
+        setSaved(true);
+        await onSaved();
+      } catch (err) {
+        setError(explainError(err, t, 'connections.error.save'));
+      } finally {
+        setSaving(false);
+      }
+    },
+    [clientId, clientSecret, tenantId, conn.provider, onSaved, t],
+  );
 
   return (
-    <div className="space-y-2">
-      <label className="block">
-        <span className="text-[11px] uppercase tracking-wider text-fg-subtle">Client ID</span>
-        <input
-          value={clientId}
-          onChange={(e) => setClientId(e.target.value)}
-          autoComplete="off"
-          className="mt-0.5 w-full rounded border border-line bg-canvas/60 px-2 py-1.5 font-mono text-[11px] text-fg outline-none focus:border-accent"
-        />
-      </label>
+    <form onSubmit={submit} className="space-y-3" noValidate>
+      <h4 className="text-sm font-semibold text-fg">{t('connections.advanced.details')}</h4>
 
-      <label className="block">
-        <span className="text-[11px] uppercase tracking-wider text-fg-subtle">Client secret</span>
-        <input
-          type="password"
-          value={clientSecret}
-          onChange={(e) => setClientSecret(e.target.value)}
-          autoComplete="new-password"
-          className="mt-0.5 w-full rounded border border-line bg-canvas/60 px-2 py-1.5 font-mono text-[11px] text-fg outline-none focus:border-accent"
-        />
-      </label>
+      <Field label={t('connections.advanced.clientId')}>
+        {(ids) => (
+          <Input
+            {...ids}
+            value={clientId}
+            onChange={(e) => setClientId(e.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            className="font-mono"
+          />
+        )}
+      </Field>
+
+      <Field label={t('connections.advanced.clientSecret')} hint={t('connections.advanced.secretHint')}>
+        {(ids) => (
+          <Input
+            {...ids}
+            type="password"
+            value={clientSecret}
+            onChange={(e) => setClientSecret(e.target.value)}
+            autoComplete="new-password"
+            spellCheck={false}
+            className="font-mono"
+          />
+        )}
+      </Field>
 
       {conn.provider === 'microsoft' && (
-        <label className="block">
-          <span className="text-[11px] uppercase tracking-wider text-fg-subtle">
-            {t('conn.ms.tenant')}
-          </span>
-          <input
-            value={tenantId}
-            onChange={(e) => setTenantId(e.target.value)}
-            className="mt-0.5 w-full rounded border border-line bg-canvas/60 px-2 py-1.5 font-mono text-[11px] text-fg outline-none focus:border-accent"
-          />
-          <span className="mt-0.5 block text-[11px] text-fg-subtle">{t('conn.ms.tenantHint')}</span>
-        </label>
+        <Field label={t('connections.advanced.ms.tenant')} hint={t('connections.advanced.ms.tenantHint')}>
+          {(ids) => (
+            <Input
+              {...ids}
+              value={tenantId}
+              onChange={(e) => setTenantId(e.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              className="font-mono"
+            />
+          )}
+        </Field>
       )}
 
-      {error && (
-        <div className="flex items-start gap-2 rounded border border-danger-line bg-danger-soft px-2 py-1.5">
-          <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-danger-text" />
-          <p className="text-[11px] text-danger-text">{error}</p>
-        </div>
+      {error && <Notice tone="danger">{error}</Notice>}
+      {saved && !error && (
+        <Notice tone="accent" role="status">
+          {t('connections.advanced.saved', { service: conn.label })}
+        </Notice>
       )}
 
-      <Button variant="primary" size="sm" className="w-full gap-1.5" onClick={submit} disabled={saving}>
-        {saving && <Loader2 className="h-3 w-3 animate-spin" />}
-        {t('conn.setup.save')}
-      </Button>
-
-      <p className="text-[11px] leading-relaxed text-fg-subtle">{t('conn.setup.storedNote')}</p>
-    </div>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+        <Button type="submit" variant="secondary" className="w-full sm:w-auto" disabled={saving}>
+          {saving && <Spinner className="h-4 w-4" />}
+          {saving ? t('common.saving') : t('connections.advanced.save')}
+        </Button>
+        <p className="text-xs text-fg-subtle">{t('connections.advanced.storedNote')}</p>
+      </div>
+    </form>
   );
 }
 
@@ -279,37 +300,35 @@ function CredentialsForm({
 function GoogleInstructions({ conn }: { conn: ConnectionStatus }) {
   const { t } = useI18n();
   return (
-    <ol className="space-y-2">
+    <Steps>
       <Step n={1}>
-        {t('conn.google.step1')}{' '}
+        {t('connections.advanced.google.step1')}{' '}
         <ConsoleLink href="https://console.cloud.google.com/projectcreate">
-          Google Cloud Console
+          {t('connections.advanced.google.console')}
         </ConsoleLink>
       </Step>
       <Step n={2}>
-        {t('conn.google.step2')}{' '}
+        {t('connections.advanced.google.step2')}{' '}
         <ConsoleLink href="https://console.cloud.google.com/apis/library">
-          {t('conn.google.apiLibrary')}
+          {t('connections.advanced.google.apiLibrary')}
         </ConsoleLink>
-        <p className="mt-0.5 text-[11px] text-fg-subtle">
-          Gmail · Google Calendar · Google Drive · Google Sheets · Google Docs
-        </p>
+        <p className="mt-1 text-xs text-fg-subtle">{t('connections.advanced.google.apis')}</p>
       </Step>
       <Step n={3}>
-        {t('conn.google.step3')}{' '}
+        {t('connections.advanced.google.step3')}{' '}
         <ConsoleLink href="https://console.cloud.google.com/apis/credentials/consent">
-          {t('conn.google.consentScreen')}
+          {t('connections.advanced.google.consentScreen')}
         </ConsoleLink>
       </Step>
       <Step n={4}>
-        {t('conn.google.step4')}{' '}
+        {t('connections.advanced.google.step4')}{' '}
         <ConsoleLink href="https://console.cloud.google.com/apis/credentials">
-          {t('conn.google.credentials')}
+          {t('connections.advanced.google.credentials')}
         </ConsoleLink>
-        <CopyBox label={t('conn.setup.redirectUri')} value={conn.redirect_uri} />
+        <CopyBox label={t('connections.advanced.redirect')} value={conn.redirect_uri} />
       </Step>
-      <Step n={5}>{t('conn.google.step5')}</Step>
-    </ol>
+      <Step n={5}>{t('connections.advanced.google.step5')}</Step>
+    </Steps>
   );
 }
 
@@ -317,39 +336,33 @@ function MicrosoftInstructions({ conn }: { conn: ConnectionStatus }) {
   const { t } = useI18n();
   const publicUrl = conn.redirect_uri.replace('/api/v1/connections/microsoft/callback', '');
   const command = `./scripts/setup_microsoft_app.ps1 -PublicUrl ${publicUrl}`;
+  const permissions = conn.required_scopes.filter((s) => !['openid', 'email', 'profile'].includes(s));
 
   return (
-    <div className="space-y-3">
-      <div className="rounded-lg border border-accent-line bg-accent-soft p-3">
-        <div className="flex items-center gap-1.5">
-          <Wand2 className="h-3.5 w-3.5 text-accent-text" />
-          <h4 className="text-xs font-medium text-fg">{t('conn.ms.scriptTitle')}</h4>
-        </div>
-        <p className="mt-1 text-[11px] leading-relaxed text-fg-muted">{t('conn.ms.scriptHint')}</p>
-        <CopyBox label={t('conn.ms.command')} value={command} />
-      </div>
+    <div className="space-y-4">
+      <Shortcut title={t('connections.advanced.ms.scriptTitle')} hint={t('connections.advanced.ms.scriptHint')}>
+        <CopyBox label={t('connections.advanced.ms.command')} value={command} />
+      </Shortcut>
 
-      <p className="text-[11px] uppercase tracking-wider text-fg-subtle">{t('conn.ms.orManual')}</p>
+      <h4 className="text-sm font-semibold text-fg">{t('connections.advanced.orByHand')}</h4>
 
-      <ol className="space-y-2">
+      <Steps>
         <Step n={1}>
-          {t('conn.ms.step1')}{' '}
+          {t('connections.advanced.ms.step1')}{' '}
           <ConsoleLink href="https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade">
-            {t('conn.ms.appRegistrations')}
+            {t('connections.advanced.ms.appRegistrations')}
           </ConsoleLink>
         </Step>
         <Step n={2}>
-          {t('conn.ms.step2')}
-          <CopyBox label={t('conn.setup.redirectUri')} value={conn.redirect_uri} />
+          {t('connections.advanced.ms.step2')}
+          <CopyBox label={t('connections.advanced.redirect')} value={conn.redirect_uri} />
         </Step>
         <Step n={3}>
-          {t('conn.ms.step3')}
-          <p className="mt-0.5 font-mono text-[11px] text-fg-subtle">
-            {conn.required_scopes.filter((s) => !['openid', 'email', 'profile'].includes(s)).join(' · ')}
-          </p>
+          {t('connections.advanced.ms.step3')}
+          <p className="mt-1 break-words font-mono text-xs text-fg">{permissions.join(' · ')}</p>
         </Step>
-        <Step n={4}>{t('conn.ms.step4')}</Step>
-      </ol>
+        <Step n={4}>{t('connections.advanced.ms.step4')}</Step>
+      </Steps>
     </div>
   );
 }
@@ -357,22 +370,22 @@ function MicrosoftInstructions({ conn }: { conn: ConnectionStatus }) {
 function GitHubInstructions({ conn, onStarted }: { conn: ConnectionStatus; onStarted: () => void }) {
   const { t } = useI18n();
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <GitHubAutoSetup onStarted={onStarted} />
-      <p className="text-[11px] uppercase tracking-wider text-fg-subtle">{t('conn.gh.orManual')}</p>
-      <ol className="space-y-2">
+      <h4 className="text-sm font-semibold text-fg">{t('connections.advanced.orByHand')}</h4>
+      <Steps>
         <Step n={1}>
-          {t('conn.gh.step1')}{' '}
+          {t('connections.advanced.gh.step1')}{' '}
           <ConsoleLink href="https://github.com/settings/apps/new">
-            {t('conn.gh.newApp')}
+            {t('connections.advanced.gh.newApp')}
           </ConsoleLink>
         </Step>
         <Step n={2}>
-          {t('conn.gh.step2')}
-          <CopyBox label={t('conn.gh.callbackUrl')} value={conn.redirect_uri} />
+          {t('connections.advanced.gh.step2')}
+          <CopyBox label={t('connections.advanced.gh.callbackUrl')} value={conn.redirect_uri} />
         </Step>
-        <Step n={3}>{t('conn.gh.step3')}</Step>
-      </ol>
+        <Step n={3}>{t('connections.advanced.gh.step3')}</Step>
+      </Steps>
     </div>
   );
 }
@@ -381,56 +394,49 @@ function GitHubInstructions({ conn, onStarted }: { conn: ConnectionStatus; onSta
 
 interface ProviderSetupProps {
   conn: ConnectionStatus;
-  onBack: () => void;
-  /** Called after credentials change so the panel can reload. */
-  onChanged: () => void;
+  /** Called after the app's details change, so the page can re-read the connections. */
+  onChanged: () => Promise<unknown>;
 }
 
-export function ProviderSetup({ conn, onBack, onChanged }: ProviderSetupProps) {
+/**
+ * The advanced path: signing in through an app the user registers with the
+ * service themselves. Shown inside a service's card, behind a disclosure.
+ */
+export function ProviderSetup({ conn, onChanged }: ProviderSetupProps) {
   const { t } = useI18n();
-  const Icon = PROVIDER_ICONS[conn.provider];
-  // GitHub can register itself, so its manual form starts collapsed.
+  const service = conn.label;
+  // GitHub can register itself, so its form for existing details starts closed.
   const [showForm, setShowForm] = useState(conn.provider !== 'github');
+  const notifyChanged = useCallback(() => void onChanged(), [onChanged]);
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <button
-          onClick={onBack}
-          className="cursor-pointer rounded p-1 text-fg-subtle transition-colors hover:bg-muted hover:text-fg"
-          title={t('conn.setup.back')}
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-        </button>
-        <Icon className="h-4 w-4" />
-        <h3 className="text-xs font-medium text-fg">
-          {t('conn.setup.title', { provider: conn.label })}
-        </h3>
-      </div>
+    <div className="space-y-4 rounded-xl bg-muted p-4">
+      <p className="text-sm text-fg-muted">{t('connections.advanced.intro', { service })}</p>
 
-      <p className="rounded border border-line bg-muted/30 px-2.5 py-1.5 text-[11px] leading-relaxed text-fg-muted">
-        {t('conn.setup.onceNote')}
-      </p>
+      {usesOwnApp(conn) && (
+        <Notice tone="accent" icon={<Check className="h-4 w-4 text-accent-text" />}>
+          {t(
+            conn.credentials_source === 'environment'
+              ? 'connections.advanced.usingEnv'
+              : 'connections.advanced.usingSaved',
+            { service },
+          )}
+        </Notice>
+      )}
 
       {conn.provider === 'google' && <GoogleInstructions conn={conn} />}
       {conn.provider === 'microsoft' && <MicrosoftInstructions conn={conn} />}
-      {conn.provider === 'github' && (
-        <GitHubInstructions conn={conn} onStarted={onChanged} />
-      )}
+      {conn.provider === 'github' && <GitHubInstructions conn={conn} onStarted={notifyChanged} />}
 
-      {showForm ? (
-        <div className="border-t border-line pt-3">
+      <div className="border-t border-line pt-4">
+        {showForm ? (
           <CredentialsForm conn={conn} onSaved={onChanged} />
-        </div>
-      ) : (
-        <button
-          onClick={() => setShowForm(true)}
-          className="flex w-full cursor-pointer items-center justify-center gap-1 rounded border border-line py-1.5 text-[11px] text-fg-muted transition-colors hover:bg-muted/50"
-        >
-          <ChevronDown className="h-3 w-3" />
-          {t('conn.setup.manualEntry')}
-        </button>
-      )}
+        ) : (
+          <Button variant="ghost" size="sm" onClick={() => setShowForm(true)}>
+            {t('connections.advanced.manualEntry')}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
