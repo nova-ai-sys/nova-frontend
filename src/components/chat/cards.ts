@@ -1,6 +1,6 @@
 import { chat } from '@/lib/locales/chat';
 import type { Lang } from '@/lib/i18n';
-import type { ConnectionProvider, PendingAction } from '@/lib/types';
+import type { ConnectionProvider, OutcomeNote, PendingAction } from '@/lib/types';
 
 /**
  * What a pending action asks of the user:
@@ -76,4 +76,15 @@ export function cardText(lang: Lang, key: string, vars?: Record<string, string |
   let text = chat[lang]?.[key] ?? chat.en[key] ?? key;
   for (const [name, value] of Object.entries(vars ?? {})) text = text.replace(`{${name}}`, String(value));
   return text;
+}
+
+/**
+ * What to tell the user about a card they answered. The API records the
+ * outcome in the conversation in words meant for the model; this is the same
+ * news in the user's language.
+ */
+export function outcomeText(lang: Lang, note: OutcomeNote): string {
+  const known = ['connect', 'automation'].includes(note.kind) ? note.kind : 'action';
+  const status = ['done', 'cancelled'].includes(note.status) ? note.status : 'failed';
+  return cardText(lang, `chatcard.outcome.${known}.${status}`, { name: note.name ?? '' }).trim();
 }

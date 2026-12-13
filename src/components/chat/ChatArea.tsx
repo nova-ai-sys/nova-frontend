@@ -8,13 +8,14 @@ import { NovaSparkle } from '@/components/ui/NovaSparkle';
 import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
 import { ToolBadge } from './ToolBadge';
 import { PendingActions } from './PendingActions';
+import { outcomeText } from './cards';
 import { AgentFlow, MESSAGE_COLUMN_CLASS, type TaskStateInfo } from './AgentFlowLive';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { useToast } from '@/components/ui/Toast';
 import { useI18n } from '@/lib/i18n';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { isSupported, readFile, type FileReadResult } from '@/lib/fileUtils';
-import type { AgentPlanTask, ToolInfo } from '@/lib/types';
+import type { AgentPlanTask, OutcomeNote, ToolInfo } from '@/lib/types';
 import { projectColour, type WorkspaceProject } from '@/lib/projects';
 import { Spinner } from '@/components/ui/Spinner';
 
@@ -61,6 +62,7 @@ interface Message {
   elapsed_seconds?: number;
   plan?: AgentPlanTask[];
   taskStates?: Record<string, TaskStateInfo>;
+  note?: OutcomeNote;
 }
 
 interface ChatAreaProps {
@@ -108,7 +110,7 @@ export function ChatArea({
   const [droppedFiles, setDroppedFiles] = useState<FileReadResult[]>([]);
   const dragCounter = useRef(0);
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [showJumpToEnd, setShowJumpToEnd] = useState(false);
   const isMobile = useIsMobile();
   const jumpButtonSize = isMobile ? 48 : 36;
@@ -373,7 +375,7 @@ export function ChatArea({
                     <ChatMessage
                       id={msg.id}
                       role={msg.role}
-                      content={msg.content}
+                      content={msg.note ? outcomeText(lang, msg.note) : msg.content}
                       tools_used={msg.tools_used}
                       token_usage={msg.token_usage}
                       elapsed_seconds={msg.elapsed_seconds}

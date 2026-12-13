@@ -82,6 +82,15 @@ export interface ChatMessage {
   plan?: AgentTaskStateSnapshot[];
   /** Identifier of the orchestrated turn that produced this reply. */
   run_id?: string | null;
+  /** Set when NOVA itself recorded the outcome of a card; `content` is then worded for the model. */
+  note?: OutcomeNote | null;
+}
+
+/** What became of a card the user answered in a chat. */
+export interface OutcomeNote {
+  kind: string;
+  status: string;
+  name?: string;
 }
 
 export interface HistoryResponse {

@@ -146,6 +146,7 @@ export function useChat(sessionId: string) {
           token_usage: m.token_usage,
           timestamp: Date.now(),
           elapsed_seconds: m.elapsed_seconds ?? undefined,
+          note: m.note ?? undefined,
           ...splitPlan(m.plan),
         }));
       setHistoryMessages(mapped);

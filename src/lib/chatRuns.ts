@@ -1,5 +1,5 @@
 import { getHistory, sendMessageStream, stopGeneration } from './api';
-import type { AgentPlanTask, AgentTaskRuntimeState, TokenUsage, ToolInfo } from './types';
+import type { AgentPlanTask, AgentTaskRuntimeState, OutcomeNote, TokenUsage, ToolInfo } from './types';
 
 type TaskStateMap = Record<string, AgentTaskRuntimeState>;
 
@@ -25,6 +25,8 @@ export interface DisplayMessage {
   /** Snapshot of the orchestrator plan that produced this reply, if any. */
   plan?: AgentPlanTask[];
   taskStates?: TaskStateMap;
+  /** The outcome of a card, when this message records one. */
+  note?: OutcomeNote;
 }
 
 export interface ChatRun {

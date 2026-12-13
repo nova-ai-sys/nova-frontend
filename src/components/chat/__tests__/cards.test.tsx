@@ -7,7 +7,7 @@ import { chat } from '@/lib/locales/chat';
 import type { PendingAction } from '@/lib/types';
 import { AutomationCard } from '../AutomationCard';
 import { ConnectCard } from '../ConnectCard';
-import { automationProposal, cardKind, cardText, connectRequest } from '../cards';
+import { automationProposal, cardKind, cardText, connectRequest, outcomeText } from '../cards';
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
@@ -186,5 +186,25 @@ describe('AutomationCard', () => {
     );
     expect(html).not.toContain('Time zone');
     expect(html).not.toContain('When');
+  });
+});
+
+describe('what the chat says about an answered card', () => {
+  it('names what was created, in the language of the interface', () => {
+    const note = { kind: 'automation', status: 'done', name: 'Revisar las facturas' };
+    expect(outcomeText('es', note)).toBe('Automatización creada: Revisar las facturas. Puedes cambiarla en Automatizaciones.');
+    expect(outcomeText('en', note)).toContain('Automation created: Revisar las facturas.');
+  });
+
+  it('has a sentence for every kind and outcome, and for ones it does not know', () => {
+    for (const lang of ['en', 'es'] as const) {
+      for (const kind of ['connect', 'automation', 'action', 'something-new']) {
+        for (const status of ['done', 'cancelled', 'failed', 'something-else']) {
+          const text = outcomeText(lang, { kind, status, name: 'X' });
+          expect(text).not.toContain('chatcard.');
+          expect(text).not.toContain('{');
+        }
+      }
+    }
   });
 });
