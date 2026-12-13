@@ -47,9 +47,11 @@ export function DocsMarkdown({ content }: DocsMarkdownProps) {
             }
 
             return (
-              <div className="my-5 overflow-hidden rounded-xl border border-line bg-canvas">
-                <div className="flex items-center justify-between border-b border-line bg-surface/60 px-4 py-1.5">
-                  <span className="text-[11px] font-medium text-accent-text">
+              // The dark code surface in both themes, as in the chat: the
+              // syntax colours are made for it and vanish on a light one.
+              <div className="my-5 overflow-hidden rounded-xl border border-code-line bg-code text-code-fg">
+                <div className="flex items-center justify-between border-b border-code-line bg-code-raised px-4 py-1.5">
+                  <span className="text-[11px] font-medium text-code-muted">
                     {lang || 'code'}
                   </span>
                   <CopyButton text={plainText} />
