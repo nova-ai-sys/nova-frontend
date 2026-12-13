@@ -39,10 +39,10 @@ const CLOUD: Record<CloudProvider, {
 };
 
 const TIER_META: Record<string, { key: string; icon: typeof Zap; color: string }> = {
-  basic: { key: 'Básico', icon: Zap, color: 'text-accent-text' },
-  intermediate: { key: 'Intermedio', icon: Cpu, color: 'text-info-text' },
-  advanced: { key: 'Avanzado', icon: Sparkles, color: 'text-violet-text' },
-  unknown: { key: 'Otro', icon: CircleDot, color: 'text-fg-muted' },
+  basic: { key: 'set.tier.basic', icon: Zap, color: 'text-accent-text' },
+  intermediate: { key: 'set.tier.intermediate', icon: Cpu, color: 'text-info-text' },
+  advanced: { key: 'set.tier.advanced', icon: Sparkles, color: 'text-violet-text' },
+  unknown: { key: 'set.tier.unknown', icon: CircleDot, color: 'text-fg-muted' },
 };
 const TIER_ORDER = ['basic', 'intermediate', 'advanced', 'unknown'];
 /** The body of the section; the page around it supplies the title. */
@@ -266,6 +266,7 @@ export function SettingsPanel() {
           </label>
           <input
             type="range" min="0" max="2" step="0.1"
+            aria-label={t('set.temperature')}
             value={temperature}
             onChange={(e) => setTemperature(parseFloat(e.target.value))}
             className="w-full accent-accent"
@@ -342,7 +343,7 @@ export function SettingsPanel() {
                   return (
                     <div key={tier}>
                       <div className={`mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest ${meta.color}`}>
-                        <TierIcon className="h-3 w-3" /> {meta.key}
+                        <TierIcon className="h-3 w-3" /> {t(meta.key)}
                       </div>
                       <div className="space-y-1">
                         {models.map((m) => {
