@@ -66,7 +66,7 @@ describe('initForm', () => {
       prompt: 'Remind me',
       schedule: { kind: 'monthly', time: '09:00', day_of_month: 31 },
       human: 'On the last day of every month at 09:00',
-      requires: [],
+      requires: null,
     };
     const state = initForm({ ...seed, template });
     expect(state).toMatchObject({ name: 'Month-end reminder', prompt: 'Remind me', sendSchedule: true });
@@ -188,7 +188,23 @@ describe('readWhen', () => {
     expect(reading).toEqual({ schedule: parsed().schedule, parsed: parsed() });
   });
 
-  it('tries again with a neutral task when only "when" was said, and keeps just the schedule', async () => {
+  it('takes just the schedule when the API read a sentence that only says when', async () => {
+    const parse = vi.fn().mockResolvedValue(parsed({ name: '', prompt: '' }));
+    const reading = await readWhen(parse, 'every weekday at 9', 'en');
+    expect(parse).toHaveBeenCalledTimes(1);
+    expect(reading).toEqual({ schedule: parsed().schedule });
+  });
+
+  it('does not retry a refusal that says why in a code', async () => {
+    const refusal = new ApiError(422, 'I could not tell when this should run.', 'no_schedule');
+    const parse = vi.fn().mockRejectedValue(refusal);
+    const error = await readWhen(parse, 'purple', 'en').catch((err: unknown) => err);
+    expect(parse).toHaveBeenCalledTimes(1);
+    expect(error).toBe(refusal);
+    expect(understandingFromError(error)).toEqual({ status: 'unclear', message: 'I could not tell when this should run.' });
+  });
+
+  it('on an older API, tries again with a neutral task when only "when" was said, and keeps just the schedule', async () => {
     const parse = vi
       .fn()
       .mockRejectedValueOnce(new ApiError(422, 'I understood when, but not what to do.'))

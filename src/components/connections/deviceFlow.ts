@@ -1,5 +1,5 @@
 import { getGitHubDeviceStatus, startGitHubDeviceFlow } from '@/lib/api';
-import type { DeviceFlowStart, DeviceFlowStatus } from '@/lib/types';
+import type { DeviceFlowStart, DeviceFlowStatusResponse } from '@/lib/types';
 
 /** Where a sign-in by code (GitHub) stands. */
 export type DeviceFlowState =
@@ -7,8 +7,9 @@ export type DeviceFlowState =
   | { phase: 'starting' }
   | { phase: 'waiting'; userCode: string; verificationUri: string; secondsLeft: number }
   | { phase: 'connected' }
-  | { phase: 'expired' }
-  | { phase: 'denied' }
+  /** `reason` is set when the sign-in ended for a cause of its own, not the clock. */
+  | { phase: 'expired'; reason?: string }
+  | { phase: 'denied'; reason?: string }
   | { phase: 'failed'; error: unknown };
 
 export const DEVICE_IDLE: DeviceFlowState = { phase: 'idle' };
@@ -64,16 +65,18 @@ export class DeviceFlow {
 
     const poll = async () => {
       this.pollTimer = null;
-      let status: DeviceFlowStatus = 'pending';
+      let answer: DeviceFlowStatusResponse = { status: 'pending' };
       try {
-        status = await getGitHubDeviceStatus();
+        answer = await getGitHubDeviceStatus();
       } catch {
         // One missed check is not the end of the sign-in: keep waiting until
         // the code itself runs out.
       }
       if (run !== this.run) return;
+      const { status, error } = answer;
       if (status === 'pending') this.pollTimer = setTimeout(poll, interval);
-      else this.finish(run, { phase: status });
+      else if (status === 'connected') this.finish(run, { phase: 'connected' });
+      else this.finish(run, error ? { phase: status, reason: error } : { phase: status });
     };
     this.pollTimer = setTimeout(poll, interval);
   }

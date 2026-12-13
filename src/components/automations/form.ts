@@ -1,6 +1,6 @@
-import { ApiError } from '@/lib/api';
+import { ApiError, isUnavailable } from '@/lib/api';
 import type { AutomationTemplate, ParsedAutomation, Schedule } from '@/lib/types';
-import { unavailable, type AutomationPayload, type AutomationTask } from './client';
+import type { AutomationPayload, AutomationTask } from './client';
 import {
   builderFromSchedule,
   builderProblems,
@@ -146,9 +146,14 @@ export function formPayload(state: FormState, now: Date, timeZone: string): Auto
 
 /**
  * The API reads a whole automation out of a sentence ("every Friday at 9 check
- * the invoices") and refuses one that only says when. The box under "When?"
- * is for exactly that, so a refused sentence is tried once more with a neutral
- * task after it, and only the schedule of that second answer is used.
+ * the invoices"). The box under "When?" is for a sentence that only says when:
+ * the API answers that one with an empty name and prompt, and only its
+ * schedule is used.
+ *
+ * An older API refuses such a sentence instead (a 422 with no `code`). Only
+ * then is it tried once more with a neutral task after it, keeping just the
+ * schedule of the second answer. A refusal that carries a `code` ("no_schedule",
+ * "past", "bad_timezone", "not_understood") is the API's final word.
  */
 const NEUTRAL_TASK: Record<string, string> = { en: 'check my notes', es: 'revisa mis notas' };
 
@@ -168,9 +173,9 @@ export async function readWhen(
   const text = phrase.trim();
   try {
     const parsed = await parse(text);
-    return { schedule: parsed.schedule, parsed };
+    return parsed.prompt?.trim() ? { schedule: parsed.schedule, parsed } : { schedule: parsed.schedule };
   } catch (err) {
-    if (!refused(err)) throw err;
+    if (!refused(err) || (err as ApiError).code) throw err;
     const again = await parse(`${text.replace(/[.,;:\s]+$/, '')}, ${NEUTRAL_TASK[lang] ?? NEUTRAL_TASK.en}`);
     return { schedule: again.schedule };
   }
@@ -179,7 +184,7 @@ export async function readWhen(
 /** Turn a failure of `readWhen` into what the form shows. */
 export function understandingFromError(err: unknown): Understanding {
   if (refused(err)) return { status: 'unclear', message: err instanceof ApiError ? err.message : '' };
-  return unavailable(err) ? { status: 'unavailable' } : { status: 'failed' };
+  return isUnavailable(err) ? { status: 'unavailable' } : { status: 'failed' };
 }
 
 export interface PhraseReaderOptions {

@@ -141,8 +141,14 @@ export function ProviderCard({ conn, onChanged }: ProviderCardProps) {
       const ended = state.phase === 'expired' || state.phase === 'denied';
       return (
         <div className="space-y-3">
-          {state.phase === 'expired' && <Notice tone="warning" role="alert">{t('connections.code.expired')}</Notice>}
-          {state.phase === 'denied' && (
+          {ended && state.reason && (
+            // The API ended it for a reason of its own; "ran out of time" would be wrong.
+            <Notice tone="warning" role="alert">{t('connections.code.stopped', { service, reason: state.reason })}</Notice>
+          )}
+          {state.phase === 'expired' && !state.reason && (
+            <Notice tone="warning" role="alert">{t('connections.code.expired')}</Notice>
+          )}
+          {state.phase === 'denied' && !state.reason && (
             <Notice tone="warning" role="alert">{t('connections.code.denied', { service })}</Notice>
           )}
           {state.phase === 'failed' && (
@@ -298,21 +304,18 @@ export function ProviderCard({ conn, onChanged }: ProviderCardProps) {
         </div>
       </section>
 
-      {/* Mounted only while open: the dialog reaches for the document as soon as it renders. */}
-      {confirming && (
-        <ConfirmDialog
-          open
-          onClose={() => setConfirming(false)}
-          onConfirm={disconnect}
-          title={t('connections.disconnect.title', { service })}
-          confirmLabel={t('connections.disconnect')}
-          danger
-          busy={disconnecting}
-        >
-          <p>{t('connections.disconnect.body', { service })}</p>
-          <p>{t('connections.disconnect.note', { service })}</p>
-        </ConfirmDialog>
-      )}
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        onConfirm={disconnect}
+        title={t('connections.disconnect.title', { service })}
+        confirmLabel={t('connections.disconnect')}
+        danger
+        busy={disconnecting}
+      >
+        <p>{t('connections.disconnect.body', { service })}</p>
+        <p>{t('connections.disconnect.note', { service })}</p>
+      </ConfirmDialog>
     </Card>
   );
 }

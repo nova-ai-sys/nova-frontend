@@ -59,6 +59,7 @@ export const connections: LocaleModule = {
     'connections.code.waiting': 'Waiting for you to approve on {service}…',
     'connections.code.expired': 'That code ran out of time before it was used. Nothing was connected.',
     'connections.code.denied': 'The sign-in was cancelled on {service}. Nothing was connected.',
+    'connections.code.stopped': 'The sign-in with {service} stopped before it finished ({reason}). Nothing was connected.',
     'connections.code.restart': 'Get a new code',
 
     // Disconnecting
@@ -75,12 +76,19 @@ export const connections: LocaleModule = {
     'connections.error.popup': 'Your browser stopped the window from opening. Allow pop-ups for this page and try again.',
     'connections.error.save': 'The details could not be saved. Please try again.',
     'connections.error.register': 'The app could not be created. Please try again.',
+    'connections.error.stop': 'Your app could not be removed. Please try again.',
 
     // Advanced: your own app
     'connections.advanced.toggle': 'Advanced: use your own app',
     'connections.advanced.intro': 'Most people can skip this. If you prefer, {service} can sign you in through an app that you register yourself. It is done once for this copy of NOVA.',
     'connections.advanced.usingSaved': 'NOVA is using your own app for {service}. Its details are saved in NOVA.',
     'connections.advanced.usingEnv': 'NOVA is using your own app for {service}. Its details come from the .env file.',
+    'connections.advanced.stop': 'Stop using my own app',
+    'connections.advanced.stop.title': 'Stop using your own app for {service}?',
+    'connections.advanced.stop.body': 'NOVA will delete the app details you saved for {service}. If you signed in through that app, {service} is disconnected as well and you will need to sign in again.',
+    'connections.advanced.stop.note': "A sign-in made through NOVA's built-in sign-in is kept. Your app itself is not deleted from {service}.",
+    'connections.advanced.stop.done': 'NOVA no longer uses your own app for {service}',
+    'connections.advanced.stop.doneDropped': 'NOVA no longer uses your own app for {service}. Sign in again to reconnect.',
     'connections.advanced.copy': 'Copy',
     'connections.advanced.copied': 'Copied',
     'connections.advanced.copyValue': 'Copy: {label}',
@@ -190,6 +198,7 @@ export const connections: LocaleModule = {
     'connections.code.waiting': 'Esperando a que apruebes en {service}…',
     'connections.code.expired': 'Ese código caducó antes de usarse. No se ha conectado nada.',
     'connections.code.denied': 'El inicio de sesión se canceló en {service}. No se ha conectado nada.',
+    'connections.code.stopped': 'El inicio de sesión con {service} se detuvo antes de terminar ({reason}). No se ha conectado nada.',
     'connections.code.restart': 'Pedir un código nuevo',
 
     // Desconectar
@@ -206,12 +215,19 @@ export const connections: LocaleModule = {
     'connections.error.popup': 'Tu navegador ha impedido abrir la ventana. Permite las ventanas emergentes en esta página y vuelve a intentarlo.',
     'connections.error.save': 'No se han podido guardar los datos. Vuelve a intentarlo.',
     'connections.error.register': 'No se ha podido crear la aplicación. Vuelve a intentarlo.',
+    'connections.error.stop': 'No se ha podido quitar tu aplicación. Vuelve a intentarlo.',
 
     // Avanzado: tu propia aplicación
     'connections.advanced.toggle': 'Avanzado: usar tu propia aplicación',
     'connections.advanced.intro': 'La mayoría puede saltarse esto. Si lo prefieres, {service} puede iniciar tu sesión a través de una aplicación que registres tú. Se hace una sola vez para esta copia de NOVA.',
     'connections.advanced.usingSaved': 'NOVA está usando tu propia aplicación para {service}. Sus datos están guardados en NOVA.',
     'connections.advanced.usingEnv': 'NOVA está usando tu propia aplicación para {service}. Sus datos vienen del archivo .env.',
+    'connections.advanced.stop': 'Dejar de usar mi propia aplicación',
+    'connections.advanced.stop.title': '¿Dejar de usar tu propia aplicación para {service}?',
+    'connections.advanced.stop.body': 'NOVA borrará los datos de la aplicación que guardaste para {service}. Si iniciaste sesión a través de esa aplicación, {service} también se desconecta y tendrás que volver a iniciar sesión.',
+    'connections.advanced.stop.note': 'Un inicio de sesión hecho con el acceso integrado de NOVA se conserva. Tu aplicación no se borra de {service}.',
+    'connections.advanced.stop.done': 'NOVA ya no usa tu propia aplicación para {service}',
+    'connections.advanced.stop.doneDropped': 'NOVA ya no usa tu propia aplicación para {service}. Vuelve a iniciar sesión para reconectar.',
     'connections.advanced.copy': 'Copiar',
     'connections.advanced.copied': 'Copiado',
     'connections.advanced.copyValue': 'Copiar: {label}',

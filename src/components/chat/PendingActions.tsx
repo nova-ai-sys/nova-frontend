@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Check, ShieldAlert, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { cancelAction, confirmAction, listPendingActions } from '@/lib/api';
+import { cancelAction, confirmAction, errorMessage, listPendingActions } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import type { PendingAction } from '@/lib/types';
 
@@ -59,7 +59,7 @@ export function PendingActions({ sessionId, isLoading, onResolved }: PendingActi
       if (done.status === 'failed') setError(done.result ?? t('actions.failed'));
       onResolved?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(err, t('actions.failed')));
     } finally {
       setBusy(null);
       void refresh();

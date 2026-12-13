@@ -35,6 +35,8 @@ export const automations: LocaleModule = {
     'automations.run.running': 'Running…',
     'automations.run.started': '“{name}” is running. The result will appear in its history.',
     'automations.run.unavailable': 'This version of NOVA cannot run an automation on demand yet. It will still run at its usual time.',
+    'automations.run.already': '“{name}” is already running. Wait for it to finish, then try again.',
+    'automations.run.gone': 'That automation no longer exists.',
     'automations.run.error': 'The automation could not be started. Try again.',
 
     'automations.history.label': 'Past runs of “{name}”',
@@ -191,6 +193,8 @@ export const automations: LocaleModule = {
     'automations.run.running': 'En marcha…',
     'automations.run.started': '«{name}» se está ejecutando. El resultado aparecerá en su historial.',
     'automations.run.unavailable': 'Esta versión de NOVA aún no puede ejecutar una automatización al momento. Se seguirá ejecutando a su hora.',
+    'automations.run.already': '«{name}» ya se está ejecutando. Espera a que termine y vuelve a intentarlo.',
+    'automations.run.gone': 'Esa automatización ya no existe.',
     'automations.run.error': 'No se ha podido iniciar la automatización. Vuelve a intentarlo.',
 
     'automations.history.label': 'Ejecuciones anteriores de «{name}»',

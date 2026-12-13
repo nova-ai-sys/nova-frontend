@@ -10,16 +10,15 @@ vi.mock('@/lib/api', async (original) => ({
 import { ApiError, createScheduledTask, getScheduledTasks, updateScheduledTask } from '@/lib/api';
 import type { AutomationTemplate } from '@/lib/types';
 import {
-  failureText,
   listAutomations,
   listRuns,
   missingServices,
   requiredServices,
   runAutomationNow,
+  runFailure,
   runOutcome,
   saveAutomation,
   setAutomationEnabled,
-  unavailable,
   type AutomationRun,
 } from '../client';
 
@@ -36,55 +35,37 @@ const run = (patch: Partial<AutomationRun>): AutomationRun => ({
   ...patch,
 });
 
-const template = (requires: unknown): AutomationTemplate =>
-  ({ id: 'x', name: 'X', prompt: 'p', schedule: { kind: 'daily', time: '08:00' }, human: '', requires }) as AutomationTemplate;
+const template = (requires: string | null): AutomationTemplate => ({
+  id: 'x',
+  name: 'X',
+  prompt: 'p',
+  schedule: { kind: 'daily', time: '08:00' },
+  human: '',
+  requires,
+});
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => vi.unstubAllGlobals());
 
-describe('unavailable', () => {
+describe('runFailure', () => {
   it.each([
-    [new ApiError(404, ''), true],
-    [new ApiError(503, ''), true],
-    [new TypeError('Failed to fetch'), true],
-    [new Error('API error 503'), true],
-    [new Error('API error 502'), true],
-    [new Error('API error 404'), true],
-    [new Error('API error 500'), false],
-    [new ApiError(422, 'no'), false],
-    [new Error('Failed to create task: {}'), false],
-    ['nope', false],
-  ])('%o -> %s', (error, expected) => expect(unavailable(error)).toBe(expected));
-});
-
-describe('failureText', () => {
-  it('uses the API’s own words', () => {
-    expect(failureText(new ApiError(422, 'That date has passed.'), 'fallback')).toBe('That date has passed.');
-    expect(failureText(new Error('Failed to create task: {"detail":"That date and time has already passed."}'), 'fallback')).toBe(
-      'That date and time has already passed.',
-    );
-    expect(
-      failureText(
-        new Error('Failed to update task: {"detail":[{"loc":["body","schedule"],"msg":"Value error, a weekly schedule needs at least one day"}]}'),
-        'fallback',
-      ),
-    ).toBe('a weekly schedule needs at least one day');
-  });
-
-  it('falls back when there is nothing readable', () => {
-    expect(failureText(new Error('Failed to create task: <html>Bad Gateway</html>'), 'fallback')).toBe('fallback');
-    expect(failureText(new ApiError(500, ''), 'fallback')).toBe('fallback');
-    expect(failureText(new Error('boom'), 'fallback')).toBe('fallback');
-    expect(failureText(undefined, 'fallback')).toBe('fallback');
-  });
+    // No such route on an older API: FastAPI's bare 404, or a 405.
+    [new ApiError(404, 'Not Found'), 'unsupported'],
+    [new ApiError(404, ''), 'unsupported'],
+    [new ApiError(405, 'Method Not Allowed'), 'unsupported'],
+    [new ApiError(409, 'Already running'), 'running'],
+    [new ApiError(404, 'Scheduled task not found'), 'gone'],
+    [new ApiError(503, ''), 'offline'],
+    [new TypeError('Failed to fetch'), 'offline'],
+    [new ApiError(500, 'boom'), 'failed'],
+    ['nope', 'failed'],
+  ])('%o -> %s', (error, expected) => expect(runFailure(error)).toBe(expected));
 });
 
 describe('templates and services', () => {
-  it('reads `requires` as one name, a list, or nothing', () => {
+  it('reads `requires` as one name or nothing', () => {
     expect(requiredServices(template('google'))).toEqual(['google']);
-    expect(requiredServices(template(['google', 'microsoft']))).toEqual(['google', 'microsoft']);
     expect(requiredServices(template(null))).toEqual([]);
-    expect(requiredServices(template(undefined))).toEqual([]);
     expect(requiredServices(template(''))).toEqual([]);
   });
 
@@ -115,33 +96,37 @@ describe('runOutcome', () => {
 describe('talking to the API', () => {
   it('lists the tasks', async () => {
     vi.mocked(getScheduledTasks).mockResolvedValue({ tasks: [{ id: 'a' }], count: 1 } as never);
-    expect(await listAutomations()).toEqual([{ id: 'a' }]);
+    expect(await listAutomations('es')).toEqual([{ id: 'a' }]);
+    expect(getScheduledTasks).toHaveBeenCalledWith('es');
   });
 
   it('creates with a schedule and a time zone, switched on, and never with cron', async () => {
     vi.mocked(createScheduledTask).mockResolvedValue({ id: 'new' } as never);
-    await saveAutomation(null, { name: 'N', prompt: 'P', schedule: { kind: 'daily', time: '09:00' }, timezone: 'Europe/Madrid' });
-    expect(createScheduledTask).toHaveBeenCalledWith({
-      name: 'N',
-      prompt: 'P',
-      schedule: { kind: 'daily', time: '09:00' },
-      timezone: 'Europe/Madrid',
-      enabled: true,
-    });
+    await saveAutomation(null, { name: 'N', prompt: 'P', schedule: { kind: 'daily', time: '09:00' }, timezone: 'Europe/Madrid' }, 'en');
+    expect(createScheduledTask).toHaveBeenCalledWith(
+      {
+        name: 'N',
+        prompt: 'P',
+        schedule: { kind: 'daily', time: '09:00' },
+        timezone: 'Europe/Madrid',
+        enabled: true,
+      },
+      'en',
+    );
     expect(updateScheduledTask).not.toHaveBeenCalled();
   });
 
   it('updates an existing automation without touching whether it is on', async () => {
     vi.mocked(updateScheduledTask).mockResolvedValue({ id: 't1' } as never);
-    await saveAutomation('t1', { name: 'N', prompt: 'P' });
-    expect(updateScheduledTask).toHaveBeenCalledWith('t1', { name: 'N', prompt: 'P' });
+    await saveAutomation('t1', { name: 'N', prompt: 'P' }, 'es');
+    expect(updateScheduledTask).toHaveBeenCalledWith('t1', { name: 'N', prompt: 'P' }, 'es');
     expect(createScheduledTask).not.toHaveBeenCalled();
   });
 
   it('switches an automation on and off', async () => {
     vi.mocked(updateScheduledTask).mockResolvedValue({ id: 't1', enabled: false } as never);
-    await setAutomationEnabled('t1', false);
-    expect(updateScheduledTask).toHaveBeenCalledWith('t1', { enabled: false });
+    await setAutomationEnabled('t1', false, 'en');
+    expect(updateScheduledTask).toHaveBeenCalledWith('t1', { enabled: false }, 'en');
   });
 
   it('asks for a run now', async () => {
@@ -155,7 +140,12 @@ describe('talking to the API', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"detail":"Not Found"}', { status: 404 })));
     const error = await runAutomationNow('t1').catch((err: unknown) => err);
     expect(error).toBeInstanceOf(ApiError);
-    expect(unavailable(error)).toBe(true);
+    expect(runFailure(error)).toBe('unsupported');
+  });
+
+  it('reports "already running" when the API says so', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"detail":"Already running"}', { status: 409 })));
+    expect(runFailure(await runAutomationNow('t1').catch((err: unknown) => err))).toBe('running');
   });
 
   it('reads the history in the interface’s language', async () => {

@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { GitHubIcon } from '@/components/ui/BrandIcons';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Notice } from '@/components/ui/Feedback';
 import { Field, Input } from '@/components/ui/Field';
 import { Spinner } from '@/components/ui/Spinner';
-import { getGitHubManifest, saveProviderCredentials } from '@/lib/api';
+import { useToast } from '@/components/ui/Toast';
+import { clearProviderCredentials, getGitHubManifest, saveProviderCredentials } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import type { ConnectionStatus } from '@/lib/types';
 import { explainError, usesOwnApp } from './signIn';
@@ -409,12 +411,48 @@ export function ProviderSetup({ conn, onChanged }: ProviderSetupProps) {
   const [showForm, setShowForm] = useState(conn.provider !== 'github');
   const notifyChanged = useCallback(() => void onChanged(), [onChanged]);
 
+  // Only details saved in NOVA can be forgotten from here; ones in the .env
+  // file are the user's to remove.
+  const canStop = conn.credentials_source === 'database';
+  const { toast } = useToast();
+  const [confirmingStop, setConfirmingStop] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const [stopError, setStopError] = useState<string | null>(null);
+
+  const stopUsingOwnApp = async () => {
+    setStopping(true);
+    setStopError(null);
+    try {
+      const { connections_dropped } = await clearProviderCredentials(conn.provider);
+      await onChanged();
+      toast(
+        t(connections_dropped > 0 ? 'connections.advanced.stop.doneDropped' : 'connections.advanced.stop.done', { service }),
+        'success',
+      );
+    } catch (err) {
+      setStopError(explainError(err, t, 'connections.error.stop'));
+    } finally {
+      setStopping(false);
+      setConfirmingStop(false);
+    }
+  };
+
   return (
     <div className="space-y-4 rounded-xl bg-muted p-4">
       <p className="text-sm text-fg-muted">{t('connections.advanced.intro', { service })}</p>
 
       {usesOwnApp(conn) && (
-        <Notice tone="accent" icon={<Check className="h-4 w-4 text-accent-text" />}>
+        <Notice
+          tone="accent"
+          icon={<Check className="h-4 w-4 text-accent-text" />}
+          action={
+            canStop && (
+              <Button variant="secondary" size="sm" onClick={() => setConfirmingStop(true)} disabled={stopping}>
+                {t('connections.advanced.stop')}
+              </Button>
+            )
+          }
+        >
           {t(
             conn.credentials_source === 'environment'
               ? 'connections.advanced.usingEnv'
@@ -423,6 +461,7 @@ export function ProviderSetup({ conn, onChanged }: ProviderSetupProps) {
           )}
         </Notice>
       )}
+      {stopError && <Notice tone="danger">{stopError}</Notice>}
 
       {conn.provider === 'google' && <GoogleInstructions conn={conn} />}
       {conn.provider === 'microsoft' && <MicrosoftInstructions conn={conn} />}
@@ -437,6 +476,19 @@ export function ProviderSetup({ conn, onChanged }: ProviderSetupProps) {
           </Button>
         )}
       </div>
+
+      <ConfirmDialog
+        open={confirmingStop}
+        onClose={() => setConfirmingStop(false)}
+        onConfirm={stopUsingOwnApp}
+        title={t('connections.advanced.stop.title', { service })}
+        confirmLabel={t('connections.advanced.stop')}
+        danger
+        busy={stopping}
+      >
+        <p>{t('connections.advanced.stop.body', { service })}</p>
+        <p>{t('connections.advanced.stop.note', { service })}</p>
+      </ConfirmDialog>
     </div>
   );
 }

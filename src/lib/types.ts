@@ -296,6 +296,8 @@ export interface ScheduledTask {
   next_run?: string | null;
   /** The schedule as a sentence, e.g. "Every Friday at 09:00". */
   human?: string | null;
+  /** IANA time zone the schedule is read in. Absent on an older API. */
+  timezone?: string | null;
 }
 
 export type ScheduleKind = 'once' | 'daily' | 'weekly' | 'monthly' | 'interval';
@@ -322,8 +324,8 @@ export interface AutomationTemplate {
   prompt: string;
   schedule: Schedule;
   human: string;
-  /** Connections it needs to be useful, e.g. `["google"]`. */
-  requires: string[];
+  /** The connection it needs to be useful (`"google"`, `"microsoft"`), or `null`. */
+  requires: string | null;
 }
 
 /** What NOVA understood from a description of an automation. Nothing is created yet. */
@@ -346,6 +348,12 @@ export interface TaskExecution {
   finished_at: string | null;
   duration_seconds: number | null;
   status: string;
+  /** `true`/`false` once the run has ended, `null` while it is running. Absent on an older API. */
+  succeeded?: boolean | null;
+  /** The answer, shortened for a list; `result_summary` has the long form. */
+  result?: string | null;
+  /** Why it failed, in plain words; `error` keeps the raw text. */
+  failure_reason?: string | null;
   result_summary: string | null;
   error: string | null;
   tokens_used: number | null;
@@ -366,8 +374,11 @@ export interface ConnectionStatus {
   description: string;
   /** The server has OAuth app credentials for this provider. */
   configured: boolean;
-  /** Where those credentials came from. */
-  credentials_source: 'database' | 'environment' | null;
+  /**
+   * Where those credentials came from: an app the user registered (`database`,
+   * or `environment` for the .env file) or the one NOVA ships with (`builtin`).
+   */
+  credentials_source: 'database' | 'environment' | 'builtin' | null;
   /** The user has an active connection. */
   connected: boolean;
   account_email: string | null;
@@ -404,6 +415,15 @@ export interface DeviceFlowStart {
 }
 
 export type DeviceFlowStatus = 'pending' | 'connected' | 'expired' | 'denied';
+
+export interface DeviceFlowStatusResponse {
+  status: DeviceFlowStatus;
+  /**
+   * A short reason when the sign-in ended for a cause other than the user
+   * declining or the code running out (for example an error at the service).
+   */
+  error?: string | null;
+}
 
 /** A file in a connected drive, offered for adding to a project. */
 export interface RemoteFile {

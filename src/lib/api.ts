@@ -1,4 +1,4 @@
-import type { AutomationTemplate, BrainGraph, BrainSearchResult, BrainStatus, DeviceFlowStart, DeviceFlowStatus, Note, NoteSummary, ParsedAutomation, Project, ProjectDocument, RemoteFile, Review, Schedule, AuthorizeUrlResponse, ConnectionListResponse, GitHubManifestResponse, HistoryResponse, OllamaCatalogModel, OllamaModel, OllamaStatus, PendingAction, ProviderTestResult, PullProgress, ScheduledTask, ScheduledTaskListResponse, SessionSummary, SettingsData, StreamEvent, StreamReplanEvent, StreamTaskEndEvent, StreamTaskRetryEvent, SystemMetrics, TaskExecutionListResponse, ToolInfo } from './types';
+import type { AutomationTemplate, BrainGraph, BrainSearchResult, BrainStatus, DeviceFlowStart, DeviceFlowStatusResponse, Note, NoteSummary, ParsedAutomation, Project, ProjectDocument, RemoteFile, Review, Schedule, AuthorizeUrlResponse, ConnectionListResponse, GitHubManifestResponse, HistoryResponse, OllamaCatalogModel, OllamaModel, OllamaStatus, PendingAction, ProviderTestResult, PullProgress, ScheduledTask, ScheduledTaskListResponse, SessionSummary, SettingsData, StreamEvent, StreamReplanEvent, StreamTaskEndEvent, StreamTaskRetryEvent, SystemMetrics, TaskExecutionListResponse, ToolInfo } from './types';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -7,11 +7,14 @@ const API_BASE = import.meta.env.VITE_API_URL || '';
 /** A response the API answered with an error status. */
 export class ApiError extends Error {
   readonly status: number;
+  /** The API's machine-readable reason, when it gives one (e.g. `"no_schedule"`). */
+  readonly code?: string;
 
-  constructor(status: number, detail: string) {
+  constructor(status: number, detail: string, code?: string) {
     super(detail);
     this.name = 'ApiError';
     this.status = status;
+    if (code) this.code = code;
   }
 }
 
@@ -31,8 +34,44 @@ export function errorMessage(err: unknown, fallback: string): string {
   return err instanceof ApiError && err.message ? err.message : fallback;
 }
 
-/** JSON request against `/api/v1`. Throws `ApiError` with the API's `detail`. */
-async function request<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
+/**
+ * The sentence in an error body's `detail`: a string, a validation error (one
+ * entry per field, each with a `msg`), or an object carrying a `message`.
+ */
+function detailText(detail: unknown): string {
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) {
+    return detail
+      .map((item) => (item && typeof item === 'object' && 'msg' in item ? String((item as { msg: unknown }).msg) : ''))
+      .map((msg) => msg.replace(/^Value error,\s*/i, ''))
+      .filter(Boolean)
+      .join(' ');
+  }
+  if (detail && typeof detail === 'object') {
+    const message = (detail as { message?: unknown }).message;
+    return typeof message === 'string' ? message : '';
+  }
+  return '';
+}
+
+/** Turn an error response into the `ApiError` every caller can rely on. */
+async function apiError(res: Response): Promise<ApiError> {
+  let detail = '';
+  let code: string | undefined;
+  try {
+    const body = (await res.json()) as { detail?: unknown; code?: unknown } | null;
+    detail = detailText(body?.detail);
+    const nested = body?.detail && typeof body.detail === 'object' ? (body.detail as { code?: unknown }).code : undefined;
+    const found = body?.code ?? nested;
+    if (typeof found === 'string' && found) code = found;
+  } catch {
+    /* not JSON — the status is all there is */
+  }
+  return new ApiError(res.status, detail, code);
+}
+
+/** `fetch` against `/api/v1` that throws `ApiError` for an error status. */
+async function send(path: string, init?: RequestInit & { json?: unknown }): Promise<Response> {
   const { json, ...rest } = init ?? {};
   const res = await fetch(`${API_BASE}/api/v1${path}`, {
     ...rest,
@@ -40,16 +79,13 @@ async function request<T>(path: string, init?: RequestInit & { json?: unknown })
       ? { headers: { 'Content-Type': 'application/json', ...rest.headers }, body: JSON.stringify(json) }
       : {}),
   });
-  if (!res.ok) {
-    let detail = '';
-    try {
-      const body = (await res.json()) as { detail?: unknown };
-      detail = typeof body.detail === 'string' ? body.detail : '';
-    } catch {
-      /* not JSON — the status is all there is */
-    }
-    throw new ApiError(res.status, detail);
-  }
+  if (!res.ok) throw await apiError(res);
+  return res;
+}
+
+/** JSON request against `/api/v1`. Throws `ApiError` with the API's `detail`. */
+async function request<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
+  const res = await send(path, init);
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
@@ -63,19 +99,11 @@ function query(params: Record<string, string | number | boolean | null | undefin
 }
 
 export async function listSessions(): Promise<SessionSummary[]> {
-  const res = await fetch(`${API_BASE}/api/v1/chat/history`);
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  const data = (await res.json()) as { sessions: SessionSummary[] };
-  return data.sessions;
+  return (await request<{ sessions: SessionSummary[] }>('/chat/history')).sessions;
 }
 
-export async function getHistory(
-  sessionId: string
-): Promise<HistoryResponse> {
-  const res = await fetch(`${API_BASE}/api/v1/chat/history/${sessionId}`);
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  return res.json() as Promise<HistoryResponse>;
-}
+export const getHistory = (sessionId: string) =>
+  request<HistoryResponse>(`/chat/history/${encodeURIComponent(sessionId)}`);
 
 /**
  * Cancel the in-flight generation for a session.
@@ -248,74 +276,34 @@ export async function generateTitle(message: string): Promise<string> {
 
 /* ── Settings ─────────────────────────────────────────────── */
 
-export async function getSettings(): Promise<SettingsData> {
-  const res = await fetch(`${API_BASE}/api/v1/settings`);
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  return res.json() as Promise<SettingsData>;
-}
+export const getSettings = () => request<SettingsData>('/settings');
 
-export async function updateSettings(
-  data: {
-    provider?: string;
-    model_name?: string;
-    temperature?: number;
-    ollama_base_url?: string;
-    openai_api_key?: string;
-    anthropic_api_key?: string;
-  },
-): Promise<SettingsData> {
-  const res = await fetch(`${API_BASE}/api/v1/settings`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) {
-    const detail = await res.text();
-    throw new Error(`API error ${res.status}: ${detail}`);
-  }
-  return res.json() as Promise<SettingsData>;
-}
+export const updateSettings = (data: {
+  provider?: string;
+  model_name?: string;
+  temperature?: number;
+  ollama_base_url?: string;
+  openai_api_key?: string;
+  anthropic_api_key?: string;
+}) => request<SettingsData>('/settings', { method: 'PUT', json: data });
 
 /* ── Ollama models ────────────────────────────────────────── */
 
 export async function fetchOllamaModels(): Promise<OllamaModel[]> {
-  const res = await fetch(`${API_BASE}/api/v1/ollama/models`);
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  const data = (await res.json()) as { models: OllamaModel[] };
-  return data.models;
+  return (await request<{ models: OllamaModel[] }>('/ollama/models')).models;
 }
 
-export async function getOllamaStatus(): Promise<OllamaStatus> {
-  const res = await fetch(`${API_BASE}/api/v1/ollama/status`);
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  return res.json() as Promise<OllamaStatus>;
-}
+export const getOllamaStatus = () => request<OllamaStatus>('/ollama/status');
 
-export async function startOllama(): Promise<{ started: boolean; already_running: boolean; error: string | null }> {
-  const res = await fetch(`${API_BASE}/api/v1/ollama/start`, { method: 'POST' });
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  return res.json();
-}
+export const startOllama = () =>
+  request<{ started: boolean; already_running: boolean; error: string | null }>('/ollama/start', { method: 'POST' });
 
 export async function getOllamaCatalog(): Promise<OllamaCatalogModel[]> {
-  const res = await fetch(`${API_BASE}/api/v1/ollama/catalog`);
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  const data = (await res.json()) as { models: OllamaCatalogModel[] };
-  return data.models;
+  return (await request<{ models: OllamaCatalogModel[] }>('/ollama/catalog')).models;
 }
 
-export async function testProvider(provider: string, apiKey?: string): Promise<ProviderTestResult> {
-  const res = await fetch(`${API_BASE}/api/v1/providers/test`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ provider, api_key: apiKey }),
-  });
-  if (!res.ok) {
-    const detail = await res.text();
-    throw new Error(`API error ${res.status}: ${detail}`);
-  }
-  return res.json() as Promise<ProviderTestResult>;
-}
+export const testProvider = (provider: string, apiKey?: string) =>
+  request<ProviderTestResult>('/providers/test', { method: 'POST', json: { provider, api_key: apiKey } });
 
 /** Download an Ollama model, invoking onProgress for each SSE event. */
 export async function pullOllamaModel(
@@ -323,13 +311,8 @@ export async function pullOllamaModel(
   onProgress: (p: PullProgress) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/v1/ollama/pull`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model }),
-    signal,
-  });
-  if (!res.ok || !res.body) throw new Error(`API error ${res.status}`);
+  const res = await send('/ollama/pull', { method: 'POST', json: { model }, signal });
+  if (!res.body) throw new ApiError(res.status, '');
 
   await readSse(res, (data) => onProgress(data as PullProgress));
 }
@@ -337,82 +320,76 @@ export async function pullOllamaModel(
 /* ── Host resource metrics ────────────────────────────────── */
 
 /** One CPU / RAM / GPU sample from the machine running the API. */
-export async function getSystemMetrics(signal?: AbortSignal): Promise<SystemMetrics> {
-  const res = await fetch(`${API_BASE}/api/v1/system/metrics`, { signal });
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  return res.json() as Promise<SystemMetrics>;
-}
+export const getSystemMetrics = (signal?: AbortSignal) => request<SystemMetrics>('/system/metrics', { signal });
 
 /* ── Scheduler ────────────────────────────────────────────── */
 
-export async function getScheduledTasks(): Promise<ScheduledTaskListResponse> {
-  const res = await fetch(`${API_BASE}/api/v1/scheduler/tasks`);
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  return res.json() as Promise<ScheduledTaskListResponse>;
-}
+/** `lang` chooses the language of each task's `human` sentence. */
+export const getScheduledTasks = (lang?: string) =>
+  request<ScheduledTaskListResponse>(`/scheduler/tasks${query({ lang })}`);
 
-export async function createScheduledTask(data: {
-  name: string;
-  prompt: string;
-  /** The old trigger fields; leave them out when sending a `schedule`. */
-  trigger_type?: string;
-  trigger_args?: Record<string, unknown>;
-  /** The schedule in plain terms (see `Schedule`). */
-  schedule?: Schedule;
-  enabled?: boolean;
-}): Promise<ScheduledTask> {
-  const res = await fetch(`${API_BASE}/api/v1/scheduler/tasks`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) {
-    const detail = await res.text();
-    throw new Error(`Failed to create task: ${detail}`);
-  }
-  return res.json() as Promise<ScheduledTask>;
-}
+export const createScheduledTask = (
+  data: {
+    name: string;
+    prompt: string;
+    /** The old trigger fields; leave them out when sending a `schedule`. */
+    trigger_type?: string;
+    trigger_args?: Record<string, unknown>;
+    /** The schedule in plain terms (see `Schedule`). */
+    schedule?: Schedule;
+    /** IANA time zone of the schedule; the API defaults to the machine's zone. */
+    timezone?: string;
+    enabled?: boolean;
+  },
+  lang?: string,
+) => request<ScheduledTask>(`/scheduler/tasks${query({ lang })}`, { method: 'POST', json: data });
 
-export async function updateScheduledTask(
+/** Partial update: fields left out (or sent as `null`) stay as they are. */
+export const updateScheduledTask = (
   id: string,
-  data: Record<string, unknown>,
-): Promise<ScheduledTask> {
-  const res = await fetch(`${API_BASE}/api/v1/scheduler/tasks/${id}`, {
+  data: {
+    name?: string;
+    prompt?: string;
+    schedule?: Schedule;
+    timezone?: string;
+    trigger_type?: string;
+    trigger_args?: Record<string, unknown>;
+    enabled?: boolean;
+  },
+  lang?: string,
+) =>
+  request<ScheduledTask>(`/scheduler/tasks/${encodeURIComponent(id)}${query({ lang })}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
+    json: data,
   });
-  if (!res.ok) {
-    const detail = await res.text();
-    throw new Error(`Failed to update task: ${detail}`);
-  }
-  return res.json() as Promise<ScheduledTask>;
-}
 
 export async function deleteScheduledTask(id: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/v1/scheduler/tasks/${id}`, { method: 'DELETE' });
-  if (!res.ok) throw new Error(`API error ${res.status}`);
+  await request(`/scheduler/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
-export async function getTaskExecutionLogs(
+/**
+ * Run a task once, now, without changing its schedule. The API answers 404 for
+ * a task it does not know and 409 while that task is already running.
+ */
+export const runScheduledTask = (id: string) =>
+  request<{ started: boolean }>(`/scheduler/tasks/${encodeURIComponent(id)}/run`, { method: 'POST' });
+
+/** A task's runs, newest first. `lang` chooses the language of `failure_reason`. */
+export const getTaskExecutionLogs = (
   taskId: string,
-  limit = 20,
-  offset = 0,
-): Promise<TaskExecutionListResponse> {
-  const res = await fetch(
-    `${API_BASE}/api/v1/scheduler/tasks/${taskId}/logs?limit=${limit}&offset=${offset}`,
+  options: { limit?: number; offset?: number; lang?: string } = {},
+) =>
+  request<TaskExecutionListResponse>(
+    `/scheduler/tasks/${encodeURIComponent(taskId)}/logs${query({
+      limit: options.limit,
+      offset: options.offset || undefined,
+      lang: options.lang,
+    })}`,
   );
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  return res.json() as Promise<TaskExecutionListResponse>;
-}
 
 /* ── External service connections ─────────────────────────── */
 
-export async function getConnections(): Promise<ConnectionListResponse> {
-  const res = await fetch(`${API_BASE}/api/v1/connections`);
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  return res.json() as Promise<ConnectionListResponse>;
-}
+export const getConnections = () => request<ConnectionListResponse>('/connections');
 
 /**
  * Ask the backend for a provider's authorization URL.
@@ -420,26 +397,13 @@ export async function getConnections(): Promise<ConnectionListResponse> {
  * `lang` travels with the OAuth state so the callback page the popup lands on
  * is rendered in the same language as the UI.
  */
-export async function getAuthorizeUrl(
-  provider: string,
-  lang = 'en',
-): Promise<AuthorizeUrlResponse> {
-  const res = await fetch(
-    `${API_BASE}/api/v1/connections/${provider}/authorize?lang=${lang}`,
-    { method: 'POST' },
-  );
-  if (!res.ok) {
-    const detail = await res.text();
-    throw new Error(detail || `API error ${res.status}`);
-  }
-  return res.json() as Promise<AuthorizeUrlResponse>;
-}
+export const getAuthorizeUrl = (provider: string, lang = 'en') =>
+  request<AuthorizeUrlResponse>(`/connections/${encodeURIComponent(provider)}/authorize${query({ lang })}`, {
+    method: 'POST',
+  });
 
 export async function disconnectProvider(provider: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/v1/connections/${provider}`, {
-    method: 'DELETE',
-  });
-  if (!res.ok) throw new Error(`API error ${res.status}`);
+  await request(`/connections/${encodeURIComponent(provider)}`, { method: 'DELETE' });
 }
 
 /** Register the OAuth application credentials for a provider. */
@@ -447,55 +411,34 @@ export async function saveProviderCredentials(
   provider: string,
   data: { client_id: string; client_secret: string; tenant_id?: string },
 ): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/v1/connections/${provider}/credentials`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) {
-    const detail = await res.text();
-    throw new Error(detail || `API error ${res.status}`);
-  }
+  await request(`/connections/${encodeURIComponent(provider)}/credentials`, { method: 'PUT', json: data });
 }
 
-/** Fetch the GitHub App manifest the setup popup has to submit. */
-export async function getGitHubManifest(
-  name: string,
-  org?: string,
-  lang = 'en',
-): Promise<GitHubManifestResponse> {
-  const params = new URLSearchParams({ name, lang });
-  if (org) params.set('org', org);
-  const res = await fetch(
-    `${API_BASE}/api/v1/connections/github/setup/manifest?${params}`,
-    { method: 'POST' },
+/**
+ * Forget the application the user registered for a provider. Connections made
+ * through that application are dropped with it (`connections_dropped`); one
+ * made through NOVA's built-in sign-in stays.
+ */
+export const clearProviderCredentials = (provider: string) =>
+  request<{ provider: string; deleted: boolean; connections_dropped: number }>(
+    `/connections/${encodeURIComponent(provider)}/credentials`,
+    { method: 'DELETE' },
   );
-  if (!res.ok) {
-    const detail = await res.text();
-    throw new Error(detail || `API error ${res.status}`);
-  }
-  return res.json() as Promise<GitHubManifestResponse>;
-}
+
+/** Fetch the GitHub App manifest the setup popup has to submit. */
+export const getGitHubManifest = (name: string, org?: string, lang = 'en') =>
+  request<GitHubManifestResponse>(`/connections/github/setup/manifest${query({ name, lang, org })}`, {
+    method: 'POST',
+  });
 
 /* ── Pending actions ──────────────────────────────────────── */
 
 export async function listPendingActions(): Promise<PendingAction[]> {
-  const res = await fetch(`${API_BASE}/api/v1/actions`);
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  const data = (await res.json()) as { actions: PendingAction[] };
-  return data.actions;
+  return (await request<{ actions: PendingAction[] }>('/actions')).actions;
 }
 
-async function resolveAction(id: string, verb: 'confirm' | 'cancel'): Promise<PendingAction> {
-  const res = await fetch(`${API_BASE}/api/v1/actions/${encodeURIComponent(id)}/${verb}`, {
-    method: 'POST',
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    throw new Error(body?.detail ?? `API error ${res.status}`);
-  }
-  return res.json() as Promise<PendingAction>;
-}
+const resolveAction = (id: string, verb: 'confirm' | 'cancel') =>
+  request<PendingAction>(`/actions/${encodeURIComponent(id)}/${verb}`, { method: 'POST' });
 
 export const confirmAction = (id: string) => resolveAction(id, 'confirm');
 export const cancelAction = (id: string) => resolveAction(id, 'cancel');
@@ -621,20 +564,26 @@ export const dismissReview = (id: string) =>
 
 export const scanReviews = () => request<{ started: boolean }>('/brain/reviews/scan', { method: 'POST' });
 
+/** Whether a check for things to review is running. An older API answers 404 or 405. */
+export const getReviewScan = () => request<{ running: boolean }>('/brain/reviews/scan');
+
 /* ── One-click sign-in ────────────────────────────────────── */
 
 export const startGitHubDeviceFlow = () =>
   request<DeviceFlowStart>('/connections/github/device', { method: 'POST' });
 
-export async function getGitHubDeviceStatus(): Promise<DeviceFlowStatus> {
-  return (await request<{ status: DeviceFlowStatus }>('/connections/github/device/status')).status;
-}
+/** Where the sign-in by code stands; `error` says why when it ended for a reason of its own. */
+export const getGitHubDeviceStatus = () => request<DeviceFlowStatusResponse>('/connections/github/device/status');
 
 /* ── Automations ──────────────────────────────────────────── */
 
-/** Turn a description into a schedule. Nothing is created: the interface confirms first. */
-export const parseAutomation = (text: string, timezone: string) =>
-  request<ParsedAutomation>('/scheduler/parse', { method: 'POST', json: { text, timezone } });
+/**
+ * Turn a description into a schedule. Nothing is created: the interface
+ * confirms first. `lang` chooses the language of `human` and of a refusal; a
+ * refusal (422) may carry a `code` on the `ApiError`.
+ */
+export const parseAutomation = (text: string, timezone: string, lang?: string) =>
+  request<ParsedAutomation>('/scheduler/parse', { method: 'POST', json: { text, timezone, ...(lang ? { lang } : {}) } });
 
 /** Ready-made automations, in the interface's language. */
 export async function getAutomationTemplates(lang: string): Promise<AutomationTemplate[]> {

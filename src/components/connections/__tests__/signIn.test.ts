@@ -23,8 +23,7 @@ describe('usesOwnApp', () => {
     expect(usesOwnApp(connection({ credentials_source: 'database' }))).toBe(true);
     expect(usesOwnApp(connection({ credentials_source: 'environment' }))).toBe(true);
     expect(usesOwnApp(connection({ credentials_source: null }))).toBe(false);
-    // The API reports NOVA's own client as "builtin", which the type does not list yet.
-    expect(usesOwnApp(connection({ credentials_source: 'builtin' as never }))).toBe(false);
+    expect(usesOwnApp(connection({ credentials_source: 'builtin' }))).toBe(false);
   });
 });
 
@@ -61,14 +60,8 @@ describe('explainError', () => {
     expect(explainError(new ApiError(400, 'GitHub is not set up yet'), t, fallback)).toBe('GitHub is not set up yet');
   });
 
-  it('reads the reason out of a raw JSON body', () => {
-    expect(explainError(new Error('{"detail":"Unknown provider: x"}'), t, fallback)).toBe('Unknown provider: x');
-  });
-
   it('falls back when there is nothing a person can use', () => {
-    expect(explainError(new Error('API error 500'), t, fallback)).toBe(fallback);
-    expect(explainError(new Error('<html>Bad gateway</html>'), t, fallback)).toBe(fallback);
-    expect(explainError(new Error('{"detail":[{"loc":["body"]}]}'), t, fallback)).toBe(fallback);
+    expect(explainError(new Error('boom'), t, fallback)).toBe(fallback);
     expect(explainError(new ApiError(500, ''), t, fallback)).toBe(fallback);
     expect(explainError('boom', t, fallback)).toBe(fallback);
   });

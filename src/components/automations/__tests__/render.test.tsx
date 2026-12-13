@@ -134,7 +134,7 @@ describe('TemplateGallery', () => {
       prompt: 'Summarise the emails.',
       schedule: { kind: 'daily', time: '08:00' },
       human: 'Every day at 08:00',
-      requires: 'google' as unknown as string[],
+      requires: 'google',
     },
     {
       id: 'weekly-review',
@@ -142,7 +142,7 @@ describe('TemplateGallery', () => {
       prompt: 'Review the week.',
       schedule: { kind: 'weekly', time: '17:00', days: [4] },
       human: 'Every Friday at 17:00',
-      requires: null as unknown as string[],
+      requires: null,
     },
   ];
 

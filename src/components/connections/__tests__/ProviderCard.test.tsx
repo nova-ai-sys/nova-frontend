@@ -14,6 +14,7 @@ vi.mock('@/lib/api', async (original) => ({
   getAuthorizeUrl: vi.fn(),
   disconnectProvider: vi.fn(),
   saveProviderCredentials: vi.fn(),
+  clearProviderCredentials: vi.fn(),
   getGitHubManifest: vi.fn(),
   startGitHubDeviceFlow: vi.fn(),
   getGitHubDeviceStatus: vi.fn(),
@@ -132,6 +133,14 @@ describe('ProviderSetup', () => {
   it('says so when NOVA is already using an app of the user', () => {
     const html = render(<ProviderSetup conn={connection({ credentials_source: 'database' })} onChanged={noop} />);
     expect(html).toContain('NOVA is using your own app for Google');
+  });
+
+  it('offers to stop using the app only when its details are saved in NOVA', () => {
+    const stop = 'Stop using my own app';
+    expect(buttons(render(<ProviderSetup conn={connection({ credentials_source: 'database' })} onChanged={noop} />))).toContain(stop);
+    // Details from the .env file cannot be removed from here; the built-in app is not the user's.
+    expect(buttons(render(<ProviderSetup conn={connection({ credentials_source: 'environment' })} onChanged={noop} />))).not.toContain(stop);
+    expect(buttons(render(<ProviderSetup conn={connection({ credentials_source: 'builtin' })} onChanged={noop} />))).not.toContain(stop);
   });
 
   it('offers GitHub the automatic registration first, with the manual form closed', () => {

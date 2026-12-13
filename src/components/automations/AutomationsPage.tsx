@@ -7,7 +7,7 @@ import { EmptyState, Notice } from '@/components/ui/Feedback';
 import { Modal } from '@/components/ui/Modal';
 import { Spinner } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
-import { deleteScheduledTask, getAutomationTemplates, getConnections } from '@/lib/api';
+import { deleteScheduledTask, getAutomationTemplates, getConnections, isUnavailable } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import type { AutomationTemplate } from '@/lib/types';
 import { AutomationCardWithRuns } from './AutomationCard';
@@ -16,8 +16,8 @@ import {
   listAutomations,
   missingServices,
   runAutomationNow,
+  runFailure,
   setAutomationEnabled,
-  unavailable,
   type AutomationTask,
   type ServiceInfo,
 } from './client';
@@ -61,15 +61,15 @@ export function AutomationsPage() {
 
   const refresh = useCallback(async () => {
     try {
-      const list = await listAutomations();
+      const list = await listAutomations(lang);
       setTasks(list);
       setLoadState('ready');
       setNow(new Date());
       setReloadKey((key) => key + 1);
     } catch (err) {
-      setLoadState(unavailable(err) ? 'offline' : 'error');
+      setLoadState(isUnavailable(err) ? 'offline' : 'error');
     }
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
     void refresh();
@@ -131,10 +131,10 @@ export function AutomationsPage() {
     withBusy(task.id, async () => {
       replaceTask({ ...task, enabled });
       try {
-        replaceTask(await setAutomationEnabled(task.id, enabled));
+        replaceTask(await setAutomationEnabled(task.id, enabled, lang));
       } catch (err) {
         replaceTask(task);
-        toast(t(unavailable(err) ? 'automations.error.offline' : 'automations.error.toggle'), 'error');
+        toast(t(isUnavailable(err) ? 'automations.error.offline' : 'automations.error.toggle'), 'error');
       }
     });
 
@@ -145,12 +145,18 @@ export function AutomationsPage() {
         toast(t('automations.run.started', { name: task.name }), 'success');
         await refresh();
       } catch (err) {
-        if (unavailable(err)) {
+        const why = runFailure(err);
+        if (why === 'unsupported') {
           // This version of NOVA cannot run on demand: stop offering it.
           setCanRun(false);
           toast(t('automations.run.unavailable'), 'info');
+        } else if (why === 'running') {
+          toast(t('automations.run.already', { name: task.name }), 'info');
+        } else if (why === 'gone') {
+          toast(t('automations.run.gone'), 'error');
+          await refresh();
         } else {
-          toast(t('automations.run.error'), 'error');
+          toast(t(why === 'offline' ? 'automations.error.offline' : 'automations.run.error'), 'error');
         }
       }
     });
@@ -165,7 +171,7 @@ export function AutomationsPage() {
         setDeleting(null);
         toast(t('automations.delete.done', { name: task.name }), 'success');
       } catch (err) {
-        toast(t(unavailable(err) ? 'automations.error.offline' : 'automations.delete.error'), 'error');
+        toast(t(isUnavailable(err) ? 'automations.error.offline' : 'automations.delete.error'), 'error');
       }
     });
   };

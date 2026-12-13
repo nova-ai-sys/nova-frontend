@@ -27,7 +27,7 @@ function setup() {
 beforeEach(() => {
   vi.useFakeTimers();
   start.mockReset().mockResolvedValue(CODE);
-  status.mockReset().mockResolvedValue('pending');
+  status.mockReset().mockResolvedValue({ status: 'pending' });
 });
 
 afterEach(() => {
@@ -73,7 +73,7 @@ describe('DeviceFlow', () => {
 
   it('finishes when the user approves, and stops checking', async () => {
     const { flow, last } = setup();
-    status.mockResolvedValueOnce('pending').mockResolvedValueOnce('connected');
+    status.mockResolvedValueOnce({ status: 'pending', error: null }).mockResolvedValueOnce({ status: 'connected', error: null });
     await flow.start();
     await vi.advanceTimersByTimeAsync(10_000);
 
@@ -85,11 +85,21 @@ describe('DeviceFlow', () => {
 
   it.each(['expired', 'denied'] as const)('reports %s from the API', async (outcome) => {
     const { flow, last } = setup();
-    status.mockResolvedValue(outcome);
+    status.mockResolvedValue({ status: outcome, error: null });
     await flow.start();
     await vi.advanceTimersByTimeAsync(5000);
 
     expect(last()).toEqual({ phase: outcome });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('passes on why the API ended the sign-in when it was not the clock', async () => {
+    const { flow, last } = setup();
+    status.mockResolvedValue({ status: 'expired', error: 'device_flow_disabled' });
+    await flow.start();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(last()).toEqual({ phase: 'expired', reason: 'device_flow_disabled' });
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -105,7 +115,7 @@ describe('DeviceFlow', () => {
 
   it('keeps waiting through a check that fails', async () => {
     const { flow, last } = setup();
-    status.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce('connected');
+    status.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce({ status: 'connected' });
     await flow.start();
     await vi.advanceTimersByTimeAsync(5000);
     expect(last()).toMatchObject({ phase: 'waiting' });

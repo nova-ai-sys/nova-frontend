@@ -6,10 +6,10 @@ import { Notice } from '@/components/ui/Feedback';
 import { Field, Input, Textarea } from '@/components/ui/Field';
 import { Modal } from '@/components/ui/Modal';
 import { Spinner } from '@/components/ui/Spinner';
-import { parseAutomation } from '@/lib/api';
+import { errorMessage, isUnavailable, parseAutomation } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import type { AutomationTemplate } from '@/lib/types';
-import { failureText, saveAutomation, unavailable, type AutomationTask } from './client';
+import { saveAutomation, type AutomationTask } from './client';
 import { createPhraseReader, formErrors, formPayload, formReducer, initForm, readWhen, type PhraseReader } from './form';
 import { ScheduleBuilder } from './ScheduleBuilder';
 import { dateText, describeSchedule, localTimeZone, wallClock } from './schedule';
@@ -47,7 +47,7 @@ export function AutomationDialog({ open, onClose, task, template, missingService
   const reader = useRef<PhraseReader | null>(null);
   useEffect(() => {
     const created = createPhraseReader({
-      read: (phrase) => readWhen((text) => parseAutomation(text, timeZone), phrase, lang),
+      read: (phrase) => readWhen((text) => parseAutomation(text, timeZone, lang), phrase, lang),
       onChange: (value, reading) => dispatch({ type: 'understanding', value, parsed: reading?.parsed, timeZone }),
     });
     reader.current = created;
@@ -67,10 +67,10 @@ export function AutomationDialog({ open, onClose, task, template, missingService
     setSaving(true);
     setSaveError(null);
     try {
-      const saved = await saveAutomation(task?.id ?? null, payload);
+      const saved = await saveAutomation(task?.id ?? null, payload, lang);
       onSaved(saved, !task);
     } catch (err) {
-      setSaveError(unavailable(err) ? t('automations.error.offline') : failureText(err, t('automations.form.saveFailed')));
+      setSaveError(isUnavailable(err) ? t('automations.error.offline') : errorMessage(err, t('automations.form.saveFailed')));
     } finally {
       setSaving(false);
     }

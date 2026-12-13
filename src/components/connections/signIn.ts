@@ -1,4 +1,4 @@
-import { ApiError, isUnavailable } from '@/lib/api';
+import { errorMessage, isUnavailable } from '@/lib/api';
 import type { ConnectionProvider, ConnectionStatus, SignInMethod } from '@/lib/types';
 
 /** Translate function, as `useI18n` hands it out. */
@@ -40,30 +40,8 @@ export function formatCountdown(seconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/**
- * The older connection calls in `lib/api` throw a plain `Error` whose message
- * is the raw response body, usually `{"detail": "..."}`. Pull the sentence out.
- */
-function detailOf(message: string): string | null {
-  const text = message.trim();
-  if (!text) return null;
-  if (text.startsWith('{')) {
-    try {
-      const detail = (JSON.parse(text) as { detail?: unknown }).detail;
-      return typeof detail === 'string' && detail ? detail : null;
-    } catch {
-      return null;
-    }
-  }
-  // "API error 500" and HTML error pages say nothing a person can use.
-  if (/^API error \d+$/.test(text) || text.startsWith('<')) return null;
-  return text.length <= 200 ? text : null;
-}
-
 /** One sentence for a failed action: NOVA not answering, the API's reason, or the fallback. */
 export function explainError(err: unknown, t: Translate, fallbackKey: string): string {
   if (isUnavailable(err)) return t('connections.error.unavailable');
-  if (err instanceof ApiError) return err.message || t(fallbackKey);
-  if (err instanceof Error) return detailOf(err.message) ?? t(fallbackKey);
-  return t(fallbackKey);
+  return errorMessage(err, t(fallbackKey));
 }
