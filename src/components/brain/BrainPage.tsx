@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { Brain, CloudOff, List, Plus, RefreshCw, Search, Share2, X } from 'lucide-react';
 import { Card, Page } from '@/components/layout/Page';
 import { Button } from '@/components/ui/Button';
@@ -9,6 +9,7 @@ import { Field, Input, Select } from '@/components/ui/Field';
 import { Spinner } from '@/components/ui/Spinner';
 import { SegmentedControl } from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
+import { useLeaveGuard, type LeaveTarget } from '@/hooks/useLeaveGuard';
 import * as api from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -49,12 +50,17 @@ export function BrainPage() {
   const [creating, setCreating] = useState(false);
   const [reindexing, setReindexing] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  /** Where the user asked to go while a note had unsaved text; `null` path closes the note. */
-  const [leaving, setLeaving] = useState<{ path: string | null } | null>(null);
-  const dirty = useRef(false);
-  const onDirtyChange = useCallback((value: boolean) => {
-    dirty.current = value;
-  }, []);
+  /** Whether the open note has unsaved text. */
+  const [dirty, setDirty] = useState(false);
+  const { pathname } = useLocation();
+  // Leaving the note asks first: another note, another screen, the back
+  // button, closing the tab. Staying on the note (another project filter) does not.
+  const leavesNote = useCallback(
+    (to: LeaveTarget | null) =>
+      !to || to.pathname !== pathname || new URLSearchParams(to.search).get('note') !== notePath,
+    [pathname, notePath],
+  );
+  const leaveGuard = useLeaveGuard(dirty, leavesNote);
 
   /* ── Data ───────────────────────────────────────────────── */
 
@@ -115,12 +121,10 @@ export function BrainPage() {
     [setParams],
   );
 
-  /** Open a note (or close the panel with `null`), asking first if text would be lost. */
+  /** Open a note (or close the panel with `null`); the leave guard asks first if text would be lost. */
   const openNote = useCallback(
     (path: string | null) => {
-      if (path === notePath) return;
-      if (dirty.current) setLeaving({ path });
-      else go(path);
+      if (path !== notePath) go(path);
     },
     [go, notePath],
   );
@@ -325,14 +329,15 @@ export function BrainPage() {
                 onClose={() => openNote(null)}
                 onChanged={refresh}
                 onRenamed={(path) => {
-                  go(path, true);
+                  // The screen's own move, not the user leaving: no question.
+                  leaveGuard.allow(() => go(path, true));
                   refresh();
                 }}
                 onDeleted={() => {
-                  go(null, true);
+                  leaveGuard.allow(() => go(null, true));
                   refresh();
                 }}
-                onDirtyChange={onDirtyChange}
+                onDirtyChange={setDirty}
               />
             </div>
           )}
@@ -387,13 +392,9 @@ export function BrainPage() {
         }}
       />
       <ConfirmDialog
-        open={leaving !== null}
-        onClose={() => setLeaving(null)}
-        onConfirm={() => {
-          const target = leaving;
-          setLeaving(null);
-          if (target) go(target.path);
-        }}
+        open={leaveGuard.blocked}
+        onClose={leaveGuard.stay}
+        onConfirm={leaveGuard.proceed}
         title={t('brain.leave.title')}
         confirmLabel={t('brain.leave.confirm')}
         danger

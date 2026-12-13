@@ -59,14 +59,6 @@ export function NotePanel({ path, graph, onOpen, onClose, onChanged, onRenamed, 
     return () => onDirtyChange(false);
   }, [dirty, onDirtyChange]);
 
-  // Closing the tab with unsaved text asks first.
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
-
   const finish = (outcome: SaveOutcome) => {
     if (outcome.kind === 'conflict') {
       setConflict(true);

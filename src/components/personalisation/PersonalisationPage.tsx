@@ -6,7 +6,7 @@ import { Tabs } from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
 import { useI18n } from '@/lib/i18n';
 import { DocumentEditor } from './DocumentEditor';
-import { useLeaveGuard } from './leaveGuard';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { brainHref, NoteDocument, type SaveOutcome } from './noteDocument';
 
 type DocumentKey = 'instructions' | 'profile';
@@ -37,9 +37,6 @@ export function PersonalisationPage() {
     profile: new NoteDocument('profile.md'),
   }));
   const [active, setActive] = useState<DocumentKey>('instructions');
-  /** A navigation held back because of unsaved changes. */
-  const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
-
   const dirty = { instructions: useDirty(documents.instructions), profile: useDirty(documents.profile) };
   const anyDirty = dirty.instructions || dirty.profile;
   const current = documents[active];
@@ -49,7 +46,8 @@ export function PersonalisationPage() {
     void documents.profile.load();
   }, [documents]);
 
-  useLeaveGuard(anyDirty, (proceed) => setPendingLeave(() => proceed));
+  /** Holds a move to another screen back while there are unsaved changes. */
+  const leaveGuard = useLeaveGuard(anyDirty);
 
   const report = useCallback(
     (outcome: SaveOutcome) => {
@@ -126,22 +124,16 @@ export function PersonalisationPage() {
         </p>
       </section>
 
-      {pendingLeave && (
-        <ConfirmDialog
-          open
-          onClose={() => setPendingLeave(null)}
-          onConfirm={() => {
-            const proceed = pendingLeave;
-            setPendingLeave(null);
-            proceed();
-          }}
-          title={t('perso.leaveTitle')}
-          confirmLabel={t('perso.leaveConfirm')}
-          danger
-        >
-          <p>{t('perso.leaveBody')}</p>
-        </ConfirmDialog>
-      )}
+      <ConfirmDialog
+        open={leaveGuard.blocked}
+        onClose={leaveGuard.stay}
+        onConfirm={leaveGuard.proceed}
+        title={t('perso.leaveTitle')}
+        confirmLabel={t('perso.leaveConfirm')}
+        danger
+      >
+        <p>{t('perso.leaveBody')}</p>
+      </ConfirmDialog>
     </Page>
   );
 }

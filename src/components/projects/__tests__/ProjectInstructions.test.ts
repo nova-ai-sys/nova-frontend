@@ -11,6 +11,9 @@ vi.mock('@/lib/i18n', () => ({ useI18n: () => ({ lang: 'en', t: (key: string) =>
 const toast = vi.fn();
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 
+const useLeaveGuard = vi.fn((when: boolean) => ({ blocked: false, proceed: vi.fn(), stay: vi.fn(), allow: (move: () => unknown) => move(), when }));
+vi.mock('@/hooks/useLeaveGuard', () => ({ useLeaveGuard: (when: boolean) => useLeaveGuard(when) }));
+
 const updateProject = vi.fn();
 vi.mock('@/state/workspace', () => ({ useWorkspace: () => ({ updateProject }) }));
 
@@ -38,7 +41,6 @@ describe('ProjectInstructions', () => {
   beforeEach(() => {
     resetHooks();
     vi.clearAllMocks();
-    vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
     updateProject.mockResolvedValue(project);
   });
 
@@ -87,10 +89,24 @@ describe('ProjectInstructions', () => {
     expect(after.save.disabled).toBe(false);
   });
 
-  it('warns before the page is left with unsaved text', () => {
+  it('guards leaving only while there is unsaved text', () => {
+    screen();
+    expect(useLeaveGuard).toHaveBeenLastCalledWith(false);
     screen().editor.onChange('Draft');
     screen();
-    expect(window.addEventListener).toHaveBeenCalledWith('beforeunload', expect.any(Function));
+    expect(useLeaveGuard).toHaveBeenLastCalledWith(true);
+  });
+
+  it('asks before leaving when the guard holds a move back', () => {
+    const proceed = vi.fn();
+    const stay = vi.fn();
+    useLeaveGuard.mockReturnValue({ blocked: true, proceed, stay, allow: (move) => move(), when: true });
+    const dialog = find(screen().tree, named('ConfirmDialog')).props as { open: boolean; onConfirm: () => void; onClose: () => void };
+    expect(dialog.open).toBe(true);
+    dialog.onConfirm();
+    expect(proceed).toHaveBeenCalled();
+    dialog.onClose();
+    expect(stay).toHaveBeenCalled();
   });
 });
 

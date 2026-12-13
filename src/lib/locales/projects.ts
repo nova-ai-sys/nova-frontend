@@ -98,6 +98,9 @@ export const projects: LocaleModule = {
     'projects.instr.helper': 'NOVA follows these in every chat of this project. Changes apply once you save.',
     'projects.instr.save': 'Save instructions',
     'projects.instr.saveError': 'Could not save the instructions',
+    'projects.instr.leave.title': 'Leave without saving?',
+    'projects.instr.leave.body': 'The instructions have changes that are not saved. If you leave now, they are lost.',
+    'projects.instr.leave.confirm': 'Leave without saving',
     'projects.instr.offline': 'NOVA is not answering, so the instructions were not saved. Try again in a moment.',
 
     // Deleting a chat
@@ -202,6 +205,9 @@ export const projects: LocaleModule = {
     'projects.instr.helper': 'NOVA las sigue en todos los chats de este proyecto. Los cambios se aplican al guardar.',
     'projects.instr.save': 'Guardar instrucciones',
     'projects.instr.saveError': 'No se pudieron guardar las instrucciones',
+    'projects.instr.leave.title': '¿Salir sin guardar?',
+    'projects.instr.leave.body': 'Las instrucciones tienen cambios sin guardar. Si sales ahora, se pierden.',
+    'projects.instr.leave.confirm': 'Salir sin guardar',
     'projects.instr.offline':
       'NOVA no responde, así que las instrucciones no se han guardado. Vuelve a intentarlo en un momento.',
 

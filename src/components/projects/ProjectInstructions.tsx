@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { MarkdownEditor } from '@/components/ui/MarkdownEditor';
 import { useToast } from '@/components/ui/Toast';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { errorMessage, isUnavailable } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import type { WorkspaceProject } from '@/lib/projects';
@@ -30,12 +32,7 @@ function Instructions({ project }: { project: WorkspaceProject }) {
   const dirty = draft !== saved;
 
   // Leaving the page with unsaved text asks first.
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  const leaveGuard = useLeaveGuard(dirty);
 
   const save = async () => {
     if (!dirty || saving) return;
@@ -87,6 +84,17 @@ function Instructions({ project }: { project: WorkspaceProject }) {
         }
       />
       <p className="mt-2 text-xs text-fg-muted">{t('projects.instr.helper')}</p>
+
+      <ConfirmDialog
+        open={leaveGuard.blocked}
+        onClose={leaveGuard.stay}
+        onConfirm={leaveGuard.proceed}
+        title={t('projects.instr.leave.title')}
+        confirmLabel={t('projects.instr.leave.confirm')}
+        danger
+      >
+        <p>{t('projects.instr.leave.body')}</p>
+      </ConfirmDialog>
     </div>
   );
 }
