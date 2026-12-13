@@ -126,7 +126,7 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, onCloseDrawer }:
           collapsed={collapsed}
           trailing={
             reviewCount > 0 ? (
-              <span title={t('nav.reviewsOpen', { n: reviewCount })}>
+              <span className="flex shrink-0 items-center" title={t('nav.reviewsOpen', { n: reviewCount })}>
                 <CountBadge count={reviewCount} />
                 <span className="sr-only">{t('nav.reviewsOpen', { n: reviewCount })}</span>
               </span>
