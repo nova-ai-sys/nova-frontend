@@ -1,4 +1,5 @@
 import { formatBytes } from '@/lib/utils';
+import type { DiskMetrics, SystemMetrics } from '@/lib/types';
 
 /**
  * How a reading is doing. A card keeps its own series hue while `ok` and
@@ -81,4 +82,70 @@ export function formatUptime(seconds: number | null): string | null {
   if (days > 0) return `${days}d ${hours}h`;
   if (hours > 0) return `${hours}h ${minutes}m`;
   return `${minutes}m`;
+}
+
+/** A percentage as text. A reading the host could not take is a dash, never "NaN%". */
+export function percentText(value: number | null | undefined, digits = 0): string {
+  return typeof value === 'number' && Number.isFinite(value) ? `${value.toFixed(digits)}%` : '—';
+}
+
+/** One line of a chart out of the samples, skipping the ones without a reading. */
+export function seriesFrom(
+  samples: SystemMetrics[],
+  pick: (s: SystemMetrics) => number | null | undefined,
+): { t: number; v: number }[] {
+  const points: { t: number; v: number }[] = [];
+  for (const sample of samples) {
+    const value = pick(sample);
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+    points.push({ t: sample.timestamp * 1000, v: value });
+  }
+  return points;
+}
+
+/** A volume's health — the models disk gets the stricter reading. */
+export function diskLevel(disk: DiskMetrics): Level {
+  const base = levelFor(disk.percent, disk.holds_models ? THRESHOLDS.modelsDisk : THRESHOLDS.disk);
+  if (disk.holds_models && disk.free_bytes < MIN_MODELS_FREE_BYTES) return 'critical';
+  return base;
+}
+
+export interface HostStatus {
+  cpu: Level;
+  cpuTemp: Level;
+  ram: Level;
+  swap: Level;
+  gpus: { vram: Level; temp: Level }[];
+  disks: Level[];
+  warnings: number;
+  criticals: number;
+}
+
+/** Every level derived once, so a header summary and its cards always agree. */
+export function deriveStatus(latest: SystemMetrics | null): HostStatus | null {
+  if (!latest?.available) return null;
+  const cpu = levelFor(latest.cpu?.percent, THRESHOLDS.cpu);
+  const cpuTemp = levelFor(latest.cpu?.temperature_celsius, THRESHOLDS.cpuTemp);
+  const ram = levelFor(latest.memory?.percent, THRESHOLDS.ram);
+  const swap = levelFor(latest.swap?.percent, THRESHOLDS.swap);
+  const gpus = (latest.gpus ?? []).map((gpu) => ({
+    vram: levelFor(gpu.memory_percent, THRESHOLDS.vram),
+    temp: levelFor(gpu.temperature_celsius, THRESHOLDS.gpuTemp),
+  }));
+  const disks = (latest.disks ?? []).map(diskLevel);
+
+  const all: Level[] = [cpu, cpuTemp, ram, swap, ...gpus.flatMap((g) => [g.vram, g.temp]), ...disks];
+  return {
+    cpu, cpuTemp, ram, swap, gpus, disks,
+    warnings: all.filter((l) => l === 'warning').length,
+    criticals: all.filter((l) => l === 'critical').length,
+  };
+}
+
+/**
+ * A Mac's GPU has no memory of its own: it draws on the machine's, so its
+ * "total" is all of the RAM. The API reads those through `ioreg`.
+ */
+export function gpuSharesMemory(latest: Pick<SystemMetrics, 'gpu_backend'>): boolean {
+  return latest.gpu_backend === 'ioreg';
 }

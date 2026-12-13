@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Menu as MenuIcon, SquarePen } from 'lucide-react';
 import { Sidebar } from './Sidebar';
+import { SystemDock } from '@/components/system/SystemDock';
 import { ToastProvider } from '@/components/ui/Toast';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { useI18n } from '@/lib/i18n';
@@ -49,6 +50,7 @@ export function AppShell() {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const onChat = /^\/(new-chat|chat)(\/|$)/.test(location.pathname);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
 
@@ -178,12 +180,17 @@ export function AppShell() {
             <main
               id="main"
               tabIndex={-1}
-              className="focus-plain relative min-h-0 flex-1 overflow-hidden bg-surface md:my-2 md:mr-2 md:rounded-2xl md:border md:border-line md:shadow-card"
+              className="focus-plain relative flex min-h-0 flex-1 flex-col overflow-hidden bg-surface md:my-2 md:mr-2 md:rounded-2xl md:border md:border-line md:shadow-card"
             >
-              {/* A section that crashes must not take the navigation with it. */}
-              <ErrorBoundary key={sectionKey(location.pathname)} label="section">
-                <Outlet />
-              </ErrorBoundary>
+              <div className="relative min-h-0 flex-1 overflow-hidden">
+                {/* A section that crashes must not take the navigation with it. */}
+                <ErrorBoundary key={sectionKey(location.pathname)} label="section">
+                  <Outlet />
+                </ErrorBoundary>
+              </div>
+              {/* The chat's own corner: a tab that raises the performance card
+                  under the conversation. Put away while a phone's keyboard is up. */}
+              {onChat && <SystemDock hideTab={viewport.keyboardInset > 0} />}
             </main>
           </div>
         </div>
