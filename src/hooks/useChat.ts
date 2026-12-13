@@ -1,3 +1,4 @@
+import { composeMessage, type Attachment } from '@/lib/attachments';
 import { useState, useCallback, useRef, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { getHistory } from '@/lib/api';
 import * as chatRuns from '@/lib/chatRuns';
@@ -27,24 +28,7 @@ function splitPlan(plan: ChatMessage['plan']): Pick<DisplayMessage, 'plan' | 'ta
   return { plan: skeleton, taskStates };
 }
 
-interface AttachedFile {
-  name: string;
-  content: string;
-  size: number;
-}
-
 export type { DisplayMessage };
-
-function buildMessageWithFiles(text: string, files?: AttachedFile[]): string {
-  if (!files || files.length === 0) return text;
-
-  const fileParts = files
-    .map((f) => `--- ${f.name} ---\n${f.content}`)
-    .join('\n\n');
-
-  const prefix = `[Attached files]\n${fileParts}\n\n`;
-  return text ? `${prefix}[Message]\n${text}` : prefix;
-}
 
 /**
  * Chat state for one session.
@@ -100,15 +84,12 @@ export function useChat(sessionId: string) {
   );
 
   const send = useCallback(
-    async (content: string, files?: AttachedFile[]) => {
+    async (content: string, files?: Attachment[]) => {
       if (!content.trim() && (!files || files.length === 0)) return;
-
-      const displayContent =
-        files && files.length > 0
-          ? `${content}${content ? '\n' : ''}📎 ${files.map((f) => f.name).join(', ')}`
-          : content;
-
-      chatRuns.send(sessionId, buildMessageWithFiles(content, files), displayContent);
+      // The bubble shows the same text the model gets: ChatMessage reads the
+      // attachments back out of it and draws them as cards.
+      const message = composeMessage(content, files);
+      chatRuns.send(sessionId, message, message);
     },
     [sessionId],
   );

@@ -9,6 +9,7 @@ import { perso } from './locales/perso';
 import { connections } from './locales/connections';
 import { automations } from './locales/automations';
 import { system } from './locales/system';
+import { chat } from './locales/chat';
 import type { LocaleModule } from './locales/types';
 
 export type Lang = 'en' | 'es';
@@ -18,7 +19,7 @@ export type Lang = 'en' | 'es';
  * `./locales`, each with its own key prefix, so two people adding strings to
  * two areas never edit the same file.
  */
-const MODULES: LocaleModule[] = [common, shell, projects, brain, review, perso, connections, automations, system];
+const MODULES: LocaleModule[] = [common, shell, projects, brain, review, perso, connections, automations, system, chat];
 
 
 export const STORAGE_KEY = 'nova-lang';

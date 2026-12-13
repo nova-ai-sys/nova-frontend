@@ -1,7 +1,8 @@
+import { AttachmentList } from './AttachmentCard';
 import { NO_PASSWORD_MANAGER } from '@/components/ui/Field';
 import { useState, useRef, useEffect, type FormEvent, type KeyboardEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowUp, AudioLines, Mic, Paperclip, X, FileText, Square } from 'lucide-react';
+import { ArrowUp, AudioLines, Mic, Paperclip, Square } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useI18n } from '@/lib/i18n';
 import { useIsMobile } from '@/hooks/useIsMobile';
@@ -117,8 +118,8 @@ export function ChatInput({
     if (newFiles.length) setFiles((prev) => [...prev, ...newFiles]);
   };
 
-  const removeFile = (name: string) => {
-    setFiles((prev) => prev.filter((f) => f.name !== name));
+  const removeFile = (index: number) => {
+    setFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -152,31 +153,15 @@ export function ChatInput({
       {/* Attached files */}
       <AnimatePresence>
         {files.length > 0 && (
-          <motion.ul
-            className="flex flex-wrap gap-2 px-4 pt-3"
+          <motion.div
+            className="px-4 pt-3"
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.15 }}
           >
-            {files.map((f) => (
-              <li
-                key={f.name}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-muted py-1 pl-2.5 pr-1 text-xs font-medium text-fg"
-              >
-                <FileText className="h-3.5 w-3.5 text-fg-muted" aria-hidden />
-                <span className="max-w-48 truncate">{f.name}</span>
-                <button
-                  type="button"
-                  onClick={() => removeFile(f.name)}
-                  aria-label={t('chat.removeFile', { name: f.name })}
-                  className="cursor-pointer rounded-md p-0.5 text-fg-muted hover:bg-muted-strong hover:text-fg"
-                >
-                  <X className="h-3 w-3" aria-hidden />
-                </button>
-              </li>
-            ))}
-          </motion.ul>
+            <AttachmentList files={files} onRemove={removeFile} />
+          </motion.div>
         )}
       </AnimatePresence>
 

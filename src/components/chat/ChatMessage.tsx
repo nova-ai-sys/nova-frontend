@@ -1,5 +1,7 @@
+import { composeMessage, parseMessage } from '@/lib/attachments';
+import { AttachmentList } from './AttachmentCard';
 import { NO_PASSWORD_MANAGER } from '@/components/ui/Field';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Pencil, Check, X, Clock } from 'lucide-react';
 import { NovaSparkle } from '@/components/ui/NovaSparkle';
@@ -41,8 +43,14 @@ export function ChatMessage({
 }: ChatMessageProps) {
   const isUser = role === 'user';
   const { t } = useI18n();
+  // A user message may carry files: show them as cards, and its words alone.
+  const parsed = useMemo(
+    () => (isUser ? parseMessage(content) : { text: content, attachments: [] }),
+    [isUser, content],
+  );
+  const text = parsed.text;
   const [editing, setEditing] = useState(false);
-  const [editValue, setEditValue] = useState(content);
+  const [editValue, setEditValue] = useState(text);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   // Width the bubble had when the edit started, so swapping the text for a
@@ -82,21 +90,22 @@ export function ChatMessage({
 
   const handleConfirmEdit = () => {
     const trimmed = editValue.trim();
-    if (!trimmed || trimmed === content) {
+    if (!trimmed || trimmed === text) {
       setEditing(false);
       setLockedWidth(null);
-      setEditValue(content);
+      setEditValue(text);
       return;
     }
     setEditing(false);
     setLockedWidth(null);
-    onEdit?.(id, trimmed);
+    // Editing changes the words; the files stay attached.
+    onEdit?.(id, composeMessage(trimmed, parsed.attachments));
   };
 
   const handleCancelEdit = () => {
     setEditing(false);
     setLockedWidth(null);
-    setEditValue(content);
+    setEditValue(text);
   };
 
   // The orchestrator breakdown is its own block above the reply, not part of
@@ -143,6 +152,11 @@ export function ChatMessage({
             </div>
           )}
 
+          {/* Files attached to the message */}
+          {parsed.attachments.length > 0 && (
+            <AttachmentList files={parsed.attachments} className={text || editing ? 'pb-1 pt-1' : 'py-1'} />
+          )}
+
           {/* Message text / edit mode */}
           {editing ? (
             <div className="space-y-2">
@@ -185,9 +199,11 @@ export function ChatMessage({
               </div>
             </div>
           ) : isUser ? (
-              <div className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">
-                {content}
-              </div>
+              text ? (
+                <div className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">
+                  {text}
+                </div>
+              ) : null
             ) : (
               <MarkdownRenderer
                 content={content}

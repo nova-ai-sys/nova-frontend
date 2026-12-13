@@ -6,6 +6,11 @@ import type { LocaleModule } from './types';
  */
 export const chat: LocaleModule = {
   en: {
+    'chatcard.attach.list': 'Attached files',
+    'chatcard.attach.open': 'Open {name}',
+    'chatcard.attach.lines': '{n} lines',
+    'chatcard.attach.empty': 'NOVA found no text in this file.',
+    'chatcard.attach.pdfNote': 'This is the text NOVA read from the PDF; images and layout are not included.',
     'chatcard.connect.title': 'Connect with {service}',
     'chatcard.connect.google': 'So NOVA can read and send your Gmail, see your calendar and open your Drive files.',
     'chatcard.connect.microsoft': 'So NOVA can read and send your Outlook mail, see your calendar and open your OneDrive files.',
@@ -28,6 +33,11 @@ export const chat: LocaleModule = {
     'chatcard.failed': 'That did not work. Please try again.',
   },
   es: {
+    'chatcard.attach.list': 'Archivos adjuntos',
+    'chatcard.attach.open': 'Abrir {name}',
+    'chatcard.attach.lines': '{n} líneas',
+    'chatcard.attach.empty': 'NOVA no ha encontrado texto en este archivo.',
+    'chatcard.attach.pdfNote': 'Este es el texto que NOVA ha leído del PDF; no incluye imágenes ni maquetación.',
     'chatcard.connect.title': 'Conéctate con {service}',
     'chatcard.connect.google': 'Para que NOVA pueda leer y enviar tu correo de Gmail, ver tu calendario y abrir tus archivos de Drive.',
     'chatcard.connect.microsoft': 'Para que NOVA pueda leer y enviar tu correo de Outlook, ver tu calendario y abrir tus archivos de OneDrive.',
