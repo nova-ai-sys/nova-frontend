@@ -255,3 +255,13 @@ describe('createRemoteSearch', () => {
     expect(states).toEqual([{ status: 'loading' }]);
   });
 });
+
+describe('showing a long list a few at a time', () => {
+  it('adds five per press and stops at the total', async () => {
+    const { DOCUMENTS_PER_STEP, nextShown } = await import('../documents');
+    expect(DOCUMENTS_PER_STEP).toBe(5);
+    expect(nextShown(5, 23)).toBe(10);
+    expect(nextShown(20, 23)).toBe(23);
+    expect(nextShown(23, 23)).toBe(23);
+  });
+});

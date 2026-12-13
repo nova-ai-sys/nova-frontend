@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, CircleAlert, ExternalLink, FileText, Trash2, Upload, X } from 'lucide-react';
+import { Check, ChevronDown, CircleAlert, ExternalLink, FileText, Trash2, Upload, X } from 'lucide-react';
 import { Card } from '@/components/layout/Page';
 import { GoogleIcon, MicrosoftIcon } from '@/components/ui/BrandIcons';
 import { Button } from '@/components/ui/Button';
@@ -16,6 +16,8 @@ import { cn, formatBytes } from '@/lib/utils';
 import { useWorkspace } from '@/state/workspace';
 import {
   ACCEPT_ATTRIBUTE,
+  DOCUMENTS_PER_STEP,
+  nextShown,
   MAX_FILE_MB,
   documentType,
   prepareUploads,
@@ -59,6 +61,8 @@ function Documents({ projectId }: { projectId: string }) {
   const [picker, setPicker] = useState<RemoteProvider | null>(null);
   const [removing, setRemoving] = useState<ProjectDocument | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
+  // A long list opens a few files at a time; new files go on top, so they are always in view.
+  const [shown, setShown] = useState(DOCUMENTS_PER_STEP);
   const fileInput = useRef<HTMLInputElement>(null);
   // Counts enter/leave pairs: moving over a child fires a leave on the parent.
   const dragDepth = useRef(0);
@@ -251,10 +255,30 @@ function Documents({ projectId }: { projectId: string }) {
       {list.status === 'ready' && documents.length > 0 && (
         <Card className="overflow-hidden">
           <ul className="divide-y divide-line">
-            {documents.map((document) => (
+            {documents.slice(0, shown).map((document) => (
               <DocumentRow key={document.id} document={document} onRemove={() => setRemoving(document)} />
             ))}
           </ul>
+          {(documents.length > shown || shown > DOCUMENTS_PER_STEP) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5">
+              <span className="text-xs text-fg-muted" aria-live="polite">
+                {t('projects.docs.showing', { shown: Math.min(shown, documents.length), total: documents.length })}
+              </span>
+              <span className="flex items-center gap-1">
+                {shown > DOCUMENTS_PER_STEP && (
+                  <Button variant="ghost" size="sm" onClick={() => setShown(DOCUMENTS_PER_STEP)}>
+                    {t('projects.docs.showLess')}
+                  </Button>
+                )}
+                {documents.length > shown && (
+                  <Button variant="secondary" size="sm" className="gap-1.5" onClick={() => setShown(nextShown(shown, documents.length))}>
+                    <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+                    {t('projects.docs.showMore', { n: nextShown(shown, documents.length) - shown })}
+                  </Button>
+                )}
+              </span>
+            </div>
+          )}
         </Card>
       )}
 

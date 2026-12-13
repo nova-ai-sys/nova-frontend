@@ -237,3 +237,11 @@ export function createRemoteSearch(
 export function addRemoteFile(projectId: string, provider: RemoteProvider, file: RemoteFile): Promise<ProjectDocument> {
   return addRemoteProjectDocument(projectId, provider, file.id);
 }
+
+/** How many documents the list opens with, and how many more each press of "show more" adds. */
+export const DOCUMENTS_PER_STEP = 5;
+
+/** How many documents to show after one more press. */
+export function nextShown(shown: number, total: number): number {
+  return Math.min(total, shown + DOCUMENTS_PER_STEP);
+}
