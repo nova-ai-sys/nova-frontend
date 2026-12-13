@@ -29,11 +29,14 @@ export function Page({ title, description, actions, toolbar, eyebrow, width = 'd
     <header className={cn('mx-auto w-full px-5 pb-4 pt-5 md:px-8 md:pt-7', WIDTHS[width])}>
       {eyebrow && <div className="mb-2">{eyebrow}</div>}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0 flex-1">
+        {/* A floor under the title: when the buttons leave it less than this,
+            they go to their own row instead of squeezing it or running off
+            the edge of a phone. */}
+        <div className="min-w-0 flex-1 basis-40">
           <h1 className="text-xl font-semibold tracking-tight text-fg md:text-2xl">{title}</h1>
           {description && <p className="mt-1 max-w-2xl text-sm text-fg-muted">{description}</p>}
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+        {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {toolbar && <div className="mt-4">{toolbar}</div>}
     </header>
