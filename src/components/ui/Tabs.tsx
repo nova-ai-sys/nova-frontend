@@ -89,10 +89,12 @@ interface SegmentedProps<T extends string> {
   className?: string;
   /** Hide the labels and keep them for assistive technology only. */
   iconsOnly?: boolean;
+  /** Show icons alone while the nearest `@container` is narrow. Needs icons. */
+  compact?: boolean;
 }
 
 /** One choice out of a few, all visible at once. */
-export function SegmentedControl<T extends string>({ label, value, options, onChange, className, iconsOnly }: SegmentedProps<T>) {
+export function SegmentedControl<T extends string>({ label, value, options, onChange, className, iconsOnly, compact }: SegmentedProps<T>) {
   const groupRef = useRef<HTMLDivElement>(null);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -122,17 +124,23 @@ export function SegmentedControl<T extends string>({ label, value, options, onCh
             type="button"
             role="radio"
             aria-checked={selected}
-            aria-label={iconsOnly ? option.label : undefined}
-            title={iconsOnly ? option.label : undefined}
+            aria-label={iconsOnly || compact ? option.label : undefined}
+            title={iconsOnly || compact ? option.label : undefined}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(option.value)}
             className={cn(
-              'flex h-7 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors',
-              selected ? 'bg-surface text-fg shadow-card' : 'text-fg-muted hover:text-fg',
+              'flex h-8 shrink-0 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-colors',
+              selected
+                ? 'bg-surface text-fg shadow-card [&_svg]:text-accent-text'
+                : 'text-fg-muted hover:bg-surface/60 hover:text-fg',
             )}
           >
             {option.icon}
-            {!iconsOnly && option.label}
+            {!iconsOnly && (
+              // `compact`: the words give way to the icons when the control's
+              // container is narrow, so the options never wrap or squash.
+              <span className={compact ? 'hidden @md:inline' : undefined}>{option.label}</span>
+            )}
           </button>
         );
       })}

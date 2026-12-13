@@ -54,16 +54,16 @@ export function MarkdownEditor({
   const previewId = useId();
 
   const options = [
-    { value: 'write' as const, label: t('editor.write'), icon: <Pencil className="h-3.5 w-3.5" aria-hidden /> },
-    ...(isMobile ? [] : [{ value: 'split' as const, label: t('editor.split'), icon: <Columns2 className="h-3.5 w-3.5" aria-hidden /> }]),
-    { value: 'preview' as const, label: t('editor.preview'), icon: <Eye className="h-3.5 w-3.5" aria-hidden /> },
+    { value: 'write' as const, label: t('editor.write'), icon: <Pencil className="h-4 w-4" aria-hidden /> },
+    ...(isMobile ? [] : [{ value: 'split' as const, label: t('editor.split'), icon: <Columns2 className="h-4 w-4" aria-hidden /> }]),
+    { value: 'preview' as const, label: t('editor.preview'), icon: <Eye className="h-4 w-4" aria-hidden /> },
   ];
 
   return (
     <div className={cn('flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface', className)}>
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2 py-1.5">
-        <SegmentedControl label={t('editor.view')} value={mode} onChange={setChosen} options={options} />
-        {toolbar && <div className="flex items-center gap-2">{toolbar}</div>}
+      <div className="@container flex shrink-0 items-center justify-between gap-3 border-b border-line bg-muted/40 px-2.5 py-2">
+        <SegmentedControl label={t('editor.view')} value={mode} onChange={setChosen} options={options} compact />
+        {toolbar && <div className="flex min-w-0 items-center gap-2">{toolbar}</div>}
       </div>
 
       <div className={cn('grid min-h-0 flex-1', mode === 'split' ? 'grid-cols-2 divide-x divide-line' : 'grid-cols-1')}>
