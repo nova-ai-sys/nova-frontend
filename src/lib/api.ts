@@ -195,7 +195,7 @@ export async function sendMessageStream(
     onCancelled?: () => void;
   },
   signal?: AbortSignal,
-  options?: { projectId?: string | null },
+  options?: { projectId?: string | null; editFrom?: number | null },
 ): Promise<void> {
   const res = await fetch(`${API_BASE}/api/v1/chat/stream`, {
     method: 'POST',
@@ -204,6 +204,8 @@ export async function sendMessageStream(
       message,
       session_id: sessionId,
       ...(options?.projectId ? { project_id: options.projectId } : {}),
+      // An edited message replaces the user message at this position.
+      ...(typeof options?.editFrom === 'number' ? { edit_from: options.editFrom } : {}),
     }),
     signal,
   });

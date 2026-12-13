@@ -102,4 +102,15 @@ describe('sendMessageStream', () => {
     expect(cb.onError).toHaveBeenCalledWith('NOVA is still answering in this chat.');
     vi.unstubAllGlobals();
   });
+
+  it('says which message an edit replaces', async () => {
+    const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => new Response('', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await sendMessageStream('s1', 'again', callbacks(), undefined, { editFrom: 0 });
+    await sendMessageStream('s1', 'more', callbacks());
+    const bodies = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body)));
+    expect(bodies[0].edit_from).toBe(0);
+    expect('edit_from' in bodies[1]).toBe(false);
+    vi.unstubAllGlobals();
+  });
 });

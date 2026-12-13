@@ -102,6 +102,12 @@ export function useChat(sessionId: string) {
     async (messageId: string, newContent: string) => {
       if (run.isLoading || !newContent.trim()) return;
 
+      // The API replaces by position among the user's messages.
+      const all = [...historyMessages, ...run.pending];
+      const at = all.findIndex((m) => m.id === messageId);
+      if (at === -1) return;
+      const editFrom = all.slice(0, at).filter((m) => m.role === 'user').length;
+
       const pendingIdx = run.pending.findIndex((m) => m.id === messageId);
       if (pendingIdx >= 0) {
         chatRuns.truncatePending(sessionId, pendingIdx + 1, newContent);
@@ -116,7 +122,7 @@ export function useChat(sessionId: string) {
       }
 
       await new Promise((r) => setTimeout(r, 50));
-      chatRuns.send(sessionId, newContent);
+      chatRuns.send(sessionId, newContent, undefined, editFrom);
     },
     [sessionId, run.isLoading, run.pending, historyMessages],
   );

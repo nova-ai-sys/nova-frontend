@@ -51,6 +51,8 @@ interface RunInternals {
   controller: AbortController | null;
   streamText: string;
   lastUserContent: string;
+  /** Which user message the last send replaced, when it was an edit. */
+  lastEditFrom: number | null;
   queue: string[];
   modelLoadingTimer: ReturnType<typeof setTimeout> | null;
   hasReceivedToken: boolean;
@@ -178,6 +180,7 @@ function hydrateRuns(): void {
         controller: null,
         streamText: typeof value.streamingContent === 'string' ? value.streamingContent : '',
         lastUserContent: typeof value.lastUserContent === 'string' ? value.lastUserContent : '',
+        lastEditFrom: null,
         // A queued message from before the reload would otherwise be sent
         // whenever some later run finishes, out of order. Drop it.
         queue: [],
@@ -269,6 +272,7 @@ function ensure(sessionId: string): ChatRun {
       controller: null,
       streamText: '',
       lastUserContent: '',
+      lastEditFrom: null,
       queue: [],
       modelLoadingTimer: null,
       hasReceivedToken: false,
@@ -334,7 +338,7 @@ function clearModelLoadingTimer(internal: RunInternals): void {
   }
 }
 
-async function runStream(sessionId: string, content: string): Promise<void> {
+async function runStream(sessionId: string, content: string, editFrom: number | null = null): Promise<void> {
   ensure(sessionId);
   const internal = internals.get(sessionId)!;
 
@@ -343,6 +347,7 @@ async function runStream(sessionId: string, content: string): Promise<void> {
   internal.controller = controller;
   internal.streamText = '';
   internal.lastUserContent = content;
+  internal.lastEditFrom = editFrom;
   internal.hasReceivedToken = false;
 
   patch(sessionId, {
@@ -534,7 +539,7 @@ async function runStream(sessionId: string, content: string): Promise<void> {
         onCancelled: () => patch(sessionId, { statusMessage: null, plan: [], taskStates: {} }),
       },
       controller.signal,
-      { projectId: sessionProjects.get(sessionId) ?? null },
+      { projectId: sessionProjects.get(sessionId) ?? null, editFrom },
     );
   } catch (e) {
     if (!(e instanceof DOMException && e.name === 'AbortError')) {
@@ -564,9 +569,10 @@ async function runStream(sessionId: string, content: string): Promise<void> {
  * Send *payload* on behalf of *sessionId*.
  *
  * When *display* is given, that text is shown as the user bubble right away;
- * omit it when the bubble already exists (retry, edited message).
+ * omit it when the bubble already exists (retry, edited message). *editFrom*
+ * is the position, among the user's messages, of the one an edit replaces.
  */
-export function send(sessionId: string, payload: string, display?: string): void {
+export function send(sessionId: string, payload: string, display?: string, editFrom: number | null = null): void {
   const run = ensure(sessionId);
 
   if (display !== undefined) {
@@ -591,7 +597,7 @@ export function send(sessionId: string, payload: string, display?: string): void
     return;
   }
 
-  void runStream(sessionId, payload);
+  void runStream(sessionId, payload, editFrom);
 }
 
 /**
@@ -625,7 +631,7 @@ export function retry(sessionId: string): void {
   const internal = internals.get(sessionId);
   if (!internal?.lastUserContent || getRun(sessionId).isLoading) return;
   patch(sessionId, { error: null });
-  void runStream(sessionId, internal.lastUserContent);
+  void runStream(sessionId, internal.lastUserContent, internal.lastEditFrom);
 }
 
 /** Drop every pending message, keeping any in-flight stream untouched. */
