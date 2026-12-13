@@ -39,32 +39,47 @@ export function DeleteChatDialog({ chat, onClose, onDeleted }: DeleteChatDialogP
   const { t } = useI18n();
   const { toast } = useToast();
   const { deleteChat } = useWorkspace();
+  // Asked every time, and never remembered: forgetting cannot be undone, so
+  // each dialog starts from "keep what NOVA learnt".
+  const [forget, setForget] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  const close = () => {
+    setForget(false);
+    onClose();
+  };
 
   const confirm = async () => {
     if (!chat || busy) return;
     setBusy(true);
-    const gone = await deleteChat(chat.id, false);
+    const gone = await deleteChat(chat.id, forget);
     setBusy(false);
     if (!gone) {
       toast(t('side.deleteChat.error'), 'error');
       return;
     }
     onDeleted?.(chat);
-    onClose();
+    close();
   };
 
   return (
     <ConfirmDialog
       open={!!chat}
-      onClose={onClose}
+      onClose={close}
       onConfirm={confirm}
       title={t('side.deleteChat.title')}
-      confirmLabel={t('common.delete')}
+      confirmLabel={forget ? t('projects.chatDelete.confirmForget') : t('projects.chatDelete.confirmKeep')}
       danger
       busy={busy}
     >
       <p>{t('side.deleteChat.body', { title: chat?.title ?? '' })}</p>
+      <p>{t('projects.chatDelete.keepHint')}</p>
+      <ForgetOption
+        checked={forget}
+        onChange={setForget}
+        label={t('projects.chatDelete.forget')}
+        hint={t('projects.chatDelete.forgetHint')}
+      />
     </ConfirmDialog>
   );
 }
