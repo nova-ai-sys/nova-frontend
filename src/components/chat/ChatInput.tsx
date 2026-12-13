@@ -1,3 +1,4 @@
+import { NO_PASSWORD_MANAGER } from '@/components/ui/Field';
 import { useState, useRef, useEffect, type FormEvent, type KeyboardEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUp, AudioLines, Mic, Paperclip, X, FileText, Square } from 'lucide-react';
@@ -210,6 +211,7 @@ export function ChatInput({
           <VoiceStatus state={voiceState as Exclude<VoiceState, 'idle'>} />
         ) : (
           <textarea
+            {...NO_PASSWORD_MANAGER}
             ref={textareaRef}
             value={value}
             onChange={(e) => {

@@ -1,3 +1,4 @@
+import { NO_PASSWORD_MANAGER } from '@/components/ui/Field';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { FolderInput, FolderMinus, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
@@ -29,6 +30,7 @@ function InlineRename({ value, label, onConfirm, onCancel }: {
 
   return (
     <input
+      {...NO_PASSWORD_MANAGER}
       ref={inputRef}
       value={text}
       aria-label={label}

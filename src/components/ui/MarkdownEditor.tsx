@@ -1,3 +1,4 @@
+import { NO_PASSWORD_MANAGER } from './Field';
 import { useId, useState } from 'react';
 import { Columns2, Eye, Pencil } from 'lucide-react';
 import { MarkdownRenderer } from './MarkdownRenderer';
@@ -69,6 +70,7 @@ export function MarkdownEditor({
       <div className={cn('grid min-h-0 flex-1', mode === 'split' ? 'grid-cols-2 divide-x divide-line' : 'grid-cols-1')}>
         {mode !== 'preview' && (
           <textarea
+            {...NO_PASSWORD_MANAGER}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => {

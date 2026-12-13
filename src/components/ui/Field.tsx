@@ -14,16 +14,35 @@ export const CONTROL_CLASS =
   'w-full rounded-lg border border-line bg-surface px-3 text-sm text-fg placeholder:text-fg-subtle ' +
   'transition-colors hover:border-line-strong focus:border-accent-text disabled:cursor-not-allowed disabled:opacity-60';
 
+/**
+ * Tells password managers a field is not theirs. Without it 1Password,
+ * LastPass, Bitwarden and Dashlane offer to fill ordinary fields ("Name",
+ * "When?") and their pop-up sits on top of what the user is typing.
+ */
+export const NO_PASSWORD_MANAGER = {
+  autoComplete: 'off',
+  'data-1p-ignore': true,
+  'data-lpignore': 'true',
+  'data-bwignore': true,
+  'data-form-type': 'other',
+} as const;
+
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   ({ className, ...props }, ref) => (
-    <input ref={ref} className={cn(CONTROL_CLASS, 'h-9', className)} {...props} />
+    // A password field is the one place a password manager belongs.
+    <input
+      ref={ref}
+      className={cn(CONTROL_CLASS, 'h-9', className)}
+      {...(props.type === 'password' ? {} : NO_PASSWORD_MANAGER)}
+      {...props}
+    />
   ),
 );
 Input.displayName = 'Input';
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
   ({ className, ...props }, ref) => (
-    <textarea ref={ref} className={cn(CONTROL_CLASS, 'py-2 leading-relaxed', className)} {...props} />
+    <textarea ref={ref} className={cn(CONTROL_CLASS, 'py-2 leading-relaxed', className)} {...NO_PASSWORD_MANAGER} {...props} />
   ),
 );
 Textarea.displayName = 'Textarea';

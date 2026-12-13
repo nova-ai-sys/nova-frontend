@@ -1,3 +1,4 @@
+import { NO_PASSWORD_MANAGER } from '@/components/ui/Field';
 import { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Pencil, Check, X, Clock } from 'lucide-react';
@@ -146,6 +147,7 @@ export function ChatMessage({
           {editing ? (
             <div className="space-y-2">
               <textarea
+                {...NO_PASSWORD_MANAGER}
                 ref={textareaRef}
                 value={editValue}
                 onChange={(e) => {
