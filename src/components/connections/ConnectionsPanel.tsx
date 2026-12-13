@@ -58,29 +58,29 @@ function ProviderCard({ conn, busy, onConnect, onDisconnect, onSetup }: Provider
   const Icon = PROVIDER_ICONS[conn.provider];
 
   return (
-    <div className="rounded-lg border border-surface-700/40 bg-surface-800/30 px-3 py-2.5">
+    <div className="rounded-lg border border-line bg-muted/30 px-3 py-2.5">
       <div className="flex items-center gap-3">
         <div
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-900/70 ring-1 transition-colors ${
-            conn.connected ? 'ring-green-800/50' : 'ring-surface-700/50'
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface/70 ring-1 transition-colors ${
+            conn.connected ? 'ring-accent-line' : 'ring-line'
           }`}
         >
           <Icon
             mono
             className={`h-5 w-5 transition-colors ${
-              conn.connected ? 'text-green-500' : 'text-surface-600'
+              conn.connected ? 'text-accent-text' : 'text-fg-subtle'
             }`}
           />
         </div>
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-medium text-surface-200">{conn.label}</span>
+            <span className="text-xs font-medium text-fg">{conn.label}</span>
             {conn.connected && (
-              <CheckCircle2 className="h-3 w-3 shrink-0 text-green-500" />
+              <CheckCircle2 className="h-3 w-3 shrink-0 text-accent-text" />
             )}
           </div>
-          <p className="truncate text-[10px] text-surface-500">
+          <p className="truncate text-[11px] text-fg-subtle">
             {conn.connected
               ? conn.account_email || conn.account_name || t('conn.connected')
               : /* Localized here rather than taken from the API's English copy. */
@@ -89,7 +89,7 @@ function ProviderCard({ conn, busy, onConnect, onDisconnect, onSetup }: Provider
           {/* Registered but not signed in reads as "nothing happened" unless
               we say where the credentials actually went. */}
           {conn.configured && !conn.connected && (
-            <p className="truncate text-[10px] text-surface-600">
+            <p className="truncate text-[11px] text-fg-subtle">
               {t(
                 conn.credentials_source === 'environment'
                   ? 'conn.storedInEnv'
@@ -104,7 +104,7 @@ function ProviderCard({ conn, busy, onConnect, onDisconnect, onSetup }: Provider
           <button
             onClick={onSetup}
             title={t('conn.reconfigure')}
-            className="shrink-0 cursor-pointer rounded-lg p-1.5 text-surface-600 transition-colors hover:bg-surface-800 hover:text-surface-300"
+            className="shrink-0 cursor-pointer rounded-lg p-1.5 text-fg-subtle transition-colors hover:bg-muted hover:text-fg-muted"
           >
             <Settings2 className="h-3 w-3" />
           </button>
@@ -114,7 +114,7 @@ function ProviderCard({ conn, busy, onConnect, onDisconnect, onSetup }: Provider
           <button
             onClick={onSetup}
             title={t('conn.notConfiguredHint')}
-            className="flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-amber-800/50 bg-amber-950/30 px-2 py-1 text-[10px] text-amber-400 transition-colors hover:bg-amber-950/60"
+            className="flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-warning-line bg-warning-soft px-2 py-1 text-[11px] text-warning-text transition-colors hover:bg-warning-soft"
           >
             <AlertCircle className="h-3 w-3" />
             {t('conn.setup')}
@@ -124,13 +124,13 @@ function ProviderCard({ conn, busy, onConnect, onDisconnect, onSetup }: Provider
             <div className="flex shrink-0 gap-1">
               <button
                 onClick={() => { setConfirmDisconnect(false); onDisconnect(); }}
-                className="cursor-pointer rounded bg-red-600/80 px-2 py-1 text-[10px] font-medium text-white transition-colors hover:bg-red-600"
+                className="cursor-pointer rounded bg-danger/80 px-2 py-1 text-[11px] font-medium text-white transition-colors hover:bg-danger"
               >
                 {t('conn.confirm')}
               </button>
               <button
                 onClick={() => setConfirmDisconnect(false)}
-                className="cursor-pointer rounded bg-surface-700/50 px-2 py-1 text-[10px] text-surface-300 transition-colors hover:bg-surface-700"
+                className="cursor-pointer rounded bg-muted-strong/50 px-2 py-1 text-[11px] text-fg-muted transition-colors hover:bg-muted-strong"
               >
                 {t('conn.cancel')}
               </button>
@@ -139,7 +139,7 @@ function ProviderCard({ conn, busy, onConnect, onDisconnect, onSetup }: Provider
             <Button
               variant="ghost"
               size="sm"
-              className="shrink-0 gap-1 text-surface-400 hover:text-red-400"
+              className="shrink-0 gap-1 text-fg-muted hover:text-danger-text"
               onClick={() => setConfirmDisconnect(true)}
             >
               <LogOut className="h-3 w-3" />
@@ -277,8 +277,8 @@ export function ConnectionsPanel({ open, onClose }: ConnectionsPanelProps) {
     <Modal open={open} onClose={onClose} title={t('conn.title')}>
       <div className="max-h-[60vh] space-y-3 overflow-y-auto scrollbar-thin">
         <div className="flex items-center justify-between">
-          <h3 className="flex items-center gap-1.5 text-xs font-medium text-surface-300">
-            <Plug className="h-3.5 w-3.5 text-primary-500" />
+          <h3 className="flex items-center gap-1.5 text-xs font-medium text-fg-muted">
+            <Plug className="h-3.5 w-3.5 text-accent-text" />
             {t('conn.count', { n: connectedCount, total: connections.length })}
           </h3>
           <Button variant="ghost" size="sm" onClick={load} disabled={loading}>
@@ -286,12 +286,12 @@ export function ConnectionsPanel({ open, onClose }: ConnectionsPanelProps) {
           </Button>
         </div>
 
-        <p className="text-[11px] leading-relaxed text-surface-500">{t('conn.hint')}</p>
+        <p className="text-[11px] leading-relaxed text-fg-subtle">{t('conn.hint')}</p>
 
         {error && (
-          <div className="flex items-start gap-2 rounded border border-red-800/50 bg-red-950/30 px-2.5 py-1.5">
-            <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-red-400" />
-            <p className="text-[11px] text-red-300">{error}</p>
+          <div className="flex items-start gap-2 rounded border border-danger-line bg-danger-soft px-2.5 py-1.5">
+            <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-danger-text" />
+            <p className="text-[11px] text-danger-text">{error}</p>
           </div>
         )}
 
@@ -307,7 +307,7 @@ export function ConnectionsPanel({ open, onClose }: ConnectionsPanelProps) {
             />
           ))}
           {connections.length === 0 && !loading && (
-            <p className="py-4 text-center text-[11px] text-surface-500">
+            <p className="py-4 text-center text-[11px] text-fg-subtle">
               {t('conn.empty')}
             </p>
           )}

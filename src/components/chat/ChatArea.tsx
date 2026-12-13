@@ -77,7 +77,7 @@ function JumpButton({ size, label, onClick, className = '' }: {
       aria-label={label}
       title={label}
       style={{ width: size, height: size }}
-      className={`flex cursor-pointer items-center justify-center rounded-full text-primary-300 transition-colors hover:text-primary-200 ${className}`}
+      className={`flex cursor-pointer items-center justify-center rounded-full text-accent-text transition-colors hover:text-accent-text ${className}`}
     >
       <ChevronDown className="h-5 w-5 md:h-4 md:w-4" />
     </button>
@@ -285,24 +285,24 @@ export function ChatArea({
       <AnimatePresence>
         {isDragOver && (
           <motion.div
-            className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-surface-950/90 backdrop-blur-sm"
+            className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-canvas/90 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
           >
             <motion.div
-              className="flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-dashed border-primary-500 bg-surface-900/80"
+              className="flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-dashed border-accent bg-surface/80"
               animate={{ scale: [1, 1.05, 1] }}
               transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
             >
-              <Upload className="h-8 w-8 text-primary-500" />
+              <Upload className="h-8 w-8 text-accent-text" />
             </motion.div>
             <div className="text-center">
-              <p className="text-sm font-semibold text-primary-400 text-glow">
+              <p className="text-sm font-semibold text-accent-text">
                 {t('chat.dropFiles')}
               </p>
-              <p className="text-xs text-surface-500">
+              <p className="text-xs text-fg-subtle">
                 {t('chat.dropSub')}
               </p>
             </div>
@@ -320,12 +320,12 @@ export function ChatArea({
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.2 }}
           >
-            <NovaSparkle className="h-8 w-8 text-primary-500" thinking />
+            <NovaSparkle className="h-8 w-8 text-accent-text" thinking />
             <div className="flex items-center gap-1.5">
               {[0, 1, 2].map((i) => (
                 <motion.span
                   key={i}
-                  className="h-1.5 w-1.5 rounded-full bg-primary-500"
+                  className="h-1.5 w-1.5 rounded-full bg-accent"
                   animate={{ opacity: [0.3, 1, 0.3] }}
                   transition={{
                     duration: 1,
@@ -342,16 +342,16 @@ export function ChatArea({
         /* Session data unavailable */
         <div className="flex h-full flex-col items-center justify-center px-4 pb-6 max-md:px-3 max-md:pb-1.5">
           <motion.div
-            className="flex flex-col items-center gap-4 rounded-xl border border-surface-700/30 bg-surface-900/50 px-8 py-8"
+            className="flex flex-col items-center gap-4 rounded-xl border border-line bg-surface/50 px-8 py-8"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            <DatabaseZap className="h-8 w-8 text-surface-500" />
+            <DatabaseZap className="h-8 w-8 text-fg-subtle" />
             <div className="text-center">
-              <p className="text-sm font-medium text-surface-300">
+              <p className="text-sm font-medium text-fg-muted">
                 {t('chat.sessionUnavailable')}
               </p>
-              <p className="mt-1.5 max-w-xs text-xs text-surface-500">
+              <p className="mt-1.5 max-w-xs text-xs text-fg-subtle">
                 {t('chat.sessionUnavailableDesc')}
               </p>
             </div>
@@ -442,10 +442,10 @@ export function ChatArea({
 
                   {(streamingContent || streamingTools.length > 0 || fallbackWaitingText) && (
                     <div className={`flex gap-3 ${MESSAGE_COLUMN_CLASS}`}>
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-primary-500">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-accent-text">
                         <NovaSparkle className="h-5 w-5" thinking />
                       </div>
-                      <div className="min-w-0 max-w-[75%] space-y-2 rounded-xl border border-surface-700/50 bg-surface-900 px-4 py-3">
+                      <div className="min-w-0 max-w-[75%] space-y-2 rounded-xl border border-line bg-surface px-4 py-3">
                         {streamingTools.length > 0 && (
                           <div className="flex flex-wrap gap-1.5 pb-1">
                             {streamingTools.map((tool, i) => (
@@ -455,9 +455,9 @@ export function ChatArea({
                         )}
 
                         {streamingContent ? (
-                          <div className="text-surface-200">
+                          <div className="text-fg">
                             <MarkdownRenderer content={streamingContent} />
-                            <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-primary-500/70" />
+                            <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-accent/70" />
                           </div>
                         ) : fallbackWaitingText ? (
                           <AnimatePresence mode="wait">
@@ -469,11 +469,11 @@ export function ChatArea({
                               className="flex items-center gap-2"
                             >
                               <motion.span
-                                className="h-1.5 w-1.5 rounded-full bg-primary-500"
+                                className="h-1.5 w-1.5 rounded-full bg-accent"
                                 animate={{ opacity: [0.3, 1, 0.3] }}
                                 transition={{ duration: 1, repeat: Infinity, ease: 'easeInOut' }}
                               />
-                              <span className="text-xs text-surface-400">{fallbackWaitingText}</span>
+                              <span className="text-xs text-fg-muted">{fallbackWaitingText}</span>
                             </motion.div>
                           </AnimatePresence>
                         ) : null}
@@ -485,14 +485,14 @@ export function ChatArea({
 
               {error && !isLoading && (
                 <motion.div
-                  className="mx-auto flex max-w-md items-center gap-3 rounded-lg border border-red-900/50 bg-red-950/30 px-4 py-3"
+                  className="mx-auto flex max-w-md items-center gap-3 rounded-lg border border-danger-line bg-danger-soft px-4 py-3"
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                 >
-                  <span className="flex-1 text-xs text-red-400">{error}</span>
+                  <span className="flex-1 text-xs text-danger-text">{error}</span>
                   <button
                     onClick={onRetry}
-                    className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-red-900/30 px-3 py-1.5 text-xs font-medium text-red-400 transition-colors hover:bg-red-900/50"
+                    className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-danger-soft px-3 py-1.5 text-xs font-medium text-danger-text transition-colors hover:bg-danger-soft"
                   >
                     <RotateCcw className="h-3 w-3" />
                     {t('chat.retry')}
@@ -530,7 +530,7 @@ export function ChatArea({
                     size={jumpButtonSize}
                     label={t('chat.jumpToEnd')}
                     onClick={jumpToEnd}
-                    className="border border-primary-800/50 bg-surface-900/90 shadow-lg shadow-black/50 backdrop-blur-sm hover:border-primary-600/60 hover:bg-surface-800"
+                    className="border border-accent-line bg-surface/90 shadow-raised backdrop-blur-sm hover:border-accent-line hover:bg-muted"
                   />
                 </motion.div>
               )}

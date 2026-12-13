@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { MetricChart, type MetricPoint, type MetricSeries } from './MetricChart';
 import {
-  MIN_MODELS_FREE_BYTES, SERIES, STATUS_COLOR, THRESHOLDS,
+  MIN_MODELS_FREE_BYTES, SERIES, STATUS_COLOR, THRESHOLDS, tint,
   formatRate, formatUptime, levelFor, markColor, worstLevel, type Level,
 } from './metricStatus';
 import { useSystemMetrics, HISTORY_WINDOW_MS } from '@/hooks/useSystemMetrics';
@@ -70,7 +70,7 @@ function StatusBadge({ level, className = '' }: { level: Level; className?: stri
   return (
     <span
       className={`flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${className}`}
-      style={{ color: STATUS_COLOR[level], backgroundColor: `${STATUS_COLOR[level]}1f` }}
+      style={{ color: STATUS_COLOR[level], backgroundColor: tint(STATUS_COLOR[level]) }}
     >
       <Icon className="h-3 w-3" />
       {t(level === 'critical' ? 'sys.levelCritical' : 'sys.levelWarning')}
@@ -91,22 +91,22 @@ interface CardProps {
 function Card({ icon, title, subtitle, value, level = 'ok', color, children }: CardProps) {
   return (
     <section
-      className="flex flex-col rounded-xl border bg-surface-900/60 p-3 transition-colors"
+      className="flex flex-col rounded-xl border bg-surface/60 p-3 transition-colors"
       style={{
-        borderColor: level === 'ok' ? 'rgba(26,26,26,0.9)' : `${STATUS_COLOR[level]}66`,
+        borderColor: level === 'ok' ? 'var(--line)' : tint(STATUS_COLOR[level], 45),
       }}
     >
       <header className="mb-2 flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <span style={{ color }} className="shrink-0">{icon}</span>
-            <h3 className="truncate text-[11px] font-semibold tracking-wide text-surface-100">
+            <h3 className="truncate text-[11px] font-semibold tracking-wide text-fg">
               {title}
             </h3>
             <StatusBadge level={level} />
           </div>
           {subtitle && (
-            <p className="mt-0.5 truncate text-[10px] text-surface-300">{subtitle}</p>
+            <p className="mt-0.5 truncate text-[11px] text-fg-muted">{subtitle}</p>
           )}
         </div>
         {value && (
@@ -137,13 +137,13 @@ function Meter({
 }) {
   return (
     <div className="mt-2">
-      <div className="mb-1 flex items-center justify-between gap-2 text-[10px] text-surface-300">
+      <div className="mb-1 flex items-center justify-between gap-2 text-[11px] text-fg-muted">
         <span className="truncate">{caption}</span>
-        <span className="shrink-0 tabular-nums text-surface-100">
+        <span className="shrink-0 tabular-nums text-fg">
           {trailing ?? `${percent.toFixed(0)}%`}
         </span>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-surface-700">
+      <div className="h-1.5 overflow-hidden rounded-full bg-muted-strong">
         <div
           className="h-full rounded-full transition-[width] duration-500"
           style={{ width: `${Math.min(Math.max(percent, 0), 100)}%`, backgroundColor: color }}
@@ -156,8 +156,8 @@ function Meter({
 function Chip({ icon, children, level = 'ok' }: { icon?: ReactNode; children: ReactNode; level?: Level }) {
   return (
     <span
-      className="flex items-center gap-1 rounded-md bg-surface-800/80 px-1.5 py-0.5 text-[10px] text-surface-200"
-      style={level === 'ok' ? undefined : { color: STATUS_COLOR[level], backgroundColor: `${STATUS_COLOR[level]}1f` }}
+      className="flex items-center gap-1 rounded-md bg-muted/80 px-1.5 py-0.5 text-[11px] text-fg"
+      style={level === 'ok' ? undefined : { color: STATUS_COLOR[level], backgroundColor: tint(STATUS_COLOR[level]) }}
     >
       {icon}
       {children}
@@ -169,7 +169,7 @@ function CoreBars({ cores, color }: { cores: number[]; color: string }) {
   return (
     <div className="mt-2 flex h-6 items-end gap-[2px]" aria-hidden>
       {cores.map((load, i) => (
-        <div key={i} className="flex h-full flex-1 items-end rounded-[2px] bg-surface-700/70">
+        <div key={i} className="flex h-full flex-1 items-end rounded-[2px] bg-muted-strong/70">
           <div
             className="w-full rounded-[2px] transition-[height] duration-500"
             style={{ height: `${Math.max(Math.min(load, 100), 3)}%`, backgroundColor: color }}
@@ -182,7 +182,7 @@ function CoreBars({ cores, color }: { cores: number[]; color: string }) {
 
 function Notice({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-surface-700/60 bg-surface-900/60 px-4 py-6 text-center text-[11px] text-surface-300">
+    <div className="rounded-xl border border-line bg-surface/60 px-4 py-6 text-center text-[11px] text-fg-muted">
       {children}
     </div>
   );
@@ -303,7 +303,7 @@ export function SystemDock({ open, onClose }: SystemDockProps) {
     <AnimatePresence>
       {open && (
         <motion.section
-          className="shrink-0 overflow-hidden border-t border-surface-700/60 bg-surface-950"
+          className="shrink-0 overflow-hidden border-t border-line bg-canvas"
           initial={{ height: 0, opacity: 0 }}
           animate={{ height, opacity: 1 }}
           exit={{ height: 0, opacity: 0 }}
@@ -326,23 +326,23 @@ export function SystemDock({ open, onClose }: SystemDockProps) {
               aria-label={t('sys.resize')}
               title={t('sys.resize')}
               className={`group flex h-2.5 shrink-0 cursor-ns-resize items-center justify-center ${
-                resizing ? 'bg-surface-800' : 'hover:bg-surface-800/70'
+                resizing ? 'bg-muted' : 'hover:bg-muted/70'
               }`}
             >
               <span
                 className={`h-0.5 w-10 rounded-full transition-colors ${
-                  resizing ? 'bg-primary-500' : 'bg-surface-600 group-hover:bg-primary-700'
+                  resizing ? 'bg-accent' : 'bg-line-strong group-hover:bg-accent-hover'
                 }`}
               />
             </div>
 
-            <header className="flex items-center justify-between gap-3 border-b border-surface-800 px-4 py-2">
+            <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
               <div className="flex min-w-0 items-center gap-2">
-                <Gauge className="h-4 w-4 shrink-0 text-primary-500" />
-                <h2 className="shrink-0 text-xs font-bold tracking-wide text-primary-400">
+                <Gauge className="h-4 w-4 shrink-0 text-accent-text" />
+                <h2 className="shrink-0 text-xs font-bold tracking-wide text-accent-text">
                   {t('sys.title')}
                 </h2>
-                <span className="truncate text-[10px] text-surface-400">{hostLine}</span>
+                <span className="truncate text-[11px] text-fg-muted">{hostLine}</span>
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
@@ -356,7 +356,7 @@ export function SystemDock({ open, onClose }: SystemDockProps) {
                       {t('sys.warnings', { n: String(status.warnings) })}
                     </Chip>
                   ) : (
-                    <span className="flex items-center gap-1 text-[10px]" style={{ color: '#0ca30c' }}>
+                    <span className="flex items-center gap-1 text-[11px]" >
                       <CheckCircle2 className="h-3 w-3" />
                       {t('sys.allOk')}
                     </span>
@@ -364,7 +364,7 @@ export function SystemDock({ open, onClose }: SystemDockProps) {
                 )}
                 <button
                   onClick={onClose}
-                  className="cursor-pointer rounded-md p-1 text-surface-300 transition-colors hover:bg-surface-800 hover:text-surface-100"
+                  className="cursor-pointer rounded-md p-1 text-fg-muted transition-colors hover:bg-muted hover:text-fg"
                   aria-label={t('sys.close')}
                   title={t('sys.close')}
                 >
@@ -383,7 +383,7 @@ export function SystemDock({ open, onClose }: SystemDockProps) {
               ) : (
                 <>
                   {unreachable && (
-                    <p className="mb-2 text-[10px]" style={{ color: STATUS_COLOR.warning }}>
+                    <p className="mb-2 text-[11px]" style={{ color: STATUS_COLOR.warning }}>
                       {t('sys.unreachable')}
                     </p>
                   )}
@@ -518,7 +518,7 @@ export function SystemDock({ open, onClose }: SystemDockProps) {
                               <div key={disk.mountpoint}>
                                 <div className="flex items-center justify-between gap-2">
                                   <div className="flex min-w-0 items-center gap-1.5">
-                                    <span className="shrink-0 text-[11px] font-semibold text-surface-100">
+                                    <span className="shrink-0 text-[11px] font-semibold text-fg">
                                       {disk.mountpoint}
                                     </span>
                                     {disk.holds_models && (
@@ -596,7 +596,7 @@ export function SystemDock({ open, onClose }: SystemDockProps) {
                           {latest.gpu_backend && <Chip>{latest.gpu_backend}</Chip>}
                         </div>
                         {latest.models_path && (
-                          <p className="mt-2 break-all text-[10px] text-surface-400">
+                          <p className="mt-2 break-all text-[11px] text-fg-muted">
                             {t('sys.modelsAt', { path: latest.models_path })}
                           </p>
                         )}
@@ -605,7 +605,7 @@ export function SystemDock({ open, onClose }: SystemDockProps) {
                   </div>
 
                   {latest.gpus.length === 0 && (
-                    <p className="mt-3 text-center text-[10px] text-surface-400">
+                    <p className="mt-3 text-center text-[11px] text-fg-muted">
                       {t('sys.noGpu')} — {t('sys.gpuHint')}
                     </p>
                   )}

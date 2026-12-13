@@ -26,15 +26,15 @@ export function IntelligencePanel({ open, onClose }: IntelligencePanelProps) {
 
   return (
     <Modal open={open} onClose={onClose} title={t('intel.title')}>
-      <div className="mb-4 flex gap-1 border-b border-surface-700/50">
+      <div className="mb-4 flex gap-1 border-b border-line">
         {(['memory', 'knowledge'] as Tab[]).map((tb) => (
           <button
             key={tb}
             onClick={() => setTab(tb)}
             className={`flex items-center gap-1.5 border-b-2 px-4 py-2 text-xs font-semibold uppercase tracking-widest transition-colors ${
               tab === tb
-                ? 'border-primary-500 text-primary-400'
-                : 'border-transparent text-surface-500 hover:text-surface-300'
+                ? 'border-accent text-accent-text'
+                : 'border-transparent text-fg-subtle hover:text-fg-muted'
             }`}
           >
             {tb === 'memory' ? <Brain className="h-3.5 w-3.5" /> : <BookOpen className="h-3.5 w-3.5" />}
@@ -90,48 +90,48 @@ function MemoryTab({ open }: { open: boolean }) {
   return (
     <div className="max-h-[55vh] space-y-4 overflow-y-auto scrollbar-thin">
       <div className="flex items-center justify-between">
-        <p className="text-xs text-surface-400">{t('intel.memoryHint')}</p>
+        <p className="text-xs text-fg-muted">{t('intel.memoryHint')}</p>
         <Button variant="ghost" size="sm" onClick={loadData} disabled={loading}>
           <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
         </Button>
       </div>
 
       {/* Facts */}
-      <div className="rounded-lg border border-surface-700/50 bg-surface-800/30">
+      <div className="rounded-lg border border-line bg-muted/30">
         <button onClick={() => setShowFacts(!showFacts)} className="flex w-full items-center gap-2 px-3 py-2.5 text-left">
-          {showFacts ? <ChevronDown className="h-3 w-3 text-surface-500" /> : <ChevronRight className="h-3 w-3 text-surface-500" />}
-          <Brain className="h-3.5 w-3.5 text-primary-500" />
-          <span className="flex-1 text-xs font-medium text-surface-200">{t('intel.knownFacts')}</span>
-          <span className="text-[10px] text-surface-500">{factsCount}</span>
+          {showFacts ? <ChevronDown className="h-3 w-3 text-fg-subtle" /> : <ChevronRight className="h-3 w-3 text-fg-subtle" />}
+          <Brain className="h-3.5 w-3.5 text-accent-text" />
+          <span className="flex-1 text-xs font-medium text-fg">{t('intel.knownFacts')}</span>
+          <span className="text-[11px] text-fg-subtle">{factsCount}</span>
         </button>
         {showFacts && (
-          <div className="border-t border-surface-700/30 px-3 py-2">
+          <div className="border-t border-line px-3 py-2">
             {facts.length === 0 ? (
-              <p className="py-2 text-center text-[11px] text-surface-500">{t('intel.noFacts')}</p>
+              <p className="py-2 text-center text-[11px] text-fg-subtle">{t('intel.noFacts')}</p>
             ) : (
               <div className="space-y-1.5">
                 {facts.map((f) => (
-                  <div key={f.key} className="flex items-baseline gap-2 rounded px-2 py-1 text-xs hover:bg-surface-700/30">
-                    <span className="shrink-0 font-mono text-[11px] text-primary-400">{f.key}</span>
-                    <span className="text-surface-400">=</span>
-                    <span className="flex-1 text-surface-200">{f.value}</span>
+                  <div key={f.key} className="flex items-baseline gap-2 rounded px-2 py-1 text-xs hover:bg-muted-strong/30">
+                    <span className="shrink-0 font-mono text-[11px] text-accent-text">{f.key}</span>
+                    <span className="text-fg-muted">=</span>
+                    <span className="flex-1 text-fg">{f.value}</span>
                   </div>
                 ))}
               </div>
             )}
             {facts.length > 0 && (
-              <div className="mt-2 flex justify-end border-t border-surface-700/30 pt-2">
+              <div className="mt-2 flex justify-end border-t border-line pt-2">
                 {confirmFacts ? (
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] text-surface-400">{t('intel.clearAllQ')}</span>
+                    <span className="text-[11px] text-fg-muted">{t('intel.clearAllQ')}</span>
                     <Button variant="ghost" size="sm" onClick={() => setConfirmFacts(false)}>{t('intel.cancel')}</Button>
-                    <Button variant="ghost" size="sm" className="text-red-400 hover:text-red-300"
+                    <Button variant="ghost" size="sm" className="text-danger-text hover:text-danger-text"
                       onClick={async () => { await clearMemoryFacts(); setFacts([]); setFactsCount(0); setConfirmFacts(false); }}>
                       {t('intel.confirm')}
                     </Button>
                   </div>
                 ) : (
-                  <Button variant="ghost" size="sm" className="gap-1 text-red-400 hover:text-red-300" onClick={() => setConfirmFacts(true)}>
+                  <Button variant="ghost" size="sm" className="gap-1 text-danger-text hover:text-danger-text" onClick={() => setConfirmFacts(true)}>
                     <Trash2 className="h-3 w-3" /> {t('intel.clearFacts')}
                   </Button>
                 )}
@@ -142,28 +142,28 @@ function MemoryTab({ open }: { open: boolean }) {
       </div>
 
       {/* Episodes */}
-      <div className="rounded-lg border border-surface-700/50 bg-surface-800/30">
+      <div className="rounded-lg border border-line bg-muted/30">
         <button onClick={() => setShowEpisodes(!showEpisodes)} className="flex w-full items-center gap-2 px-3 py-2.5 text-left">
-          {showEpisodes ? <ChevronDown className="h-3 w-3 text-surface-500" /> : <ChevronRight className="h-3 w-3 text-surface-500" />}
-          <Brain className="h-3.5 w-3.5 text-amber-500" />
-          <span className="flex-1 text-xs font-medium text-surface-200">{t('intel.summaries')}</span>
-          <span className="text-[10px] text-surface-500">{episodesCount}</span>
+          {showEpisodes ? <ChevronDown className="h-3 w-3 text-fg-subtle" /> : <ChevronRight className="h-3 w-3 text-fg-subtle" />}
+          <Brain className="h-3.5 w-3.5 text-warning-text" />
+          <span className="flex-1 text-xs font-medium text-fg">{t('intel.summaries')}</span>
+          <span className="text-[11px] text-fg-subtle">{episodesCount}</span>
         </button>
         {showEpisodes && (
-          <div className="border-t border-surface-700/30 px-3 py-2">
+          <div className="border-t border-line px-3 py-2">
             {episodes.length === 0 ? (
-              <p className="py-2 text-center text-[11px] text-surface-500">{t('intel.noSummaries')}</p>
+              <p className="py-2 text-center text-[11px] text-fg-subtle">{t('intel.noSummaries')}</p>
             ) : (
               <div className="space-y-2">
                 {episodes.map((e) => (
-                  <div key={e.session_id} className="rounded border border-surface-700/30 px-2.5 py-2 text-xs">
-                    <p className="text-surface-200">{e.summary}</p>
+                  <div key={e.session_id} className="rounded border border-line px-2.5 py-2 text-xs">
+                    <p className="text-fg">{e.summary}</p>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {e.key_topics.map((topic) => (
-                        <span key={topic} className="rounded bg-surface-700/50 px-1.5 py-0.5 text-[10px] text-surface-400">{topic}</span>
+                        <span key={topic} className="rounded bg-muted-strong/50 px-1.5 py-0.5 text-[11px] text-fg-muted">{topic}</span>
                       ))}
                     </div>
-                    <p className="mt-1 text-[10px] text-surface-500">
+                    <p className="mt-1 text-[11px] text-fg-subtle">
                       {e.message_count} {t('intel.messages')}
                       {e.created_at ? ` · ${new Date(e.created_at).toLocaleDateString()}` : ''}
                     </p>
@@ -172,18 +172,18 @@ function MemoryTab({ open }: { open: boolean }) {
               </div>
             )}
             {episodes.length > 0 && (
-              <div className="mt-2 flex justify-end border-t border-surface-700/30 pt-2">
+              <div className="mt-2 flex justify-end border-t border-line pt-2">
                 {confirmEpisodes ? (
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] text-surface-400">{t('intel.clearAllQ')}</span>
+                    <span className="text-[11px] text-fg-muted">{t('intel.clearAllQ')}</span>
                     <Button variant="ghost" size="sm" onClick={() => setConfirmEpisodes(false)}>{t('intel.cancel')}</Button>
-                    <Button variant="ghost" size="sm" className="text-red-400 hover:text-red-300"
+                    <Button variant="ghost" size="sm" className="text-danger-text hover:text-danger-text"
                       onClick={async () => { await clearMemoryEpisodes(); setEpisodes([]); setEpisodesCount(0); setConfirmEpisodes(false); }}>
                       {t('intel.confirm')}
                     </Button>
                   </div>
                 ) : (
-                  <Button variant="ghost" size="sm" className="gap-1 text-red-400 hover:text-red-300" onClick={() => setConfirmEpisodes(true)}>
+                  <Button variant="ghost" size="sm" className="gap-1 text-danger-text hover:text-danger-text" onClick={() => setConfirmEpisodes(true)}>
                     <Trash2 className="h-3 w-3" /> {t('intel.clearSummaries')}
                   </Button>
                 )}
@@ -209,17 +209,17 @@ function formatBytes(bytes: number): string {
 
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
-    ready: 'bg-green-950/50 text-green-400 border-green-800/50',
-    processing: 'bg-amber-950/50 text-amber-400 border-amber-800/50',
-    pending: 'bg-blue-950/50 text-blue-400 border-blue-800/50',
-    error: 'bg-red-950/50 text-red-400 border-red-800/50',
+    ready: 'bg-accent-soft text-accent-text border-accent-line',
+    processing: 'bg-warning-soft text-warning-text border-warning-line',
+    pending: 'bg-info-soft text-info-text border-info-line',
+    error: 'bg-danger-soft text-danger-text border-danger-line',
   };
   const icons: Record<string, typeof CheckCircle> = {
     ready: CheckCircle, processing: Loader2, pending: Loader2, error: AlertCircle,
   };
   const Icon = icons[status] || AlertCircle;
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${styles[status] || styles.error}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${styles[status] || styles.error}`}>
       <Icon className={`h-2.5 w-2.5 ${status === 'processing' || status === 'pending' ? 'animate-spin' : ''}`} />
       {status}
     </span>
@@ -260,7 +260,7 @@ function KnowledgeTab({ open }: { open: boolean }) {
     <div className="max-h-[55vh] space-y-4 overflow-y-auto scrollbar-thin">
       <div
         className={`rounded-lg border-2 border-dashed p-6 text-center transition-colors ${
-          dragOver ? 'border-primary-500 bg-primary-950/20' : 'border-surface-700/50 hover:border-surface-600'
+          dragOver ? 'border-accent bg-accent-soft' : 'border-line hover:border-line-strong'
         }`}
         onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
@@ -269,21 +269,21 @@ function KnowledgeTab({ open }: { open: boolean }) {
       >
         <input ref={fileInputRef} type="file" accept=".pdf,.txt,.md" className="hidden"
           onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUpload(f); e.target.value = ''; }} />
-        {uploading ? <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary-500" /> : <Upload className="mx-auto h-8 w-8 text-surface-500" />}
-        <p className="mt-2 text-xs text-surface-300">{uploading ? t('intel.uploading') : t('intel.dropFile')}</p>
-        <p className="mt-1 text-[10px] text-surface-500">{t('intel.fileHint')}</p>
+        {uploading ? <Loader2 className="mx-auto h-8 w-8 animate-spin text-accent-text" /> : <Upload className="mx-auto h-8 w-8 text-fg-subtle" />}
+        <p className="mt-2 text-xs text-fg-muted">{uploading ? t('intel.uploading') : t('intel.dropFile')}</p>
+        <p className="mt-1 text-[11px] text-fg-subtle">{t('intel.fileHint')}</p>
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-lg border border-red-800/50 bg-red-950/30 px-3 py-2">
-          <AlertCircle className="h-3.5 w-3.5 shrink-0 text-red-400" />
-          <p className="text-xs text-red-300">{error}</p>
+        <div className="flex items-center gap-2 rounded-lg border border-danger-line bg-danger-soft px-3 py-2">
+          <AlertCircle className="h-3.5 w-3.5 shrink-0 text-danger-text" />
+          <p className="text-xs text-danger-text">{error}</p>
         </div>
       )}
 
       <div className="flex items-center justify-between">
-        <h3 className="flex items-center gap-1.5 text-xs font-medium text-surface-300">
-          <BookOpen className="h-3.5 w-3.5 text-primary-500" /> {t('intel.documents')} ({documents.length})
+        <h3 className="flex items-center gap-1.5 text-xs font-medium text-fg-muted">
+          <BookOpen className="h-3.5 w-3.5 text-accent-text" /> {t('intel.documents')} ({documents.length})
         </h3>
         <Button variant="ghost" size="sm" onClick={loadDocuments} disabled={loading}>
           <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
@@ -291,15 +291,15 @@ function KnowledgeTab({ open }: { open: boolean }) {
       </div>
 
       {documents.length === 0 ? (
-        <p className="py-4 text-center text-[11px] text-surface-500">{t('intel.noDocuments')}</p>
+        <p className="py-4 text-center text-[11px] text-fg-subtle">{t('intel.noDocuments')}</p>
       ) : (
         <div className="space-y-1.5">
           {documents.map((doc) => (
-            <div key={doc.id} className="flex items-center gap-2.5 rounded-lg border border-surface-700/30 px-3 py-2.5 hover:bg-surface-800/30">
-              <FileText className="h-4 w-4 shrink-0 text-surface-400" />
+            <div key={doc.id} className="flex items-center gap-2.5 rounded-lg border border-line px-3 py-2.5 hover:bg-muted/30">
+              <FileText className="h-4 w-4 shrink-0 text-fg-muted" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium text-surface-200">{doc.name}</p>
-                <p className="text-[10px] text-surface-500">
+                <p className="truncate text-xs font-medium text-fg">{doc.name}</p>
+                <p className="text-[11px] text-fg-subtle">
                   {formatBytes(doc.size_bytes)}
                   {doc.chunk_count > 0 && ` · ${doc.chunk_count} ${t('intel.chunks')}`}
                   {doc.created_at && ` · ${new Date(doc.created_at).toLocaleDateString()}`}
@@ -308,14 +308,14 @@ function KnowledgeTab({ open }: { open: boolean }) {
               <StatusBadge status={doc.status} />
               {confirmDelete === doc.id ? (
                 <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="sm" className="px-1.5 text-red-400 hover:text-red-300"
+                  <Button variant="ghost" size="sm" className="px-1.5 text-danger-text hover:text-danger-text"
                     onClick={async () => { try { await deleteDocument(doc.id); setDocuments((p) => p.filter((d) => d.id !== doc.id)); setConfirmDelete(null); } catch { setError(t('intel.deleteError')); } }}>
                     {t('intel.yes')}
                   </Button>
                   <Button variant="ghost" size="sm" className="px-1.5" onClick={() => setConfirmDelete(null)}>{t('intel.no')}</Button>
                 </div>
               ) : (
-                <button onClick={() => setConfirmDelete(doc.id)} className="rounded p-1 text-surface-500 hover:bg-surface-700 hover:text-red-400" title={t('intel.deleteDoc')}>
+                <button onClick={() => setConfirmDelete(doc.id)} className="rounded p-1 text-fg-subtle hover:bg-muted-strong hover:text-danger-text" title={t('intel.deleteDoc')}>
                   <Trash2 className="h-3 w-3" />
                 </button>
               )}

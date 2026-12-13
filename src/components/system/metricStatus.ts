@@ -8,23 +8,28 @@ import { formatBytes } from '@/lib/utils';
 export type Level = 'ok' | 'warning' | 'critical';
 
 /**
- * One hue per resource, validated as a set against the near-black chart
- * surface (adjacent-pair CVD ΔE 19.6, all ≥ 3:1 contrast). `in`/`out` are
- * reused across the throughput cards so direction always reads the same way.
+ * One hue per resource, taken from the theme's categorical tokens so the marks
+ * stay legible on both the light and the dark surface. `in`/`out` are reused
+ * across the throughput cards so direction always reads the same way.
  */
 export const SERIES = {
-  cpu: '#199e70',
-  ram: '#3987e5',
-  gpu: '#d95926',
-  in: '#3987e5',
-  out: '#d95926',
+  cpu: 'var(--cat-teal)',
+  ram: 'var(--cat-blue)',
+  gpu: 'var(--cat-orange)',
+  in: 'var(--cat-blue)',
+  out: 'var(--cat-orange)',
 } as const;
 
-/** Fixed status palette — never themed, never used for a series. */
+/** Status hues — never used for a series. */
 export const STATUS_COLOR: Record<Exclude<Level, 'ok'>, string> = {
-  warning: '#fab219',
-  critical: '#d03b3b',
+  warning: 'var(--warning)',
+  critical: 'var(--cat-red)',
 };
+
+/** A translucent wash of a colour token, for the background behind a status. */
+export function tint(color: string, percent = 12): string {
+  return `color-mix(in srgb, ${color} ${percent}%, transparent)`;
+}
 
 /** Where a percentage crosses into trouble, per resource. */
 export const THRESHOLDS = {

@@ -2,34 +2,222 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ── Design tokens ───────────────────────────────────────────────────────────
+   Every colour in the interface comes from the semantic variables below; the
+   components never name a hue. `:root` is the light theme and `.dark` the dark
+   one — `lib/theme.ts` puts the class on <html> (and an inline script in
+   index.html does it before the first paint, so there is no flash).
+
+   The pairs that carry text are held to WCAG AA by
+   `src/lib/__tests__/contrast.test.ts`, which reads this file. */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces, lightest canvas to most raised. */
+  --canvas: #f6f8f6;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --muted: #edf0ed;
+  --muted-strong: #e0e5e0;
+  --line: #dde2dd;
+  --line-strong: #7f8981;
+
+  /* Text. */
+  --fg: #161a17;
+  --fg-muted: #4a534c;
+  --fg-subtle: #626c64;
+
+  /* The NOVA green. `accent` is the fill, `accent-text` the green that is
+     legible as text on a surface. */
+  --accent: #22c55e;
+  --accent-hover: #16b352;
+  --accent-fg: #052e16;
+  --accent-text: #126f35;
+  --accent-soft: #e6f6ec;
+  --accent-line: #a7dfbb;
+
+  --danger: #d92d20;
+  --danger-fg: #ffffff;
+  --danger-text: #b42318;
+  --danger-soft: #fdf0ee;
+  --danger-line: #f4b8b1;
+
+  --warning: #b7791f;
+  --warning-text: #8a5300;
+  --warning-soft: #fdf5e3;
+  --warning-line: #edd08f;
+
+  --info-text: #1a5fc4;
+  --info-soft: #ebf3fd;
+  --info-line: #b3d0f5;
+
+  --violet-text: #6741c7;
+  --violet-soft: #f2eefc;
+  --violet-line: #cfc1f1;
+
+  --orange-text: #b0450f;
+  --orange-soft: #fdf1e8;
+  --orange-line: #f2c8a6;
+
+  /* Code blocks keep a dark surface in both themes: syntax colours are tuned
+     for it, and a dark block reads as "code" at a glance on a light page. */
+  --code: #1b1f1c;
+  --code-raised: #232825;
+  --code-fg: #e4e8e4;
+  --code-muted: #9aa39c;
+  --code-line: #323833;
+
+  --scrim: rgb(16 22 18 / 0.45);
+  --shadow-color: rgb(16 24 18 / 0.1);
+  --scrollbar: rgb(22 26 23 / 0.22);
+  --scrollbar-hover: rgb(22 26 23 / 0.4);
+
+  /* Categorical hues: project colours, note types in the brain graph and the
+     series of the system charts. Each is legible as a mark on its theme. */
+  --cat-green: #16a34a;
+  --cat-teal: #0d9488;
+  --cat-blue: #2563eb;
+  --cat-violet: #7c3aed;
+  --cat-pink: #db2777;
+  --cat-red: #dc2626;
+  --cat-orange: #ea580c;
+  --cat-amber: #b7791f;
+  --cat-grey: #6b756d;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --canvas: #141715;
+  --surface: #1a1e1b;
+  --raised: #212622;
+  --muted: #252a26;
+  --muted-strong: #30362f;
+  --line: #2c322d;
+  --line-strong: #6b756d;
+
+  --fg: #e9ece9;
+  --fg-muted: #b4bbb5;
+  --fg-subtle: #929b94;
+
+  --accent: #22c55e;
+  --accent-hover: #4ade80;
+  --accent-fg: #052e16;
+  --accent-text: #4ade80;
+  --accent-soft: #16291d;
+  --accent-line: #24573a;
+
+  --danger: #d92d20;
+  --danger-fg: #ffffff;
+  --danger-text: #f98a80;
+  --danger-soft: #2c1917;
+  --danger-line: #5e2824;
+
+  --warning: #e0a030;
+  --warning-text: #f2c063;
+  --warning-soft: #2a2213;
+  --warning-line: #5a4517;
+
+  --info-text: #86b7f7;
+  --info-soft: #17212e;
+  --info-line: #26405f;
+
+  --violet-text: #b9a2f5;
+  --violet-soft: #1f1b2e;
+  --violet-line: #3d3266;
+
+  --orange-text: #f5a070;
+  --orange-soft: #2b1c13;
+  --orange-line: #5c3318;
+
+  --code: #101311;
+  --code-raised: #181c19;
+  --code-fg: #e4e8e4;
+  --code-muted: #9aa39c;
+  --code-line: #2c322d;
+
+  --scrim: rgb(0 0 0 / 0.55);
+  --shadow-color: rgb(0 0 0 / 0.4);
+  --scrollbar: rgb(233 236 233 / 0.2);
+  --scrollbar-hover: rgb(233 236 233 / 0.38);
+
+  --cat-green: #4ade80;
+  --cat-teal: #2dd4bf;
+  --cat-blue: #7aa7f9;
+  --cat-violet: #b197fc;
+  --cat-pink: #f47eb5;
+  --cat-red: #f98080;
+  --cat-orange: #fb9a5c;
+  --cat-amber: #f2c063;
+  --cat-grey: #98a29a;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-muted: var(--muted);
+  --color-muted-strong: var(--muted-strong);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+
+  --color-danger: var(--danger);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-text: var(--danger-text);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+
+  --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-line: var(--warning-line);
+
+  --color-info-text: var(--info-text);
+  --color-info-soft: var(--info-soft);
+  --color-info-line: var(--info-line);
+
+  --color-violet-text: var(--violet-text);
+  --color-violet-soft: var(--violet-soft);
+  --color-violet-line: var(--violet-line);
+
+  --color-orange-text: var(--orange-text);
+  --color-orange-soft: var(--orange-soft);
+  --color-orange-line: var(--orange-line);
+
+  --color-code: var(--code);
+  --color-code-raised: var(--code-raised);
+  --color-code-fg: var(--code-fg);
+  --color-code-muted: var(--code-muted);
+  --color-code-line: var(--code-line);
+
+  --color-scrim: var(--scrim);
+
+  /* Elevation: three steps, tinted by the theme's own shadow colour. */
+  --shadow-card: 0 1px 2px var(--shadow-color);
+  --shadow-raised: 0 4px 14px -2px var(--shadow-color), 0 1px 3px var(--shadow-color);
+  --shadow-overlay: 0 18px 44px -10px var(--shadow-color), 0 4px 12px -2px var(--shadow-color);
+}
+
 @theme {
-  /* Green hacker palette */
-  --color-primary-50: #f0fdf4;
-  --color-primary-100: #dcfce7;
-  --color-primary-200: #bbf7d0;
-  --color-primary-300: #86efac;
-  --color-primary-400: #4ade80;
-  --color-primary-500: #22c55e;
-  --color-primary-600: #16a34a;
-  --color-primary-700: #15803d;
-  --color-primary-800: #166534;
-  --color-primary-900: #14532d;
-  --color-primary-950: #052e16;
-
-  /* Pure black surfaces */
-  --color-surface-50: #e4e4e7;
-  --color-surface-100: #d4d4d8;
-  --color-surface-200: #a1a1aa;
-  --color-surface-300: #71717a;
-  --color-surface-400: #52525b;
-  --color-surface-500: #3f3f46;
-  --color-surface-600: #27272a;
-  --color-surface-700: #1a1a1a;
-  --color-surface-800: #0d0d0d;
-  --color-surface-900: #050505;
-  --color-surface-950: #000000;
-
-  --font-sans: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  /* A readable system sans for the interface and prose; mono is for code
+     only. Both are system stacks — NOVA is local-first and loads no font from
+     the network. */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans",
+    Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono", Menlo, Consolas, "Liberation Mono",
+    monospace;
 }
 
 @layer base {
@@ -38,12 +226,17 @@
   }
 
   body {
-    @apply bg-surface-950 text-surface-100;
+    @apply bg-canvas text-fg;
     @apply antialiased;
   }
 
   * {
-    @apply border-surface-700;
+    @apply border-line;
+  }
+
+  ::selection {
+    background-color: var(--accent-line);
+    color: var(--fg);
   }
 
   /* Phone type scale: everything sized in rem steps down together, so the
@@ -66,6 +259,27 @@
       --radius-2xl: 1.25rem;
       --radius-3xl: 1.75rem;
     }
+  }
+}
+
+/* Keyboard focus is always visible. Unlayered on purpose, so a stray
+   `outline-none` utility on a control cannot switch it off; a control that
+   draws its own focus treatment (the composer's field, whose frame lights up
+   instead) opts out with `.focus-plain`. */
+:focus-visible:not(.focus-plain) {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+/* Respect "reduce motion": no looping or travelling animation, anywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -101,7 +315,7 @@
 
 @layer base {
   /* Global scrollbar baseline: no native arrow buttons anywhere, thin width,
-     transparent track, brand-green thumb. `.scrollbar-thin` (in @layer
+     transparent track, neutral thumb. `.scrollbar-thin` (in @layer
      utilities) overrides this to auto-hide.
 
      The arrow-button selectors are duplicated across single/double-button
@@ -111,7 +325,7 @@
      reliably suppress them there. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(34, 197, 94, 0.3) transparent;
+    scrollbar-color: var(--scrollbar) transparent;
   }
   ::-webkit-scrollbar {
     width: 9px;
@@ -136,7 +350,7 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background-color: rgba(34, 197, 94, 0.3);
+    background-color: var(--scrollbar);
     border: 2px solid transparent;
     border-radius: 9999px;
     background-clip: content-box;
@@ -201,14 +415,14 @@
   }
   .scrollbar-thin:hover,
   .scrollbar-thin.is-scrolling {
-    scrollbar-color: rgba(34, 197, 94, 0.4) transparent;
+    scrollbar-color: var(--scrollbar) transparent;
   }
   .scrollbar-thin:hover::-webkit-scrollbar-thumb,
   .scrollbar-thin.is-scrolling::-webkit-scrollbar-thumb {
-    background-color: rgba(34, 197, 94, 0.4);
+    background-color: var(--scrollbar);
   }
   .scrollbar-thin:hover::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(34, 197, 94, 0.6);
+    background-color: var(--scrollbar-hover);
   }
 
   /* Scrollable, but with no scrollbar drawn on either axis — for surfaces that
@@ -225,7 +439,7 @@
 
   .code-scroll {
     scrollbar-width: thin;
-    scrollbar-color: rgba(34, 197, 94, 0.15) transparent;
+    scrollbar-color: var(--scrollbar) transparent;
   }
   .code-scroll::-webkit-scrollbar {
     height: 4px;
@@ -235,7 +449,7 @@
     background: transparent;
   }
   .code-scroll::-webkit-scrollbar-thumb {
-    background: rgba(34, 197, 94, 0.15);
+    background: var(--scrollbar);
     border-radius: 9999px;
   }
   .code-scroll::-webkit-scrollbar-button {
@@ -256,14 +470,6 @@
   .menu-pop {
     animation: menuPop 0.14s ease-out;
     transform-origin: top;
-  }
-
-  .glow-green {
-    box-shadow: 0 0 10px rgba(34, 197, 94, 0.15), 0 0 30px rgba(34, 197, 94, 0.05);
-  }
-
-  .text-glow {
-    text-shadow: 0 0 8px rgba(34, 197, 94, 0.4);
   }
 }
 

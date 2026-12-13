@@ -20,7 +20,7 @@ export function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs text-surface-400 transition-colors hover:bg-surface-600 hover:text-surface-200"
+      className="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs text-fg-muted transition-colors hover:bg-line-strong hover:text-fg"
       title="Copy"
     >
       {copied ? (
@@ -40,7 +40,7 @@ export function CopyButton({ text }: { text: string }) {
 
 export function InlineCode({ children }: { children?: ReactNode }) {
   return (
-    <code className="rounded-md bg-primary-950/40 px-1.5 py-0.5 text-[0.85em] font-medium text-primary-400">
+    <code className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[0.85em] font-medium text-accent-text">
       {children}
     </code>
   );
@@ -72,9 +72,9 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
             const plainText = extractText(codeEl?.props?.children).replace(/\n$/, '');
 
             return (
-              <div className="group/code my-3 overflow-hidden rounded-xl border border-surface-700/50 bg-surface-950">
-                <div className="flex items-center justify-between border-b border-surface-700/50 bg-surface-900 px-4 py-1.5">
-                  <span className="text-[10px] font-medium text-primary-600">
+              <div className="group/code my-3 overflow-hidden rounded-xl border border-line bg-canvas">
+                <div className="flex items-center justify-between border-b border-line bg-surface px-4 py-1.5">
+                  <span className="text-[11px] font-medium text-accent-text">
                     {lang || 'code'}
                   </span>
                   <CopyButton text={plainText} />
@@ -119,11 +119,11 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
 
           // Horizontal rule
           hr: () => (
-            <hr className="my-4 border-surface-700/50" />
+            <hr className="my-4 border-line" />
           ),
 
           blockquote: ({ children }) => (
-            <blockquote className="my-3 border-l-3 border-primary-700 pl-4 italic text-surface-400">
+            <blockquote className="my-3 border-l-3 border-accent-line pl-4 italic text-fg-muted">
               {children}
             </blockquote>
           ),
@@ -133,7 +133,7 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium text-primary-400 underline decoration-primary-700 underline-offset-2 hover:text-primary-300 [overflow-wrap:anywhere]"
+              className="font-medium text-accent-text underline decoration-accent-line underline-offset-2 hover:text-accent-text [overflow-wrap:anywhere]"
             >
               {children}
             </a>
@@ -146,22 +146,22 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
           em: ({ children }) => <em>{children}</em>,
 
           table: ({ children }) => (
-            <div className="my-3 overflow-x-auto rounded-xl border border-surface-700/50">
-              <table className="min-w-full divide-y divide-surface-700/50 text-sm">
+            <div className="my-3 overflow-x-auto rounded-xl border border-line">
+              <table className="min-w-full divide-y divide-line text-sm">
                 {children}
               </table>
             </div>
           ),
           thead: ({ children }) => (
-            <thead className="bg-surface-900">{children}</thead>
+            <thead className="bg-surface">{children}</thead>
           ),
           th: ({ children }) => (
-            <th className="px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-wider text-primary-500">
+            <th className="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-accent-text">
               {children}
             </th>
           ),
           td: ({ children }) => (
-            <td className="px-3 py-2 text-surface-300">
+            <td className="px-3 py-2 text-fg-muted">
               {children}
             </td>
           ),

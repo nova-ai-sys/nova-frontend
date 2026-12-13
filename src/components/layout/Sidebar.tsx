@@ -126,17 +126,17 @@ function ChatMenu({ folders, currentFolderId, onRename, onDelete, onMoveToFolder
     <div ref={ref} className="relative">
       <button
         onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
-        className="rounded p-0.5 text-surface-500 opacity-0 transition-all hover:bg-surface-700 hover:text-surface-300 group-hover:opacity-100 data-[open=true]:opacity-100"
+        className="rounded p-0.5 text-fg-subtle opacity-0 transition-all hover:bg-muted-strong hover:text-fg-muted group-hover:opacity-100 data-[open=true]:opacity-100"
         data-open={open}
       >
         <MoreHorizontal className="h-3.5 w-3.5" />
       </button>
 
       {open && (
-        <div className="menu-pop absolute right-0 top-6 z-50 w-44 rounded-lg border border-surface-700/50 bg-surface-900 py-1 shadow-xl">
+        <div className="menu-pop absolute right-0 top-6 z-50 w-44 rounded-lg border border-line bg-surface py-1 shadow-overlay">
           <button
             onClick={(e) => { e.stopPropagation(); setOpen(false); onRename(); }}
-            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-surface-300 hover:bg-surface-700/50"
+            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-fg-muted hover:bg-muted-strong/50"
           >
             <Pencil className="h-3 w-3" /> {t('sidebar.rename')}
           </button>
@@ -145,7 +145,7 @@ function ChatMenu({ folders, currentFolderId, onRename, onDelete, onMoveToFolder
             <div className="relative">
               <button
                 onClick={(e) => { e.stopPropagation(); setShowFolders(!showFolders); }}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-surface-300 hover:bg-surface-700/50"
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-fg-muted hover:bg-muted-strong/50"
               >
                 <FolderInput className="h-3 w-3" />
                 <span className="flex-1">{t('sidebar.moveToFolder')}</span>
@@ -153,11 +153,11 @@ function ChatMenu({ folders, currentFolderId, onRename, onDelete, onMoveToFolder
               </button>
 
               {showFolders && (
-                <div className="border-t border-surface-700/30 py-1">
+                <div className="border-t border-line py-1">
                   {currentFolderId && (
                     <button
                       onClick={(e) => { e.stopPropagation(); setOpen(false); onMoveToFolder(null); }}
-                      className="flex w-full items-center gap-2 px-3 py-1.5 pl-6 text-left text-[11px] text-surface-400 hover:bg-surface-700/50"
+                      className="flex w-full items-center gap-2 px-3 py-1.5 pl-6 text-left text-[11px] text-fg-muted hover:bg-muted-strong/50"
                     >
                       <X className="h-3 w-3" /> {t('sidebar.removeFromFolder')}
                     </button>
@@ -166,11 +166,11 @@ function ChatMenu({ folders, currentFolderId, onRename, onDelete, onMoveToFolder
                     <button
                       key={f.id}
                       onClick={(e) => { e.stopPropagation(); setOpen(false); onMoveToFolder(f.id); }}
-                      className="flex w-full items-center gap-2 px-3 py-1.5 pl-6 text-left text-[11px] text-surface-300 hover:bg-surface-700/50"
+                      className="flex w-full items-center gap-2 px-3 py-1.5 pl-6 text-left text-[11px] text-fg-muted hover:bg-muted-strong/50"
                     >
                       <FolderGlyph icon={f.icon} className="h-3 w-3" />
                       <span className="flex-1 truncate">{f.name}</span>
-                      {currentFolderId === f.id && <Check className="h-3 w-3 text-primary-500" />}
+                      {currentFolderId === f.id && <Check className="h-3 w-3 text-accent-text" />}
                     </button>
                   ))}
                 </div>
@@ -178,21 +178,21 @@ function ChatMenu({ folders, currentFolderId, onRename, onDelete, onMoveToFolder
             </div>
           )}
 
-          <div className="my-1 border-t border-surface-700/30" />
+          <div className="my-1 border-t border-line" />
 
           {confirmDelete ? (
             <div className="px-3 py-1.5">
-              <p className="mb-1.5 text-[11px] text-surface-300">{t('sidebar.deleteChatQ')}</p>
+              <p className="mb-1.5 text-[11px] text-fg-muted">{t('sidebar.deleteChatQ')}</p>
               <div className="flex gap-1.5">
                 <button
                   onClick={(e) => { e.stopPropagation(); setOpen(false); setConfirmDelete(false); onDelete(); }}
-                  className="flex-1 rounded bg-red-600/80 px-2 py-1 text-[11px] font-medium text-white hover:bg-red-600"
+                  className="flex-1 rounded bg-danger/80 px-2 py-1 text-[11px] font-medium text-white hover:bg-danger"
                 >
                   {t('sidebar.delete')}
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); setConfirmDelete(false); }}
-                  className="flex-1 rounded bg-surface-700/50 px-2 py-1 text-[11px] text-surface-300 hover:bg-surface-700"
+                  className="flex-1 rounded bg-muted-strong/50 px-2 py-1 text-[11px] text-fg-muted hover:bg-muted-strong"
                 >
                   {t('sidebar.cancel')}
                 </button>
@@ -201,7 +201,7 @@ function ChatMenu({ folders, currentFolderId, onRename, onDelete, onMoveToFolder
           ) : (
             <button
               onClick={(e) => { e.stopPropagation(); setConfirmDelete(true); }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-red-400 hover:bg-red-950/30"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-danger-text hover:bg-danger-soft"
             >
               <Trash2 className="h-3 w-3" /> {t('sidebar.delete')}
             </button>
@@ -237,7 +237,7 @@ function InlineRename({ value, onConfirm, onCancel }: {
       onChange={(e) => setText(e.target.value)}
       onBlur={submit}
       onKeyDown={(e) => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') onCancel(); }}
-      className="flex-1 rounded bg-surface-800 px-1.5 py-0.5 text-xs text-surface-200 outline-none ring-1 ring-primary-600/50 focus:ring-primary-500"
+      className="flex-1 rounded bg-muted px-1.5 py-0.5 text-xs text-fg outline-none ring-1 ring-accent-line focus:ring-accent"
       onClick={(e) => e.stopPropagation()}
     />
   );
@@ -264,8 +264,8 @@ function ChatCard({ entry, isActive, isRunning, folders, onSelect, onDelete, onR
       onDragStart={(e) => setDragData(e, entry.id)}
       className={`group flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
         isActive
-          ? 'bg-primary-950/50 text-primary-400 ring-1 ring-primary-800/50'
-          : 'text-surface-400 hover:bg-surface-800 hover:text-surface-200'
+          ? 'bg-accent-soft text-accent-text ring-1 ring-accent-line'
+          : 'text-fg-muted hover:bg-muted hover:text-fg'
       }`}
       onClick={onSelect}
     >
@@ -285,7 +285,7 @@ function ChatCard({ entry, isActive, isRunning, folders, onSelect, onDelete, onR
           title={t('sidebar.generating')}
           aria-label={t('sidebar.generating')}
         >
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary-500 shadow-[0_0_6px_var(--color-primary-500)]" />
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent shadow-[0_0_6px_var(--color-primary-500)]" />
         </span>
       )}
       {!renaming && (
@@ -365,37 +365,37 @@ function FolderSection({ folder, chats, activeSessionId, runningSessions, allFol
 
   return (
     <div
-      className={`mb-1 rounded-lg transition-colors ${dragOver ? 'bg-primary-950/40 ring-1 ring-primary-700/50' : ''}`}
+      className={`mb-1 rounded-lg transition-colors ${dragOver ? 'bg-accent-soft ring-1 ring-accent-line' : ''}`}
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
     >
-      <div className="group flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-surface-400 hover:bg-surface-800/50">
+      <div className="group flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-fg-muted hover:bg-muted/50">
         <button onClick={() => setCollapsed(!collapsed)} className="flex flex-1 cursor-pointer items-center gap-1.5">
           <ChevronRight className={`h-3 w-3 transition-transform ${collapsed ? '' : 'rotate-90'}`} />
-          <FolderGlyph icon={folder.icon} className={`h-3.5 w-3.5 ${dragOver ? 'text-primary-400' : 'text-primary-500'}`} />
+          <FolderGlyph icon={folder.icon} className={`h-3.5 w-3.5 ${dragOver ? 'text-accent-text' : 'text-accent-text'}`} />
           <span className="flex-1 truncate">{folder.name}</span>
-          <span className="text-[10px] text-surface-600">{chats.length}</span>
+          <span className="text-[11px] text-fg-subtle">{chats.length}</span>
         </button>
         <div ref={menuRef} className="relative">
           <button
             onClick={() => setMenuOpen(!menuOpen)}
-            className="rounded p-0.5 text-surface-500 opacity-0 hover:bg-surface-700 hover:text-surface-300 group-hover:opacity-100"
+            className="rounded p-0.5 text-fg-subtle opacity-0 hover:bg-muted-strong hover:text-fg-muted group-hover:opacity-100"
           >
             <MoreHorizontal className="h-3 w-3" />
           </button>
           {menuOpen && (
-            <div className="menu-pop absolute right-0 top-5 z-50 w-36 rounded-lg border border-surface-700/50 bg-surface-900 py-1 shadow-xl">
+            <div className="menu-pop absolute right-0 top-5 z-50 w-36 rounded-lg border border-line bg-surface py-1 shadow-overlay">
               <button
                 onClick={() => { setMenuOpen(false); onEditFolder(folder); }}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-surface-300 hover:bg-surface-700/50"
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-fg-muted hover:bg-muted-strong/50"
               >
                 <Settings className="h-3 w-3" /> {t('sidebar.editFolder')}
               </button>
               <button
                 onClick={() => { setMenuOpen(false); onDeleteFolder(folder.id); }}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-red-400 hover:bg-red-950/30"
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-danger-text hover:bg-danger-soft"
               >
                 <Trash2 className="h-3 w-3" /> {t('sidebar.deleteFolder')}
               </button>
@@ -420,7 +420,7 @@ function FolderSection({ folder, chats, activeSessionId, runningSessions, allFol
             />
           ))}
           {chats.length === 0 && (
-            <p className="px-2 py-2 text-[10px] text-surface-600">{t('sidebar.empty')}</p>
+            <p className="px-2 py-2 text-[11px] text-fg-subtle">{t('sidebar.empty')}</p>
           )}
         </div>
       )}
@@ -449,7 +449,7 @@ function ConnectionMarks() {
             key={provider}
             mono
             className={`h-3 w-3 transition-colors ${
-              connected ? 'text-green-500' : 'text-surface-600'
+              connected ? 'text-accent-text' : 'text-fg-subtle'
             }`}
           />
         );
@@ -490,10 +490,10 @@ function readCollapsed(): boolean {
  * solid new-session button, `muted` the plain chat rows.
  */
 const RAIL_TONES = {
-  accent: 'text-primary-500 hover:bg-surface-800 hover:text-primary-400',
-  filled: 'bg-primary-600 text-black hover:bg-primary-500 active:bg-primary-700',
-  muted: 'text-surface-400 hover:bg-surface-800 hover:text-surface-200',
-  active: 'bg-primary-950/60 text-primary-400 ring-1 ring-primary-800/50',
+  accent: 'text-accent-text hover:bg-muted hover:text-accent-text',
+  filled: 'bg-accent text-accent-fg hover:bg-accent-hover active:bg-accent-hover',
+  muted: 'text-fg-muted hover:bg-muted hover:text-fg',
+  active: 'bg-accent-soft text-accent-text ring-1 ring-accent-line',
 } as const;
 
 /**
@@ -561,11 +561,11 @@ function RailButton({ icon, label, onClick, tone = 'accent', active, children, f
           className="z-50 pr-2"
         >
           <div
-            className={`flex gap-2 whitespace-nowrap rounded-lg border border-surface-700/50 bg-surface-900 px-2.5 py-1.5 shadow-xl ${
+            className={`flex gap-2 whitespace-nowrap rounded-lg border border-line bg-surface px-2.5 py-1.5 shadow-overlay ${
               flyoutLayout === 'column' ? 'flex-col items-stretch gap-1' : 'items-center'
             }`}
           >
-            <span className="max-w-44 truncate text-xs text-surface-200">{label}</span>
+            <span className="max-w-44 truncate text-xs text-fg">{label}</span>
             {children}
           </div>
         </motion.div>
@@ -586,14 +586,14 @@ function RailChatRow({ entry, isActive, isRunning, onSelect, openLabel }: {
     <button
       onClick={onSelect}
       className={`flex w-full cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-left text-xs transition-colors ${
-        isActive ? 'text-primary-400' : 'text-surface-300 hover:bg-surface-800'
+        isActive ? 'text-accent-text' : 'text-fg-muted hover:bg-muted'
       }`}
     >
       <span className="max-w-44 truncate">{entry.title}</span>
       {isRunning && (
-        <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-primary-500" />
+        <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-accent" />
       )}
-      <ArrowUpRight className="ml-auto h-3.5 w-3.5 shrink-0 text-surface-500" aria-label={openLabel} />
+      <ArrowUpRight className="ml-auto h-3.5 w-3.5 shrink-0 text-fg-subtle" aria-label={openLabel} />
     </button>
   );
 }
@@ -639,18 +639,18 @@ function CollapsedRail({
           The safe-area insets live on the header and the footer rather than on
           this column, so the rail's own surface still runs edge to edge and it
           is only the icons that step clear of the island and the home bar. */}
-      <div className="flex flex-col items-center gap-1 border-b border-primary-900/30 py-3 max-md:pt-[calc(0.75rem+env(safe-area-inset-top))]">
+      <div className="flex flex-col items-center gap-1 border-b border-accent-line py-3 max-md:pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <button
           onClick={() => navigate('/')}
           title="NOVA"
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-primary-500 transition-colors hover:bg-surface-800"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-accent-text transition-colors hover:bg-muted"
         >
-          <Terminal className="h-4 w-4 text-glow" />
+          <Terminal className="h-4 w-4" />
         </button>
       </div>
 
       {/* Actions */}
-      <div className="flex flex-col items-center gap-1 border-b border-primary-900/30 py-2">
+      <div className="flex flex-col items-center gap-1 border-b border-accent-line py-2">
         {/* The primary action: it keeps a filled treatment here too, standing
             in for the full-width green button of the expanded sidebar. */}
         <RailButton
@@ -674,7 +674,7 @@ function CollapsedRail({
             <span className="relative">
               <Plug className="h-4 w-4" />
               {anyConnected && (
-                <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-green-500 shadow-[0_0_6px_rgba(34,197,94,0.8)]" />
+                <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_6px_rgba(34,197,94,0.8)]" />
               )}
             </span>
           }
@@ -697,7 +697,7 @@ function CollapsedRail({
                   <span className="relative">
                     <FolderGlyph icon={folder.icon} className="h-4 w-4" />
                     {folderChats.some((e) => runningSessions.has(e.id)) && (
-                      <span className="absolute -right-1 -top-1 h-1.5 w-1.5 animate-pulse rounded-full bg-primary-500 shadow-[0_0_6px_var(--color-primary-500)]" />
+                      <span className="absolute -right-1 -top-1 h-1.5 w-1.5 animate-pulse rounded-full bg-accent shadow-[0_0_6px_var(--color-primary-500)]" />
                     )}
                   </span>
                 }
@@ -705,7 +705,7 @@ function CollapsedRail({
                 active={folderChats.some((e) => e.id === activeSessionId)}
                 flyoutLayout="column"
               >
-                <div className="flex w-48 flex-col gap-0.5 border-t border-surface-700/40 pt-1">
+                <div className="flex w-48 flex-col gap-0.5 border-t border-line pt-1">
                   {folderChats.map((entry) => (
                     <RailChatRow
                       key={entry.id}
@@ -717,7 +717,7 @@ function CollapsedRail({
                     />
                   ))}
                   {folderChats.length === 0 && (
-                    <p className="px-1.5 py-1 text-[10px] text-surface-600">{t('sidebar.empty')}</p>
+                    <p className="px-1.5 py-1 text-[11px] text-fg-subtle">{t('sidebar.empty')}</p>
                   )}
                 </div>
               </RailButton>
@@ -731,7 +731,7 @@ function CollapsedRail({
                 <span className="relative">
                   <MessageSquare className="h-4 w-4" />
                   {runningSessions.has(entry.id) && (
-                    <span className="absolute -right-1 -top-1 h-1.5 w-1.5 animate-pulse rounded-full bg-primary-500 shadow-[0_0_6px_var(--color-primary-500)]" />
+                    <span className="absolute -right-1 -top-1 h-1.5 w-1.5 animate-pulse rounded-full bg-accent shadow-[0_0_6px_var(--color-primary-500)]" />
                   )}
                 </span>
               }
@@ -744,7 +744,7 @@ function CollapsedRail({
                 onClick={() => onSelectSession(entry.id)}
                 title={t('sidebar.openChat')}
                 aria-label={t('sidebar.openChat')}
-                className="shrink-0 cursor-pointer rounded p-0.5 text-surface-500 transition-colors hover:bg-surface-800 hover:text-primary-400"
+                className="shrink-0 cursor-pointer rounded p-0.5 text-fg-subtle transition-colors hover:bg-muted hover:text-accent-text"
               >
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </button>
@@ -754,13 +754,13 @@ function CollapsedRail({
       </div>
 
       {/* Footer — expand, then the same second half the open sidebar shows */}
-      <div className="flex flex-col items-center gap-1 border-t border-primary-900/30 py-2 max-md:pb-8">
+      <div className="flex flex-col items-center gap-1 border-t border-accent-line py-2 max-md:pb-8">
         <RailButton
           icon={<PanelRightOpen className="h-4 w-4" />}
           label={t('sidebar.expand')}
           onClick={onExpand}
         />
-        <div className="my-1 h-px w-6 bg-primary-900/40" />
+        <div className="my-1 h-px w-6 bg-accent-soft" />
         <RailButton
           icon={<BookOpen className="h-4 w-4" />}
           label={t('sidebar.docs')}
@@ -858,7 +858,7 @@ export function Sidebar({
             exit={{ opacity: 0 }}
             transition={FADE}
             onClick={toggleCollapsed}
-            className="fixed inset-0 z-30 bg-black/60 backdrop-blur-[2px] md:hidden"
+            className="fixed inset-0 z-30 bg-scrim backdrop-blur-[2px] md:hidden"
           />
         )}
       </AnimatePresence>
@@ -873,12 +873,12 @@ export function Sidebar({
       // No clipping: the rail's hover flyouts have to reach past this edge.
       // The panel is fixed-width inside, so while it collapses it slides off
       // the right of the viewport instead of squashing its own layout.
-      className={`relative z-40 flex h-full shrink-0 flex-col border-l border-primary-900/30 ${
+      className={`relative z-40 flex h-full shrink-0 flex-col border-l border-accent-line ${
         // Solid on a phone. Navigation should be somewhere to stand, not
         // another translucent layer — and the drawer slides over this rail, so
         // anything see-through leaves the collapsed icons showing through the
         // panel that is meant to have replaced them.
-        isMobile ? 'bg-surface-900' : 'bg-surface-900/50'
+        isMobile ? 'bg-surface' : 'bg-surface/50'
       }`}
     >
       {/* Desktop swaps rail ↔ panel one at a time (`wait`). On a phone the rail
@@ -929,23 +929,23 @@ export function Sidebar({
             // showing through would make it look like two menus at once.
             className={`flex h-full w-64 shrink-0 flex-col ${
               isMobile
-                ? `absolute right-0 top-0 z-40 border-l border-primary-900/30 bg-surface-950 shadow-2xl shadow-black/70 transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                ? `absolute right-0 top-0 z-40 border-l border-accent-line bg-canvas shadow-overlay transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${
                     collapsed ? 'pointer-events-none translate-x-full' : 'translate-x-0'
                   }`
                 : ''
             }`}
           >
           {/* Header */}
-          <div className="flex items-center gap-2 border-b border-primary-900/30 px-4 py-3 max-md:pt-[calc(0.75rem+env(safe-area-inset-top))]">
+          <div className="flex items-center gap-2 border-b border-accent-line px-4 py-3 max-md:pt-[calc(0.75rem+env(safe-area-inset-top))]">
             <button
               onClick={() => navigate('/')}
               className="flex flex-1 cursor-pointer items-center gap-2 transition-opacity hover:opacity-80"
             >
-              <Terminal className="h-4 w-4 text-primary-500" />
-              <span className="text-xs font-bold uppercase tracking-widest text-primary-500 text-glow">
+              <Terminal className="h-4 w-4 text-accent-text" />
+              <span className="text-xs font-bold uppercase tracking-widest text-accent-text">
                 NOVA
               </span>
-              <span className="ml-auto text-[10px] text-surface-500">v{__APP_VERSION__}</span>
+              <span className="ml-auto text-[11px] text-fg-subtle">v{__APP_VERSION__}</span>
             </button>
           </div>
 
@@ -961,20 +961,20 @@ export function Sidebar({
 
           {/* Intelligence + scheduler */}
           <div className="px-3 pt-1.5">
-            <Button variant="ghost" size="sm" className="w-full justify-start gap-1.5 text-surface-400" onClick={onOpenIntelligence}>
-              <Brain className="h-3.5 w-3.5 text-primary-500" /> {t('sidebar.intelligence')}
+            <Button variant="ghost" size="sm" className="w-full justify-start gap-1.5 text-fg-muted" onClick={onOpenIntelligence}>
+              <Brain className="h-3.5 w-3.5 text-accent-text" /> {t('sidebar.intelligence')}
             </Button>
-            <Button variant="ghost" size="sm" className="w-full justify-start gap-1.5 text-surface-400" onClick={onOpenScheduler}>
-              <Clock className="h-3.5 w-3.5 text-primary-500" /> {t('sidebar.scheduler')}
+            <Button variant="ghost" size="sm" className="w-full justify-start gap-1.5 text-fg-muted" onClick={onOpenScheduler}>
+              <Clock className="h-3.5 w-3.5 text-accent-text" /> {t('sidebar.scheduler')}
             </Button>
             <Button
               variant="ghost"
               size="sm"
-              className="w-full justify-start gap-1.5 text-surface-400"
+              className="w-full justify-start gap-1.5 text-fg-muted"
               onClick={onOpenConnections}
               title={t('conn.title')}
             >
-              <Plug className="h-3.5 w-3.5 text-primary-500" />
+              <Plug className="h-3.5 w-3.5 text-accent-text" />
               {t('sidebar.connections')}
               <ConnectionMarks />
             </Button>
@@ -1005,32 +1005,32 @@ export function Sidebar({
 
             {/* Uncategorized chats — also a drop target to remove from folder */}
             <div
-              className={`rounded-lg transition-colors ${uncatDragOver ? 'bg-surface-800/60 ring-1 ring-surface-600/50' : ''}`}
+              className={`rounded-lg transition-colors ${uncatDragOver ? 'bg-muted/60 ring-1 ring-line-strong' : ''}`}
               onDragEnter={handleUncatDragEnter}
               onDragLeave={handleUncatDragLeave}
               onDragOver={handleUncatDragOver}
               onDrop={handleUncatDrop}
             >
               {(folders.length > 0 && uncategorized.length > 0) && (
-                <h3 className="mb-1 mt-2 text-[10px] font-semibold uppercase tracking-widest text-surface-600">
+                <h3 className="mb-1 mt-2 text-[11px] font-semibold uppercase tracking-widest text-fg-subtle">
                   {t('sidebar.chats')}
                 </h3>
               )}
               {folders.length === 0 && (
-                <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-surface-500">
+                <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-fg-subtle">
                   {t('sidebar.history')}
                 </h3>
               )}
 
               {uncategorized.length === 0 && folders.length === 0 && (
-                <p className="px-2 py-4 text-center text-[10px] text-surface-500">
+                <p className="px-2 py-4 text-center text-[11px] text-fg-subtle">
                   {t('sidebar.noSessions')}
                 </p>
               )}
 
               {/* Drop hint when dragging over uncategorized area with folders present */}
               {uncatDragOver && folders.length > 0 && uncategorized.length === 0 && (
-                <p className="px-2 py-3 text-center text-[10px] text-surface-400">
+                <p className="px-2 py-3 text-center text-[11px] text-fg-muted">
                   {t('sidebar.dropToRemove')}
                 </p>
               )}
@@ -1056,28 +1056,28 @@ export function Sidebar({
           {/* Collapse toggle, then a divider and the utility icons. Whichever
               of these two rows ends the panel carries the home-bar inset — the
               row itself still reaches the bottom edge, only its contents lift. */}
-          <div className="flex items-center gap-1 border-t border-primary-900/30 px-3 py-2 max-md:pb-8">
+          <div className="flex items-center gap-1 border-t border-accent-line px-3 py-2 max-md:pb-8">
             <button
               onClick={toggleCollapsed}
               title={t('sidebar.collapse')}
               aria-label={t('sidebar.collapse')}
-              className="cursor-pointer rounded-lg p-2 text-surface-500 transition-colors hover:bg-surface-800 hover:text-primary-400"
+              className="cursor-pointer rounded-lg p-2 text-fg-subtle transition-colors hover:bg-muted hover:text-accent-text"
             >
               <PanelRightClose className="h-4 w-4" />
             </button>
-            <span className="mx-1 h-5 w-px bg-primary-900/40" />
+            <span className="mx-1 h-5 w-px bg-accent-soft" />
             <button
               onClick={() => navigate('/docs')}
               title={t('sidebar.docs')}
               aria-label={t('sidebar.docs')}
-              className="cursor-pointer rounded-lg p-2 text-surface-500 transition-colors hover:bg-surface-800 hover:text-primary-400"
+              className="cursor-pointer rounded-lg p-2 text-fg-subtle transition-colors hover:bg-muted hover:text-accent-text"
             >
               <BookOpen className="h-4 w-4" />
             </button>
             <button
               onClick={onOpenAppSettings}
               title={t('sidebar.settings')}
-              className="ml-auto cursor-pointer rounded-lg p-2 text-surface-500 transition-colors hover:bg-surface-800 hover:text-primary-400"
+              className="ml-auto cursor-pointer rounded-lg p-2 text-fg-subtle transition-colors hover:bg-muted hover:text-accent-text"
             >
               <Settings className="h-4 w-4" />
             </button>

@@ -108,7 +108,7 @@ export function ChatInput({ onSend, isLoading, onStop, externalFiles, onExternal
       // surface of its own to stay readable; the pill radius is what marks it
       // as a thumb target rather than a panel. On desktop it sits in its own
       // row and takes the same surface at the page's usual radius.
-      className={`overflow-hidden border border-surface-700/50 bg-surface-900 transition-colors focus-within:border-primary-700/50 focus-within:glow-green ${
+      className={`overflow-hidden border border-line bg-surface transition-colors focus-within:border-accent-line ${
         isMobile ? 'rounded-[32px]' : 'rounded-xl'
       }`}
       initial={{ opacity: 0, y: 20 }}
@@ -128,7 +128,7 @@ export function ChatInput({ onSend, isLoading, onStop, externalFiles, onExternal
             {files.map((f) => (
               <motion.span
                 key={f.name}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-primary-950/40 px-2.5 py-1 text-xs font-medium text-primary-400 ring-1 ring-primary-800/50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent-text ring-1 ring-accent-line"
                 initial={{ scale: 0.8, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.8, opacity: 0 }}
@@ -138,7 +138,7 @@ export function ChatInput({ onSend, isLoading, onStop, externalFiles, onExternal
                 <button
                   type="button"
                   onClick={() => removeFile(f.name)}
-                  className="ml-0.5 rounded-full p-0.5 hover:bg-primary-900/40 cursor-pointer"
+                  className="ml-0.5 rounded-full p-0.5 hover:bg-accent-soft cursor-pointer"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -168,7 +168,7 @@ export function ChatInput({ onSend, isLoading, onStop, externalFiles, onExternal
           onClick={() => fileInputRef.current?.click()}
           disabled={isLoading}
           title={t('chat.attach')}
-          className="flex h-9 w-9 shrink-0 max-md:mb-0 md:mb-1 cursor-pointer items-center justify-center rounded-lg text-surface-500 transition-colors hover:bg-surface-800 hover:text-primary-400 disabled:opacity-40"
+          className="flex h-9 w-9 shrink-0 max-md:mb-0 md:mb-1 cursor-pointer items-center justify-center rounded-lg text-fg-subtle transition-colors hover:bg-muted hover:text-accent-text disabled:opacity-40"
         >
           <Paperclip className="h-4 w-4" />
         </button>
@@ -184,7 +184,7 @@ export function ChatInput({ onSend, isLoading, onStop, externalFiles, onExternal
           placeholder={isMobile ? undefined : t('chat.placeholder')}
           rows={isMobile ? 1 : 2}
           disabled={isLoading || disabled}
-          className={`flex-1 resize-none bg-transparent text-sm leading-relaxed text-surface-100 placeholder:text-surface-600 focus:outline-none disabled:opacity-50 ${
+          className={`focus-plain flex-1 resize-none bg-transparent text-sm leading-relaxed text-fg placeholder:text-fg-subtle focus:outline-none disabled:opacity-50 ${
             isMobile ? 'py-1.5' : 'py-2'
           }`}
         />
@@ -196,7 +196,7 @@ export function ChatInput({ onSend, isLoading, onStop, externalFiles, onExternal
             onClick={onStop}
             title={t('chat.stop')}
             aria-label={t('chat.stop')}
-            className="flex h-9 w-9 shrink-0 max-md:mb-0 md:mb-1 cursor-pointer items-center justify-center rounded-lg bg-surface-800 text-surface-200 ring-1 ring-surface-600/50 transition-colors hover:bg-red-950/50 hover:text-red-400 hover:ring-red-800/50"
+            className="flex h-9 w-9 shrink-0 max-md:mb-0 md:mb-1 cursor-pointer items-center justify-center rounded-lg bg-muted text-fg ring-1 ring-line-strong transition-colors hover:bg-danger-soft hover:text-danger-text hover:ring-danger-line"
           >
             <Square className="h-3.5 w-3.5 fill-current" />
           </button>

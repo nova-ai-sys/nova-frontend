@@ -27,7 +27,7 @@ export function DocsMarkdown({ content }: DocsMarkdownProps) {
   const navigate = useNavigate();
 
   return (
-    <div className="docs-content text-[15px] leading-7 text-surface-300">
+    <div className="docs-content text-[15px] leading-7 text-fg-muted">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeHighlight]}
@@ -47,9 +47,9 @@ export function DocsMarkdown({ content }: DocsMarkdownProps) {
             }
 
             return (
-              <div className="my-5 overflow-hidden rounded-xl border border-surface-700/40 bg-surface-950">
-                <div className="flex items-center justify-between border-b border-surface-700/40 bg-surface-900/60 px-4 py-1.5">
-                  <span className="text-[10px] font-medium text-primary-600">
+              <div className="my-5 overflow-hidden rounded-xl border border-line bg-canvas">
+                <div className="flex items-center justify-between border-b border-line bg-surface/60 px-4 py-1.5">
+                  <span className="text-[11px] font-medium text-accent-text">
                     {lang || 'code'}
                   </span>
                   <CopyButton text={plainText} />
@@ -69,15 +69,15 @@ export function DocsMarkdown({ content }: DocsMarkdownProps) {
           },
 
           h2: ({ children }) => (
-            <h2 className="mt-12 mb-4 text-2xl font-bold text-surface-100 first:mt-0">
+            <h2 className="mt-12 mb-4 text-2xl font-bold text-fg first:mt-0">
               {children}
             </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="mt-8 mb-3 text-lg font-semibold text-surface-200">{children}</h3>
+            <h3 className="mt-8 mb-3 text-lg font-semibold text-fg">{children}</h3>
           ),
           h4: ({ children }) => (
-            <h4 className="mt-6 mb-2 font-semibold text-surface-200">{children}</h4>
+            <h4 className="mt-6 mb-2 font-semibold text-fg">{children}</h4>
           ),
 
           p: ({ children }) => <p className="mb-4">{children}</p>,
@@ -86,10 +86,10 @@ export function DocsMarkdown({ content }: DocsMarkdownProps) {
           ol: ({ children }) => <ol className="mb-4 list-decimal space-y-2 pl-6">{children}</ol>,
           li: ({ children }) => <li className="pl-1">{children}</li>,
 
-          hr: () => <hr className="my-10 border-surface-700/40" />,
+          hr: () => <hr className="my-10 border-line" />,
 
           blockquote: ({ children }) => (
-            <blockquote className="my-5 border-l-2 border-primary-700 pl-4 text-surface-400">
+            <blockquote className="my-5 border-l-2 border-accent-line pl-4 text-fg-muted">
               {children}
             </blockquote>
           ),
@@ -107,7 +107,7 @@ export function DocsMarkdown({ content }: DocsMarkdownProps) {
                     e.preventDefault();
                     navigate(href!);
                   }}
-                  className="font-medium text-primary-400 underline decoration-primary-800 underline-offset-2 transition-colors hover:text-primary-300"
+                  className="font-medium text-accent-text underline decoration-accent-line underline-offset-2 transition-colors hover:text-accent-text"
                 >
                   {children}
                 </a>
@@ -118,7 +118,7 @@ export function DocsMarkdown({ content }: DocsMarkdownProps) {
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-primary-400 underline decoration-primary-800 underline-offset-2 transition-colors hover:text-primary-300"
+                className="font-medium text-accent-text underline decoration-accent-line underline-offset-2 transition-colors hover:text-accent-text"
               >
                 {children}
               </a>
@@ -126,24 +126,24 @@ export function DocsMarkdown({ content }: DocsMarkdownProps) {
           },
 
           strong: ({ children }) => (
-            <strong className="font-semibold text-surface-100">{children}</strong>
+            <strong className="font-semibold text-fg">{children}</strong>
           ),
 
           table: ({ children }) => (
-            <div className="code-scroll my-5 overflow-x-auto rounded-xl border border-surface-700/40">
-              <table className="min-w-full divide-y divide-surface-700/40 text-sm">
+            <div className="code-scroll my-5 overflow-x-auto rounded-xl border border-line">
+              <table className="min-w-full divide-y divide-line text-sm">
                 {children}
               </table>
             </div>
           ),
-          thead: ({ children }) => <thead className="bg-surface-900/60">{children}</thead>,
+          thead: ({ children }) => <thead className="bg-surface/60">{children}</thead>,
           th: ({ children }) => (
-            <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-primary-500">
+            <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-accent-text">
               {children}
             </th>
           ),
           td: ({ children }) => (
-            <td className="px-4 py-3 align-top text-surface-300">{children}</td>
+            <td className="px-4 py-3 align-top text-fg-muted">{children}</td>
           ),
         }}
       >

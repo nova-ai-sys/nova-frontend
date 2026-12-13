@@ -38,17 +38,17 @@ function CopyBox({ label, value }: { label: string; value: string }) {
 
   return (
     <div className="mt-1">
-      <p className="mb-0.5 text-[10px] uppercase tracking-wider text-surface-500">{label}</p>
-      <div className="flex items-center gap-1.5 rounded border border-surface-700/50 bg-surface-950/60 px-2 py-1.5">
-        <code className="flex-1 overflow-x-auto whitespace-nowrap text-[11px] text-primary-400 scrollbar-thin">
+      <p className="mb-0.5 text-[11px] uppercase tracking-wider text-fg-subtle">{label}</p>
+      <div className="flex items-center gap-1.5 rounded border border-line bg-canvas/60 px-2 py-1.5">
+        <code className="flex-1 overflow-x-auto whitespace-nowrap text-[11px] text-accent-text scrollbar-thin">
           {value}
         </code>
         <button
           onClick={copy}
-          className="shrink-0 cursor-pointer rounded p-1 text-surface-500 transition-colors hover:bg-surface-800 hover:text-surface-200"
+          className="shrink-0 cursor-pointer rounded p-1 text-fg-subtle transition-colors hover:bg-muted hover:text-fg"
           title={label}
         >
-          {copied ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
+          {copied ? <Check className="h-3 w-3 text-accent-text" /> : <Copy className="h-3 w-3" />}
         </button>
       </div>
     </div>
@@ -60,10 +60,10 @@ function CopyBox({ label, value }: { label: string; value: string }) {
 function Step({ n, children }: { n: number; children: React.ReactNode }) {
   return (
     <li className="flex gap-2.5">
-      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary-950/60 text-[9px] font-semibold text-primary-400 ring-1 ring-primary-800/50">
+      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[9px] font-semibold text-accent-text ring-1 ring-accent-line">
         {n}
       </span>
-      <div className="min-w-0 flex-1 text-[11px] leading-relaxed text-surface-400">{children}</div>
+      <div className="min-w-0 flex-1 text-[11px] leading-relaxed text-fg-muted">{children}</div>
     </li>
   );
 }
@@ -74,7 +74,7 @@ function ConsoleLink({ href, children }: { href: string; children: React.ReactNo
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-0.5 text-primary-400 underline-offset-2 hover:underline"
+      className="inline-flex items-center gap-0.5 text-accent-text underline-offset-2 hover:underline"
     >
       {children}
       <ExternalLink className="h-2.5 w-2.5" />
@@ -135,41 +135,41 @@ function GitHubAutoSetup({ onStarted }: { onStarted: () => void }) {
   }, [name, org, onStarted, t, lang]);
 
   return (
-    <div className="rounded-lg border border-primary-800/40 bg-primary-950/20 p-3">
+    <div className="rounded-lg border border-accent-line bg-accent-soft p-3">
       <div className="flex items-center gap-1.5">
-        <Wand2 className="h-3.5 w-3.5 text-primary-500" />
-        <h4 className="text-xs font-medium text-surface-200">{t('conn.gh.autoTitle')}</h4>
+        <Wand2 className="h-3.5 w-3.5 text-accent-text" />
+        <h4 className="text-xs font-medium text-fg">{t('conn.gh.autoTitle')}</h4>
       </div>
-      <p className="mt-1 text-[11px] leading-relaxed text-surface-400">{t('conn.gh.autoHint')}</p>
+      <p className="mt-1 text-[11px] leading-relaxed text-fg-muted">{t('conn.gh.autoHint')}</p>
 
       <div className="mt-2.5 grid grid-cols-2 gap-2">
         <label className="block">
-          <span className="text-[10px] uppercase tracking-wider text-surface-500">
+          <span className="text-[11px] uppercase tracking-wider text-fg-subtle">
             {t('conn.gh.appName')}
           </span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="mt-0.5 w-full rounded border border-surface-700/50 bg-surface-950/60 px-2 py-1 text-[11px] text-surface-200 outline-none focus:border-primary-600"
+            className="mt-0.5 w-full rounded border border-line bg-canvas/60 px-2 py-1 text-[11px] text-fg outline-none focus:border-accent"
           />
         </label>
         <label className="block">
-          <span className="text-[10px] uppercase tracking-wider text-surface-500">
+          <span className="text-[11px] uppercase tracking-wider text-fg-subtle">
             {t('conn.gh.org')}
           </span>
           <input
             value={org}
             onChange={(e) => setOrg(e.target.value)}
             placeholder={t('conn.gh.orgPlaceholder')}
-            className="mt-0.5 w-full rounded border border-surface-700/50 bg-surface-950/60 px-2 py-1 text-[11px] text-surface-200 outline-none placeholder:text-surface-600 focus:border-primary-600"
+            className="mt-0.5 w-full rounded border border-line bg-canvas/60 px-2 py-1 text-[11px] text-fg outline-none placeholder:text-fg-subtle focus:border-accent"
           />
         </label>
       </div>
 
       {error && (
-        <div className="mt-2 flex items-start gap-2 rounded border border-red-800/50 bg-red-950/30 px-2 py-1.5">
-          <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-red-400" />
-          <p className="text-[11px] text-red-300">{error}</p>
+        <div className="mt-2 flex items-start gap-2 rounded border border-danger-line bg-danger-soft px-2 py-1.5">
+          <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-danger-text" />
+          <p className="text-[11px] text-danger-text">{error}</p>
         </div>
       )}
 
@@ -178,7 +178,7 @@ function GitHubAutoSetup({ onStarted }: { onStarted: () => void }) {
         {t('conn.gh.createApp')}
       </Button>
 
-      <p className="mt-1.5 text-[10px] leading-relaxed text-surface-500">{t('conn.gh.autoNote')}</p>
+      <p className="mt-1.5 text-[11px] leading-relaxed text-fg-subtle">{t('conn.gh.autoNote')}</p>
     </div>
   );
 }
@@ -223,44 +223,44 @@ function CredentialsForm({
   return (
     <div className="space-y-2">
       <label className="block">
-        <span className="text-[10px] uppercase tracking-wider text-surface-500">Client ID</span>
+        <span className="text-[11px] uppercase tracking-wider text-fg-subtle">Client ID</span>
         <input
           value={clientId}
           onChange={(e) => setClientId(e.target.value)}
           autoComplete="off"
-          className="mt-0.5 w-full rounded border border-surface-700/50 bg-surface-950/60 px-2 py-1.5 font-mono text-[11px] text-surface-200 outline-none focus:border-primary-600"
+          className="mt-0.5 w-full rounded border border-line bg-canvas/60 px-2 py-1.5 font-mono text-[11px] text-fg outline-none focus:border-accent"
         />
       </label>
 
       <label className="block">
-        <span className="text-[10px] uppercase tracking-wider text-surface-500">Client secret</span>
+        <span className="text-[11px] uppercase tracking-wider text-fg-subtle">Client secret</span>
         <input
           type="password"
           value={clientSecret}
           onChange={(e) => setClientSecret(e.target.value)}
           autoComplete="new-password"
-          className="mt-0.5 w-full rounded border border-surface-700/50 bg-surface-950/60 px-2 py-1.5 font-mono text-[11px] text-surface-200 outline-none focus:border-primary-600"
+          className="mt-0.5 w-full rounded border border-line bg-canvas/60 px-2 py-1.5 font-mono text-[11px] text-fg outline-none focus:border-accent"
         />
       </label>
 
       {conn.provider === 'microsoft' && (
         <label className="block">
-          <span className="text-[10px] uppercase tracking-wider text-surface-500">
+          <span className="text-[11px] uppercase tracking-wider text-fg-subtle">
             {t('conn.ms.tenant')}
           </span>
           <input
             value={tenantId}
             onChange={(e) => setTenantId(e.target.value)}
-            className="mt-0.5 w-full rounded border border-surface-700/50 bg-surface-950/60 px-2 py-1.5 font-mono text-[11px] text-surface-200 outline-none focus:border-primary-600"
+            className="mt-0.5 w-full rounded border border-line bg-canvas/60 px-2 py-1.5 font-mono text-[11px] text-fg outline-none focus:border-accent"
           />
-          <span className="mt-0.5 block text-[10px] text-surface-500">{t('conn.ms.tenantHint')}</span>
+          <span className="mt-0.5 block text-[11px] text-fg-subtle">{t('conn.ms.tenantHint')}</span>
         </label>
       )}
 
       {error && (
-        <div className="flex items-start gap-2 rounded border border-red-800/50 bg-red-950/30 px-2 py-1.5">
-          <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-red-400" />
-          <p className="text-[11px] text-red-300">{error}</p>
+        <div className="flex items-start gap-2 rounded border border-danger-line bg-danger-soft px-2 py-1.5">
+          <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-danger-text" />
+          <p className="text-[11px] text-danger-text">{error}</p>
         </div>
       )}
 
@@ -269,7 +269,7 @@ function CredentialsForm({
         {t('conn.setup.save')}
       </Button>
 
-      <p className="text-[10px] leading-relaxed text-surface-500">{t('conn.setup.storedNote')}</p>
+      <p className="text-[11px] leading-relaxed text-fg-subtle">{t('conn.setup.storedNote')}</p>
     </div>
   );
 }
@@ -291,7 +291,7 @@ function GoogleInstructions({ conn }: { conn: ConnectionStatus }) {
         <ConsoleLink href="https://console.cloud.google.com/apis/library">
           {t('conn.google.apiLibrary')}
         </ConsoleLink>
-        <p className="mt-0.5 text-[10px] text-surface-500">
+        <p className="mt-0.5 text-[11px] text-fg-subtle">
           Gmail · Google Calendar · Google Drive · Google Sheets · Google Docs
         </p>
       </Step>
@@ -320,16 +320,16 @@ function MicrosoftInstructions({ conn }: { conn: ConnectionStatus }) {
 
   return (
     <div className="space-y-3">
-      <div className="rounded-lg border border-primary-800/40 bg-primary-950/20 p-3">
+      <div className="rounded-lg border border-accent-line bg-accent-soft p-3">
         <div className="flex items-center gap-1.5">
-          <Wand2 className="h-3.5 w-3.5 text-primary-500" />
-          <h4 className="text-xs font-medium text-surface-200">{t('conn.ms.scriptTitle')}</h4>
+          <Wand2 className="h-3.5 w-3.5 text-accent-text" />
+          <h4 className="text-xs font-medium text-fg">{t('conn.ms.scriptTitle')}</h4>
         </div>
-        <p className="mt-1 text-[11px] leading-relaxed text-surface-400">{t('conn.ms.scriptHint')}</p>
+        <p className="mt-1 text-[11px] leading-relaxed text-fg-muted">{t('conn.ms.scriptHint')}</p>
         <CopyBox label={t('conn.ms.command')} value={command} />
       </div>
 
-      <p className="text-[10px] uppercase tracking-wider text-surface-500">{t('conn.ms.orManual')}</p>
+      <p className="text-[11px] uppercase tracking-wider text-fg-subtle">{t('conn.ms.orManual')}</p>
 
       <ol className="space-y-2">
         <Step n={1}>
@@ -344,7 +344,7 @@ function MicrosoftInstructions({ conn }: { conn: ConnectionStatus }) {
         </Step>
         <Step n={3}>
           {t('conn.ms.step3')}
-          <p className="mt-0.5 font-mono text-[10px] text-surface-500">
+          <p className="mt-0.5 font-mono text-[11px] text-fg-subtle">
             {conn.required_scopes.filter((s) => !['openid', 'email', 'profile'].includes(s)).join(' · ')}
           </p>
         </Step>
@@ -359,7 +359,7 @@ function GitHubInstructions({ conn, onStarted }: { conn: ConnectionStatus; onSta
   return (
     <div className="space-y-3">
       <GitHubAutoSetup onStarted={onStarted} />
-      <p className="text-[10px] uppercase tracking-wider text-surface-500">{t('conn.gh.orManual')}</p>
+      <p className="text-[11px] uppercase tracking-wider text-fg-subtle">{t('conn.gh.orManual')}</p>
       <ol className="space-y-2">
         <Step n={1}>
           {t('conn.gh.step1')}{' '}
@@ -397,18 +397,18 @@ export function ProviderSetup({ conn, onBack, onChanged }: ProviderSetupProps) {
       <div className="flex items-center gap-2">
         <button
           onClick={onBack}
-          className="cursor-pointer rounded p-1 text-surface-500 transition-colors hover:bg-surface-800 hover:text-surface-200"
+          className="cursor-pointer rounded p-1 text-fg-subtle transition-colors hover:bg-muted hover:text-fg"
           title={t('conn.setup.back')}
         >
           <ArrowLeft className="h-3.5 w-3.5" />
         </button>
         <Icon className="h-4 w-4" />
-        <h3 className="text-xs font-medium text-surface-200">
+        <h3 className="text-xs font-medium text-fg">
           {t('conn.setup.title', { provider: conn.label })}
         </h3>
       </div>
 
-      <p className="rounded border border-surface-700/40 bg-surface-800/30 px-2.5 py-1.5 text-[11px] leading-relaxed text-surface-400">
+      <p className="rounded border border-line bg-muted/30 px-2.5 py-1.5 text-[11px] leading-relaxed text-fg-muted">
         {t('conn.setup.onceNote')}
       </p>
 
@@ -419,13 +419,13 @@ export function ProviderSetup({ conn, onBack, onChanged }: ProviderSetupProps) {
       )}
 
       {showForm ? (
-        <div className="border-t border-surface-700/40 pt-3">
+        <div className="border-t border-line pt-3">
           <CredentialsForm conn={conn} onSaved={onChanged} />
         </div>
       ) : (
         <button
           onClick={() => setShowForm(true)}
-          className="flex w-full cursor-pointer items-center justify-center gap-1 rounded border border-surface-700/40 py-1.5 text-[11px] text-surface-400 transition-colors hover:bg-surface-800/50"
+          className="flex w-full cursor-pointer items-center justify-center gap-1 rounded border border-line py-1.5 text-[11px] text-fg-muted transition-colors hover:bg-muted/50"
         >
           <ChevronDown className="h-3 w-3" />
           {t('conn.setup.manualEntry')}

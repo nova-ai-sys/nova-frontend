@@ -1,21 +1,17 @@
-import { motion } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
-export function Spinner({ className = '' }: { className?: string }) {
+export function Spinner({ className, label }: { className?: string; label?: string }) {
   return (
-    <div className={`flex items-center gap-1.5 ${className}`}>
-      {[0, 1, 2].map((i) => (
-        <motion.span
-          key={i}
-          className="h-2 w-2 rounded-full bg-primary-500"
-          animate={{ y: [0, -6, 0] }}
-          transition={{
-            duration: 0.6,
-            repeat: Infinity,
-            delay: i * 0.15,
-            ease: 'easeInOut',
-          }}
-        />
-      ))}
-    </div>
+    <svg
+      className={cn('h-5 w-5 animate-spin text-accent-text', className)}
+      viewBox="0 0 24 24"
+      fill="none"
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+    >
+      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" className="opacity-20" />
+      <path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </svg>
   );
 }

@@ -38,20 +38,20 @@ export function FolderModal({ open, onClose, onSave, initial }: FolderModalProps
       <div className="space-y-4">
         {/* Name */}
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-surface-400">Name</label>
+          <label className="mb-1.5 block text-xs font-medium text-fg-muted">Name</label>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') handleSave(); }}
             placeholder="Folder name..."
-            className="w-full rounded-lg border border-surface-700/50 bg-surface-800 px-3 py-2 text-sm text-surface-200 outline-none placeholder:text-surface-600 focus:ring-1 focus:ring-primary-600/50"
+            className="w-full rounded-lg border border-line bg-muted px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-subtle focus:ring-1 focus:ring-accent-line"
             autoFocus
           />
         </div>
 
         {/* Icon picker */}
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-surface-400">Icon</label>
+          <label className="mb-1.5 block text-xs font-medium text-fg-muted">Icon</label>
           <div className="grid grid-cols-8 gap-1.5">
             {ICON_OPTIONS.map(({ name: iconName, Icon }) => (
               <button
@@ -59,8 +59,8 @@ export function FolderModal({ open, onClose, onSave, initial }: FolderModalProps
                 onClick={() => setIcon(iconName)}
                 className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg transition-all ${
                   icon === iconName
-                    ? 'bg-primary-950/50 text-primary-400 ring-1 ring-primary-600/50'
-                    : 'text-surface-400 hover:bg-surface-800 hover:text-surface-200'
+                    ? 'bg-accent-soft text-accent-text ring-1 ring-accent-line'
+                    : 'text-fg-muted hover:bg-muted hover:text-fg'
                 }`}
                 title={iconName}
               >

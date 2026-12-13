@@ -1,12 +1,19 @@
 /** The UI's strings, English and Spanish. Every key must exist in both. */
 
+import { common } from './locales/common';
+import type { LocaleModule } from './locales/types';
+
 export type Lang = 'en' | 'es';
+
+/** Strings that live next to the feature they belong to. */
+const MODULES: LocaleModule[] = [common];
+
 
 export const STORAGE_KEY = 'nova-lang';
 
 type Dict = Record<string, string>;
 
-export const TRANSLATIONS: Record<Lang, Dict> = {
+const BASE: Record<Lang, Dict> = {
   en: {
     // Sidebar
     'sidebar.newSession': 'new_session',
@@ -643,6 +650,11 @@ export const TRANSLATIONS: Record<Lang, Dict> = {
     'sys.levelCritical': 'crítico',
     'sys.resize': 'Arrastra para cambiar el tamaño',
   },
+};
+
+export const TRANSLATIONS: Record<Lang, Dict> = {
+  en: Object.assign({}, BASE.en, ...MODULES.map((m) => m.en)),
+  es: Object.assign({}, BASE.es, ...MODULES.map((m) => m.es)),
 };
 
 export function detectDefault(): Lang {

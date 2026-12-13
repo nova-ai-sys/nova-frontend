@@ -21,7 +21,7 @@ export function SystemMonitorButton({ onClick }: { onClick: () => void }) {
       transition={{ duration: 0.15 }}
       title={t('sys.open')}
       aria-label={t('sys.open')}
-      className="absolute bottom-0 left-6 z-30 hidden h-6 w-14 cursor-pointer items-center justify-center rounded-t-lg border border-b-0 border-surface-700/60 bg-surface-900/90 text-surface-300 shadow-lg backdrop-blur-sm transition-all hover:border-primary-800/60 hover:bg-surface-800 hover:text-primary-400 lg:flex"
+      className="absolute bottom-0 left-6 z-30 hidden h-6 w-14 cursor-pointer items-center justify-center rounded-t-lg border border-b-0 border-line bg-surface/90 text-fg-muted shadow-raised backdrop-blur-sm transition-all hover:border-accent-line hover:bg-muted hover:text-accent-text lg:flex"
     >
       <ChevronUp className="h-4 w-4" />
     </motion.button>

@@ -115,7 +115,7 @@ export function ChatMessage({
       <div className={`flex gap-3 ${MESSAGE_COLUMN_CLASS} ${isUser ? 'flex-row-reverse' : 'flex-row'}`}>
         {/* Avatar – assistant only */}
         {!isUser && (
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-primary-500">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-accent-text">
             <NovaSparkle className="h-5 w-5" />
           </div>
         )}
@@ -129,8 +129,8 @@ export function ChatMessage({
           // side it hangs off still says who wrote it.
           className={`group relative min-w-0 max-w-[92%] space-y-2 rounded-xl px-4 py-3 md:max-w-[75%] ${
             isUser
-              ? 'bg-primary-900/40 text-primary-100 ring-1 ring-primary-800/50'
-              : 'border border-surface-700/50 bg-surface-900'
+              ? 'bg-accent-soft text-accent-text ring-1 ring-accent-line'
+              : 'border border-line bg-surface'
           }`}
         >
           {/* Tool badges */}
@@ -159,19 +159,19 @@ export function ChatMessage({
                   }
                   if (e.key === 'Escape') handleCancelEdit();
                 }}
-                className="scrollbar-thin block w-full resize-none overflow-y-hidden break-words rounded-lg bg-surface-950/50 px-2 py-1 text-sm leading-relaxed text-primary-100 placeholder:text-surface-500 focus:outline-none focus:ring-1 focus:ring-primary-700"
+                className="scrollbar-thin block w-full resize-none overflow-y-hidden break-words rounded-lg bg-canvas/50 px-2 py-1 text-sm leading-relaxed text-accent-text placeholder:text-fg-subtle focus:outline-none focus:ring-1 focus:ring-accent-line"
                 rows={1}
               />
               <div className="flex justify-end gap-1.5">
                 <button
                   onClick={handleCancelEdit}
-                  className="rounded-lg p-1 text-surface-500 transition-colors hover:bg-surface-800 hover:text-surface-300 cursor-pointer"
+                  className="rounded-lg p-1 text-fg-subtle transition-colors hover:bg-muted hover:text-fg-muted cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
                 <button
                   onClick={handleConfirmEdit}
-                  className="rounded-lg p-1 text-primary-500 transition-colors hover:bg-primary-900/30 hover:text-primary-400 cursor-pointer"
+                  className="rounded-lg p-1 text-accent-text transition-colors hover:bg-accent-soft hover:text-accent-text cursor-pointer"
                 >
                   <Check className="h-3.5 w-3.5" />
                 </button>
@@ -184,7 +184,7 @@ export function ChatMessage({
             ) : (
               <MarkdownRenderer
                 content={content}
-                className="text-surface-200"
+                className="text-fg"
               />
             )}
 
@@ -192,7 +192,7 @@ export function ChatMessage({
           {isUser && !editing && onEdit && (
             <button
               onClick={handleStartEdit}
-              className="absolute -bottom-2 -left-2 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-surface-800 text-surface-500 opacity-0 transition-all hover:bg-surface-700 hover:text-primary-400 group-hover:opacity-100"
+              className="absolute -bottom-2 -left-2 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-muted text-fg-subtle opacity-0 transition-all hover:bg-muted-strong hover:text-accent-text group-hover:opacity-100"
               title="Edit message"
             >
               <Pencil className="h-3 w-3" />
@@ -212,7 +212,7 @@ export function ChatMessage({
                 />
               )}
               {elapsed_seconds != null && (
-                <span className="flex items-center gap-1 text-[10px] text-surface-500">
+                <span className="flex items-center gap-1 text-[11px] text-fg-subtle">
                   <Clock className="h-2.5 w-2.5" />
                   {elapsed_seconds}s
                 </span>

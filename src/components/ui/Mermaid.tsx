@@ -10,6 +10,8 @@ import {
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Maximize2, Minimize2, Minus, Plus, RotateCcw, Workflow } from 'lucide-react';
+import { useTheme } from '@/hooks/useTheme';
+import { readToken } from '@/lib/theme';
 
 /**
  * Mermaid diagram, themed to NOVA's green-on-black palette.
@@ -21,88 +23,92 @@ import { Maximize2, Minimize2, Minus, Plus, RotateCcw, Workflow } from 'lucide-r
  * that weight in front of every user who just wants to chat.
  */
 
-/** Green-on-black overrides for mermaid's `base` theme.
+/**
+ * Mermaid's `base` theme, dressed in the design tokens.
  *
- * Kept in sync by hand with the `@theme` tokens in `index.css` — mermaid reads
- * these at render time as literal colours and cannot resolve CSS custom
- * properties, so `var(--color-primary-500)` would silently render black.
+ * Mermaid takes literal colours and cannot resolve CSS custom properties, so
+ * the tokens are read as the browser resolved them, at render time — and the
+ * diagram is rendered again when the theme flips.
  */
-const THEME_VARIABLES = {
-  darkMode: true,
-  background: 'transparent',
-  fontFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, monospace',
-  fontSize: '13px',
+function themeVariables(dark: boolean) {
+  const token = (name: string) => readToken(`--${name}`);
+  return {
+    darkMode: dark,
+    background: 'transparent',
+    fontFamily: readToken('--font-sans', 'system-ui, sans-serif'),
+    fontSize: '13px',
 
-  /* Nodes */
-  primaryColor: '#052e16', // primary-950
-  primaryTextColor: '#86efac', // primary-300
-  primaryBorderColor: '#22c55e', // primary-500
-  secondaryColor: '#0d0d0d', // surface-800
-  secondaryTextColor: '#a1a1aa', // surface-200
-  secondaryBorderColor: '#1a1a1a', // surface-700
-  tertiaryColor: '#050505', // surface-900
-  tertiaryTextColor: '#a1a1aa',
-  tertiaryBorderColor: '#1a1a1a',
-  mainBkg: '#052e16',
-  nodeBorder: '#16a34a', // primary-600
-  nodeTextColor: '#86efac',
-  titleColor: '#86efac',
-  textColor: '#a1a1aa',
+    /* Nodes */
+    primaryColor: token('accent-soft'),
+    primaryTextColor: token('fg'),
+    primaryBorderColor: token('accent-text'),
+    secondaryColor: token('muted'),
+    secondaryTextColor: token('fg-muted'),
+    secondaryBorderColor: token('line-strong'),
+    tertiaryColor: token('surface'),
+    tertiaryTextColor: token('fg-muted'),
+    tertiaryBorderColor: token('line'),
+    mainBkg: token('accent-soft'),
+    nodeBorder: token('accent-text'),
+    nodeTextColor: token('fg'),
+    titleColor: token('fg'),
+    textColor: token('fg-muted'),
 
-  /* Edges */
-  lineColor: '#22c55e',
-  edgeLabelBackground: '#000000',
-  arrowheadColor: '#22c55e',
+    /* Edges */
+    lineColor: token('accent-text'),
+    edgeLabelBackground: token('surface'),
+    arrowheadColor: token('accent-text'),
 
-  /* Subgraphs */
-  clusterBkg: 'rgba(5, 46, 22, 0.25)',
-  clusterBorder: '#15803d', // primary-700
+    /* Subgraphs */
+    clusterBkg: token('muted'),
+    clusterBorder: token('accent-line'),
 
-  /* Sequence diagrams */
-  actorBkg: '#052e16',
-  actorBorder: '#22c55e',
-  actorTextColor: '#86efac',
-  actorLineColor: '#15803d',
-  signalColor: '#4ade80', // primary-400
-  signalTextColor: '#a1a1aa',
-  labelBoxBkgColor: '#052e16',
-  labelBoxBorderColor: '#22c55e',
-  labelTextColor: '#86efac',
-  loopTextColor: '#a1a1aa',
-  noteBkgColor: '#0d0d0d',
-  noteBorderColor: '#15803d',
-  noteTextColor: '#a1a1aa',
-  activationBkgColor: '#14532d', // primary-900
-  activationBorderColor: '#22c55e',
-  sequenceNumberColor: '#000000',
-} as const;
+    /* Sequence diagrams */
+    actorBkg: token('accent-soft'),
+    actorBorder: token('accent-text'),
+    actorTextColor: token('fg'),
+    actorLineColor: token('accent-line'),
+    signalColor: token('accent-text'),
+    signalTextColor: token('fg-muted'),
+    labelBoxBkgColor: token('accent-soft'),
+    labelBoxBorderColor: token('accent-text'),
+    labelTextColor: token('fg'),
+    loopTextColor: token('fg-muted'),
+    noteBkgColor: token('muted'),
+    noteBorderColor: token('accent-line'),
+    noteTextColor: token('fg-muted'),
+    activationBkgColor: token('accent-line'),
+    activationBorderColor: token('accent-text'),
+    sequenceNumberColor: token('surface'),
+  };
+}
 
 let mermaidReady: Promise<typeof import('mermaid').default> | null = null;
 
-/** Load and configure mermaid once, shared by every diagram on the page. */
+/** Load mermaid once, shared by every diagram on the page. */
 function loadMermaid(): Promise<typeof import('mermaid').default> {
-  if (!mermaidReady) {
-    mermaidReady = import('mermaid').then(({ default: mermaid }) => {
-      mermaid.initialize({
-        startOnLoad: false,
-        theme: 'base',
-        // `strict` keeps mermaid from injecting raw HTML from a label. The
-        // diagrams here are authored in this repo, but the setting costs
-        // nothing and this component is generic.
-        securityLevel: 'strict',
-        themeVariables: THEME_VARIABLES,
-        // `useMaxWidth: false` everywhere: it makes mermaid emit an SVG with an
-        // explicit pixel width instead of `width: 100%`. This component sizes
-        // the diagram itself, by measuring its natural dimensions and scaling
-        // to fit — an SVG that stretches to its parent would make that
-        // measurement circular and the fit would never settle.
-        flowchart: { curve: 'basis', htmlLabels: true, padding: 12, useMaxWidth: false },
-        sequence: { mirrorActors: false, useMaxWidth: false },
-      });
-      return mermaid;
-    });
-  }
+  if (!mermaidReady) mermaidReady = import('mermaid').then(({ default: mermaid }) => mermaid);
   return mermaidReady;
+}
+
+/** (Re)configure mermaid for the theme the page is in right now. */
+function configure(mermaid: typeof import('mermaid').default, dark: boolean) {
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'base',
+    // `strict` keeps mermaid from injecting raw HTML from a label. The
+    // diagrams here are authored in this repo, but the setting costs
+    // nothing and this component is generic.
+    securityLevel: 'strict',
+    themeVariables: themeVariables(dark),
+    // `useMaxWidth: false` everywhere: it makes mermaid emit an SVG with an
+    // explicit pixel width instead of `width: 100%`. This component sizes
+    // the diagram itself, by measuring its natural dimensions and scaling
+    // to fit — an SVG that stretches to its parent would make that
+    // measurement circular and the fit would never settle.
+    flowchart: { curve: 'basis', htmlLabels: true, padding: 12, useMaxWidth: false },
+    sequence: { mirrorActors: false, useMaxWidth: false },
+  });
 }
 
 /* ── Viewport interaction ─────────────────────────────────── */
@@ -158,6 +164,7 @@ export function Mermaid({ chart, caption }: MermaidProps) {
   /** Set once the reader touches the zoom, so a resize stops re-fitting under them. */
   const zoomedByHand = useRef(false);
 
+  const { resolved } = useTheme();
   const reactId = useId();
   // `useId` produces colons, which are not valid in the CSS selector mermaid
   // builds from this id while rendering.
@@ -167,7 +174,10 @@ export function Mermaid({ chart, caption }: MermaidProps) {
     let cancelled = false;
 
     loadMermaid()
-      .then((mermaid) => mermaid.render(domId, chart.trim()))
+      .then((mermaid) => {
+        configure(mermaid, resolved === 'dark');
+        return mermaid.render(domId, chart.trim());
+      })
       .then(({ svg: rendered }) => {
         if (!cancelled) setSvg(rendered);
       })
@@ -180,7 +190,7 @@ export function Mermaid({ chart, caption }: MermaidProps) {
     return () => {
       cancelled = true;
     };
-  }, [chart, domId]);
+  }, [chart, domId, resolved]);
 
   // Measure the rendered SVG at its natural size and fit it to the viewport.
   // Zoom is a CSS transform, which leaves the layout box at 1×, so the scaled
@@ -225,7 +235,7 @@ export function Mermaid({ chart, caption }: MermaidProps) {
 
   if (failed) {
     return (
-      <pre className="my-4 overflow-x-auto rounded-lg border border-surface-700/30 bg-surface-900/80 p-4 text-sm text-surface-300 code-scroll">
+      <pre className="my-4 overflow-x-auto rounded-lg border border-line bg-surface/80 p-4 text-sm text-fg-muted code-scroll">
         <code>{chart.trim()}</code>
       </pre>
     );
@@ -268,16 +278,16 @@ export function Mermaid({ chart, caption }: MermaidProps) {
   };
 
   const controlButton =
-    'cursor-pointer rounded-md p-1 text-surface-400 transition-colors hover:bg-surface-800 hover:text-surface-200';
+    'cursor-pointer rounded-md p-1 text-fg-muted transition-colors hover:bg-muted hover:text-fg';
 
   const header = (
-    <div className="flex items-center gap-2 border-b border-surface-800/60 px-3 py-2">
-      <Workflow className="h-3.5 w-3.5 shrink-0 text-primary-400" />
-      <span className="truncate text-[11px] font-semibold uppercase tracking-widest text-surface-400">
+    <div className="flex items-center gap-2 border-b border-line px-3 py-2">
+      <Workflow className="h-3.5 w-3.5 shrink-0 text-accent-text" />
+      <span className="truncate text-[11px] font-semibold uppercase tracking-widest text-fg-muted">
         {caption ?? 'Diagram'}
       </span>
       <span className="flex-1" />
-      <div className="flex items-center gap-0.5 rounded-lg border border-surface-700/50 bg-surface-900/60 p-0.5">
+      <div className="flex items-center gap-0.5 rounded-lg border border-line bg-surface/60 p-0.5">
         <button type="button" onClick={() => zoomBy(-ZOOM_STEP)} title="Zoom out" className={controlButton}>
           <Minus className="h-3 w-3" />
         </button>
@@ -287,7 +297,7 @@ export function Mermaid({ chart, caption }: MermaidProps) {
         <button type="button" onClick={() => zoomBy(ZOOM_STEP)} title="Zoom in" className={controlButton}>
           <Plus className="h-3 w-3" />
         </button>
-        <div className="mx-0.5 h-4 w-px bg-surface-700/60" />
+        <div className="mx-0.5 h-4 w-px bg-muted-strong/60" />
         <button
           type="button"
           onClick={toggleExpanded}
@@ -328,7 +338,7 @@ export function Mermaid({ chart, caption }: MermaidProps) {
         }}
       >
         {svg === null ? (
-          <div className="flex h-24 w-64 items-center justify-center text-xs text-surface-500">
+          <div className="flex h-24 w-64 items-center justify-center text-xs text-fg-subtle">
             Rendering diagram…
           </div>
         ) : (
@@ -349,8 +359,8 @@ export function Mermaid({ chart, caption }: MermaidProps) {
 
   const body = (
     <div
-      className={`flex min-h-0 select-none flex-col overflow-hidden rounded-xl border border-primary-900/40 bg-surface-900/60 ${
-        expanded ? 'h-full w-full shadow-2xl' : ''
+      className={`flex min-h-0 select-none flex-col overflow-hidden rounded-xl border border-accent-line bg-surface/60 ${
+        expanded ? 'h-full w-full shadow-overlay' : ''
       }`}
     >
       {header}
@@ -370,7 +380,7 @@ export function Mermaid({ chart, caption }: MermaidProps) {
                 exit={{ opacity: 0 }}
               >
                 <div
-                  className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+                  className="fixed inset-0 bg-scrim backdrop-blur-sm"
                   onClick={() => setExpanded(false)}
                 />
                 <motion.div
@@ -388,7 +398,7 @@ export function Mermaid({ chart, caption }: MermaidProps) {
         : body}
 
       {caption && (
-        <figcaption className="mt-2 text-center text-xs text-surface-500">{caption}</figcaption>
+        <figcaption className="mt-2 text-center text-xs text-fg-subtle">{caption}</figcaption>
       )}
     </figure>
   );

@@ -4,6 +4,7 @@ import {
   Server, Cpu, Zap, Sparkles, CircleDot, RefreshCw, Loader2, Power,
   Download, Check, AlertTriangle, KeyRound, Languages,
 } from 'lucide-react';
+import { ThemeSwitch } from '@/components/ui/ThemeSwitch';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { OllamaIcon, OpenAIIcon, AnthropicIcon } from '@/components/ui/BrandIcons';
@@ -28,10 +29,10 @@ const PROVIDERS: { id: LLMProvider; label: string; icon: typeof OllamaIcon }[] =
 ];
 
 const TIER_META: Record<string, { key: string; icon: typeof Zap; color: string }> = {
-  basic: { key: 'Básico', icon: Zap, color: 'text-green-400' },
-  intermediate: { key: 'Intermedio', icon: Cpu, color: 'text-blue-400' },
-  advanced: { key: 'Avanzado', icon: Sparkles, color: 'text-purple-400' },
-  unknown: { key: 'Otro', icon: CircleDot, color: 'text-surface-400' },
+  basic: { key: 'Básico', icon: Zap, color: 'text-accent-text' },
+  intermediate: { key: 'Intermedio', icon: Cpu, color: 'text-info-text' },
+  advanced: { key: 'Avanzado', icon: Sparkles, color: 'text-violet-text' },
+  unknown: { key: 'Otro', icon: CircleDot, color: 'text-fg-muted' },
 };
 const TIER_ORDER = ['basic', 'intermediate', 'advanced', 'unknown'];
 const LANGS: { id: Lang; label: string }[] = [
@@ -223,9 +224,15 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
   return (
     <Modal open={open} onClose={onClose} title={t('set.title')}>
       <div className="max-h-[65vh] space-y-5 overflow-y-auto scrollbar-thin px-0.5">
+        {/* Theme */}
+        <div>
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-fg-subtle">{t('theme.label')}</p>
+          <ThemeSwitch className="w-full" />
+        </div>
+
         {/* Language */}
         <div>
-          <label className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-surface-500">
+          <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-fg-subtle">
             <Languages className="h-3 w-3" /> {t('set.language')}
           </label>
           <div className="grid grid-cols-2 gap-1.5">
@@ -235,8 +242,8 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
                 onClick={() => setLang(l.id)}
                 className={`rounded-lg border px-2 py-2 text-xs font-medium transition-all ${
                   lang === l.id
-                    ? 'border-primary-700/50 bg-primary-950/30 text-primary-300'
-                    : 'border-surface-700/40 bg-surface-800/40 text-surface-300 hover:border-surface-600/60'
+                    ? 'border-accent-line bg-accent-soft text-accent-text'
+                    : 'border-line bg-muted/40 text-fg-muted hover:border-line-strong'
                 }`}
               >
                 {l.label}
@@ -247,7 +254,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
 
         {/* Provider */}
         <div>
-          <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-widest text-surface-500">
+          <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-widest text-fg-subtle">
             {t('set.provider')}
           </label>
           <div className="grid grid-cols-3 gap-1.5">
@@ -261,14 +268,14 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
                   onClick={() => { setProvider(p.id); setTestError(''); setProviderModels([]); setApiKey(''); }}
                   className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2.5 text-xs transition-all ${
                     isActive
-                      ? 'border-primary-700/50 bg-primary-950/30 text-primary-300'
-                      : 'border-surface-700/40 bg-surface-800/40 text-surface-300 hover:border-surface-600/60'
+                      ? 'border-accent-line bg-accent-soft text-accent-text'
+                      : 'border-line bg-muted/40 text-fg-muted hover:border-line-strong'
                   }`}
                 >
                   <Icon className="h-5 w-5" />
                   <span className="font-medium">{p.label}</span>
                   {isLive && (
-                    <span className="rounded-full bg-primary-900/50 px-1.5 text-[9px] font-bold text-primary-400">
+                    <span className="rounded-full bg-accent-soft px-1.5 text-[9px] font-bold text-accent-text">
                       {t('set.active')}
                     </span>
                   )}
@@ -279,33 +286,33 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
         </div>
 
         {/* Temperature */}
-        <div className="rounded-xl border border-surface-700/30 bg-surface-800/30 p-3">
-          <label className="mb-2 block text-[10px] font-semibold uppercase tracking-widest text-surface-500">
+        <div className="rounded-xl border border-line bg-muted/30 p-3">
+          <label className="mb-2 block text-[11px] font-semibold uppercase tracking-widest text-fg-subtle">
             {t('set.temperature')}: {temperature.toFixed(1)}
           </label>
           <input
             type="range" min="0" max="2" step="0.1"
             value={temperature}
             onChange={(e) => setTemperature(parseFloat(e.target.value))}
-            className="w-full accent-primary-500"
+            className="w-full accent-accent"
           />
           <div className="mt-1 flex items-center justify-between">
-            <span className="text-[9px] text-surface-600">{t('set.precise')}</span>
+            <span className="text-[9px] text-fg-subtle">{t('set.precise')}</span>
             <button
               onClick={handleSaveTemp}
               disabled={saving}
-              className="rounded-lg bg-surface-700 px-3 py-1 text-[11px] font-semibold text-surface-200 hover:bg-surface-600 disabled:opacity-50"
+              className="rounded-lg bg-muted-strong px-3 py-1 text-[11px] font-semibold text-fg hover:bg-line-strong disabled:opacity-50"
             >
               {t('set.save')}
             </button>
           </div>
           {tempMsg && (
-            <p className={`mt-1.5 text-[11px] ${tempMsg === t('set.tempSaved') ? 'text-primary-400' : 'text-red-400'}`}>
+            <p className={`mt-1.5 text-[11px] ${tempMsg === t('set.tempSaved') ? 'text-accent-text' : 'text-danger-text'}`}>
               {tempMsg}
             </p>
           )}
           {provider === 'anthropic' && (
-            <p className="mt-1.5 text-[10px] text-amber-400/80">{t('set.anthropicTempNote')}</p>
+            <p className="mt-1.5 text-[11px] text-warning-text">{t('set.anthropicTempNote')}</p>
           )}
         </div>
 
@@ -322,15 +329,15 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
         {/* Ollama */}
         {provider === 'ollama' && (
           <div className="space-y-3">
-            <div className="flex items-center justify-between rounded-lg border border-surface-700/40 bg-surface-800/40 px-3 py-2.5">
+            <div className="flex items-center justify-between rounded-lg border border-line bg-muted/40 px-3 py-2.5">
               <div className="flex items-center gap-2">
-                <span className={`h-2 w-2 rounded-full ${ollamaRunning ? 'bg-green-500' : 'bg-red-500'}`} />
-                <span className="text-xs text-surface-200">
+                <span className={`h-2 w-2 rounded-full ${ollamaRunning ? 'bg-accent' : 'bg-danger'}`} />
+                <span className="text-xs text-fg">
                   {ollamaRunning ? t('set.ollamaRunning') : t('set.ollamaOff')}
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
-                <button onClick={refreshOllama} className="rounded p-1.5 text-surface-500 hover:bg-surface-700 hover:text-surface-300" title={t('set.refresh')}>
+                <button onClick={refreshOllama} className="rounded p-1.5 text-fg-subtle hover:bg-muted-strong hover:text-fg-muted" title={t('set.refresh')}>
                   <RefreshCw className="h-3.5 w-3.5" />
                 </button>
                 {!ollamaRunning && (
@@ -344,10 +351,10 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
 
             {/* Active model — kept near the top, right under the status */}
             {activeProvider === 'ollama' && activeModel && (
-              <div className="flex items-center gap-2 rounded-lg border border-primary-800/40 bg-primary-950/20 px-3 py-2">
-                <Check className="h-3.5 w-3.5 shrink-0 text-primary-400" />
-                <span className="text-[11px] text-surface-400">{t('set.activeModelLabel')}</span>
-                <span className="ml-auto truncate text-xs font-medium text-primary-300">{activeModel}</span>
+              <div className="flex items-center gap-2 rounded-lg border border-accent-line bg-accent-soft px-3 py-2">
+                <Check className="h-3.5 w-3.5 shrink-0 text-accent-text" />
+                <span className="text-[11px] text-fg-muted">{t('set.activeModelLabel')}</span>
+                <span className="ml-auto truncate text-xs font-medium text-accent-text">{activeModel}</span>
               </div>
             )}
 
@@ -360,7 +367,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
                   const TierIcon = meta.icon;
                   return (
                     <div key={tier}>
-                      <div className={`mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest ${meta.color}`}>
+                      <div className={`mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest ${meta.color}`}>
                         <TierIcon className="h-3 w-3" /> {meta.key}
                       </div>
                       <div className="space-y-1">
@@ -373,14 +380,14 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
                               disabled={saving || isActive}
                               className={`flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-all ${
                                 isActive
-                                  ? 'border-primary-700/50 bg-primary-950/30 text-primary-300'
-                                  : 'border-surface-700/30 bg-surface-800/40 text-surface-200 hover:border-surface-600/50'
+                                  ? 'border-accent-line bg-accent-soft text-accent-text'
+                                  : 'border-line bg-muted/40 text-fg hover:border-line-strong'
                               } disabled:cursor-default`}
                             >
-                              <Server className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-primary-400' : 'text-surface-500'}`} />
+                              <Server className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-accent-text' : 'text-fg-subtle'}`} />
                               <span className="flex-1 truncate">{m.name}</span>
-                              {m.size > 0 && <span className="text-[10px] text-surface-500">{(m.size / 1024 ** 3).toFixed(1)} GB</span>}
-                              {isActive && <Check className="h-3.5 w-3.5 text-primary-400" />}
+                              {m.size > 0 && <span className="text-[11px] text-fg-subtle">{(m.size / 1024 ** 3).toFixed(1)} GB</span>}
+                              {isActive && <Check className="h-3.5 w-3.5 text-accent-text" />}
                             </button>
                           );
                         })}
@@ -391,34 +398,34 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
 
                 {notDownloaded.length > 0 && (
                   <div>
-                    <div className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-surface-500">
+                    <div className="mb-1.5 text-[11px] font-bold uppercase tracking-widest text-fg-subtle">
                       {t('set.download')}
                     </div>
                     <div className="space-y-1">
                       {notDownloaded.map((c) => {
                         const isPulling = pulling === c.name;
                         return (
-                          <div key={c.name} className="rounded-lg border border-surface-700/30 bg-surface-800/30 px-3 py-2 text-xs">
+                          <div key={c.name} className="rounded-lg border border-line bg-muted/30 px-3 py-2 text-xs">
                             <div className="flex items-center gap-2.5">
-                              <Server className="h-3.5 w-3.5 shrink-0 text-surface-600" />
+                              <Server className="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
                               <div className="min-w-0 flex-1">
-                                <p className="truncate text-surface-300">{c.name}</p>
-                                <p className="text-[10px] text-surface-600">
+                                <p className="truncate text-fg-muted">{c.name}</p>
+                                <p className="text-[11px] text-fg-subtle">
                                   {c.provider}{c.size_gb > 0 ? ` · ~${c.size_gb} GB` : ''}
                                 </p>
                               </div>
                               <button
                                 onClick={() => handlePull(c.name)}
                                 disabled={!!pulling}
-                                className="flex items-center gap-1 rounded-md bg-surface-700 px-2 py-1 text-[11px] font-medium text-surface-200 hover:bg-surface-600 disabled:opacity-40"
+                                className="flex items-center gap-1 rounded-md bg-muted-strong px-2 py-1 text-[11px] font-medium text-fg hover:bg-line-strong disabled:opacity-40"
                               >
                                 {isPulling ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />}
                                 {isPulling ? `${pullPct}%` : t('set.download')}
                               </button>
                             </div>
                             {isPulling && (
-                              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-surface-700">
-                                <div className="h-full bg-primary-500 transition-all" style={{ width: `${pullPct}%` }} />
+                              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-muted-strong">
+                                <div className="h-full bg-accent transition-all" style={{ width: `${pullPct}%` }} />
                               </div>
                             )}
                           </div>
@@ -436,23 +443,23 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
         {(provider === 'openai' || provider === 'anthropic') && (
           <div className="space-y-3">
             <div>
-              <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-widest text-surface-500">
+              <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-widest text-fg-subtle">
                 {t('set.apiKey', { provider })}
               </label>
               {keyIsStored && (
-                <p className="mb-1.5 flex items-center gap-1.5 text-[11px] text-green-400/90">
+                <p className="mb-1.5 flex items-center gap-1.5 text-[11px] text-accent-text">
                   <Check className="h-3 w-3" /> {t('set.keyStored')}: <span className="font-mono">{keyMasked}</span>
                 </p>
               )}
               <div className="flex gap-1.5">
                 <div className="relative flex-1">
-                  <KeyRound className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-surface-500" />
+                  <KeyRound className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-subtle" />
                   <input
                     type="password"
                     value={apiKey}
                     onChange={(e) => setApiKey(e.target.value)}
                     placeholder={provider === 'openai' ? 'sk-...' : 'sk-ant-...'}
-                    className="w-full rounded-lg border border-surface-700/50 bg-surface-800 py-2 pl-9 pr-3 text-xs text-surface-100 placeholder:text-surface-600 focus:border-primary-700/50 focus:outline-none"
+                    className="w-full rounded-lg border border-line bg-muted py-2 pl-9 pr-3 text-xs text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none"
                   />
                 </div>
                 <Button variant="primary" size="sm" className="gap-1.5" onClick={handleTestKey} disabled={testing || (!apiKey.trim() && !keyIsStored)}>
@@ -461,7 +468,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
                 </Button>
               </div>
               {testError && (
-                <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-red-400">
+                <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-danger-text">
                   <AlertTriangle className="h-3 w-3" /> {testError}
                 </p>
               )}
@@ -469,7 +476,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
 
             {providerModels.length > 0 && (
               <div>
-                <div className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-surface-500">
+                <div className="mb-1.5 text-[11px] font-bold uppercase tracking-widest text-fg-subtle">
                   {t('set.availableModels')} ({providerModels.length})
                 </div>
                 <div className="space-y-1">
@@ -482,13 +489,13 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
                         disabled={saving || isActive}
                         className={`flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-all ${
                           isActive
-                            ? 'border-primary-700/50 bg-primary-950/30 text-primary-300'
-                            : 'border-surface-700/30 bg-surface-800/40 text-surface-200 hover:border-surface-600/50'
+                            ? 'border-accent-line bg-accent-soft text-accent-text'
+                            : 'border-line bg-muted/40 text-fg hover:border-line-strong'
                         } disabled:cursor-default`}
                       >
-                        <Sparkles className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-primary-400' : 'text-surface-500'}`} />
+                        <Sparkles className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-accent-text' : 'text-fg-subtle'}`} />
                         <span className="flex-1 truncate">{m.display_name || m.id}</span>
-                        {isActive && <Check className="h-3.5 w-3.5 text-primary-400" />}
+                        {isActive && <Check className="h-3.5 w-3.5 text-accent-text" />}
                       </button>
                     );
                   })}
@@ -502,7 +509,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
         </AnimatePresence>
 
         {msg && (
-          <p className={`text-xs ${msg.toLowerCase().includes('error') ? 'text-red-400' : 'text-primary-400'}`}>
+          <p className={`text-xs ${msg.toLowerCase().includes('error') ? 'text-danger-text' : 'text-accent-text'}`}>
             {msg}
           </p>
         )}

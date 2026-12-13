@@ -1,42 +1,98 @@
-import { useEffect, useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { Button } from './Button';
+import { useI18n } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 
 interface ModalProps {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** A line under the title that says what the dialog is for. */
+  description?: ReactNode;
   children: ReactNode;
+  /** Actions, right-aligned under the body. */
+  footer?: ReactNode;
   /** Tailwind max-width class for the dialog. Defaults to the classic form-modal size. */
   maxWidthClassName?: string;
   /** Tailwind z-index class. Raise it to stack above another overlay. */
   zIndexClassName?: string;
 }
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function Modal({
   open,
   onClose,
   title,
+  description,
   children,
+  footer,
   maxWidthClassName = 'max-w-lg',
   zIndexClassName = 'z-50',
 }: ModalProps) {
   const titleId = useId();
+  const descriptionId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const { t } = useI18n();
 
+  // Focus moves into the dialog when it opens, stays inside while it is open
+  // and goes back to whatever opened it when it closes.
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const dialog = dialogRef.current;
+    const focusFirst = () => {
+      if (!dialog || dialog.contains(document.activeElement)) return;
+      const preferred = dialog.querySelector<HTMLElement>('[data-autofocus]');
+      const first = dialog.querySelector<HTMLElement>(FOCUSABLE);
+      (preferred ?? first ?? dialog).focus();
     };
-    if (open) document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
+    const raf = requestAnimationFrame(focusFirst);
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab' || !dialog) return;
+      const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+        (el) => el.offsetParent !== null,
+      );
+      if (items.length === 0) {
+        e.preventDefault();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || !dialog.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !dialog.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('keydown', onKeyDown);
+      opener?.focus?.();
+    };
   }, [open, onClose]);
 
   useEffect(() => {
-    if (open) document.body.style.overflow = 'hidden';
-    else document.body.style.overflow = '';
-    return () => { document.body.style.overflow = ''; };
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
   }, [open]);
 
   // Rendered into <body> so the dialog is never trapped inside the stacking
@@ -45,7 +101,7 @@ export function Modal({
     <AnimatePresence>
       {open && (
         <motion.div
-          className={`fixed inset-0 ${zIndexClassName} flex items-center justify-center p-4`}
+          className={cn('fixed inset-0 flex items-end justify-center p-0 sm:items-center sm:p-4', zIndexClassName)}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -53,25 +109,45 @@ export function Modal({
         >
           {/* The backdrop covers the overlay, so it is what receives the
               outside click; a target check on the overlay never matched. */}
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+          <div className="fixed inset-0 bg-scrim" onClick={onClose} aria-hidden="true" />
 
           <motion.div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className={`relative z-10 w-full ${maxWidthClassName} rounded-xl border border-surface-700/50 bg-surface-900 p-6 shadow-2xl`}
-            initial={{ scale: 0.95, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.95, opacity: 0 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
+            aria-describedby={description ? descriptionId : undefined}
+            tabIndex={-1}
+            className={cn(
+              'focus-plain relative z-10 flex max-h-[92dvh] w-full flex-col rounded-t-2xl border border-line bg-raised shadow-overlay sm:rounded-2xl',
+              maxWidthClassName,
+            )}
+            initial={{ y: 12, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 12, opacity: 0 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
           >
-            <div className="mb-4 flex items-center justify-between">
-              <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
-              <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
+            <div className="flex items-start gap-4 px-6 pb-3 pt-5">
+              <div className="min-w-0 flex-1">
+                <h2 id={titleId} className="text-base font-semibold text-fg">
+                  {title}
+                </h2>
+                {description && (
+                  <p id={descriptionId} className="mt-1 text-sm text-fg-muted">
+                    {description}
+                  </p>
+                )}
+              </div>
+              <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label={t('common.close')} className="-mr-1.5">
                 <X className="h-4 w-4" />
               </Button>
             </div>
-            {children}
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-1 scrollbar-thin">{children}</div>
+            {footer && (
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-4 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]">
+                {footer}
+              </div>
+            )}
           </motion.div>
         </motion.div>
       )}

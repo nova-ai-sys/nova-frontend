@@ -17,7 +17,7 @@ function DocsRoute() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-screen items-center justify-center bg-surface-950">
+        <div className="flex h-screen items-center justify-center bg-canvas">
           <Spinner />
         </div>
       }

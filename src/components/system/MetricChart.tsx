@@ -190,8 +190,8 @@ export function MetricChart({
         <svg width={width} height={height} className="block overflow-visible">
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={series[0]?.color ?? '#199e70'} stopOpacity={0.35} />
-              <stop offset="100%" stopColor={series[0]?.color ?? '#199e70'} stopOpacity={0} />
+              <stop offset="0%" style={{ stopColor: series[0]?.color ?? 'var(--cat-teal)' }} stopOpacity={0.3} />
+              <stop offset="100%" style={{ stopColor: series[0]?.color ?? 'var(--cat-teal)' }} stopOpacity={0} />
             </linearGradient>
           </defs>
 
@@ -204,7 +204,7 @@ export function MetricChart({
               y2={PAD_TOP + plotHeight * fraction}
               stroke="currentColor"
               strokeWidth={1}
-              className="text-surface-600/40"
+              className="text-line"
             />
           ))}
           <line
@@ -214,7 +214,7 @@ export function MetricChart({
             y2={height - PAD_BOTTOM}
             stroke="currentColor"
             strokeWidth={1}
-            className="text-surface-600"
+            className="text-line"
           />
 
           {drawn.map((s, i) => (
@@ -225,7 +225,7 @@ export function MetricChart({
                   <path
                     d={path.line}
                     fill="none"
-                    stroke={s.color}
+                    style={{ stroke: s.color }}
                     strokeWidth={2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -244,7 +244,7 @@ export function MetricChart({
                 y2={height - PAD_BOTTOM}
                 stroke="currentColor"
                 strokeWidth={1}
-                className="text-surface-400"
+                className="text-fg-muted"
               />
               {readout.rows.map((row) => (
                 <circle
@@ -252,8 +252,7 @@ export function MetricChart({
                   cx={x(row.point.t)}
                   cy={y(row.point.v)}
                   r={4}
-                  fill={row.color}
-                  stroke="#050505"
+                  style={{ fill: row.color, stroke: 'var(--surface)' }}
                   strokeWidth={2}
                 />
               ))}
@@ -262,28 +261,28 @@ export function MetricChart({
         </svg>
 
         {max === 'auto' && hasData && (
-          <span className="pointer-events-none absolute right-0 top-0 text-[9px] text-surface-400">
+          <span className="pointer-events-none absolute right-0 top-0 text-[9px] text-fg-muted">
             {formatValue(axisMax)}
           </span>
         )}
 
         {readout && (
           <div
-            className="pointer-events-none absolute top-0 z-10 whitespace-nowrap rounded-md border border-surface-600 bg-surface-800/95 px-2 py-1 text-[10px] leading-relaxed shadow-lg"
+            className="pointer-events-none absolute top-0 z-10 whitespace-nowrap rounded-md border border-line-strong bg-muted/95 px-2 py-1 text-[11px] leading-relaxed shadow-raised"
             style={{
               left: flipped ? undefined : Math.min(crosshairX + 10, Math.max(width - 4, 0)),
               right: flipped ? Math.max(width - crosshairX + 10, 0) : undefined,
             }}
           >
-            <div className="text-surface-300">{formatClock(readout.t)}</div>
+            <div className="text-fg-muted">{formatClock(readout.t)}</div>
             {readout.rows.map((row) => (
               <div key={row.name} className="flex items-center gap-1.5">
                 <span
                   className="h-1.5 w-1.5 shrink-0 rounded-full"
                   style={{ backgroundColor: row.color }}
                 />
-                {!singleSeries && <span className="text-surface-300">{row.name}</span>}
-                <span className="font-semibold tabular-nums text-surface-100">
+                {!singleSeries && <span className="text-fg-muted">{row.name}</span>}
+                <span className="font-semibold tabular-nums text-fg">
                   {formatValue(row.point.v)}
                 </span>
               </div>
@@ -295,7 +294,7 @@ export function MetricChart({
       {!singleSeries && (
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
           {series.map((s) => (
-            <span key={s.name} className="flex items-center gap-1.5 text-[10px] text-surface-300">
+            <span key={s.name} className="flex items-center gap-1.5 text-[11px] text-fg-muted">
               <span
                 className="h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: s.color }}

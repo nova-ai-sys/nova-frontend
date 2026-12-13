@@ -86,26 +86,26 @@ function SkillIcon({ skill, className }: { skill: string; className?: string }) 
 }
 
 const STATE_STYLE: Record<TaskStateInfo['state'], { ring: string; icon: string; label: string; text: string; line: string }> = {
-  pending: { ring: 'border-surface-700/40 bg-surface-900/40', icon: 'bg-surface-800/80 text-surface-500', label: 'flow.stPending', text: 'text-surface-500', line: '#3f3f46' },
-  working: { ring: 'border-primary-600/60 bg-surface-800/70 shadow-md shadow-primary-500/10', icon: 'bg-primary-500/20 text-primary-300', label: 'flow.stWorking', text: 'text-primary-400', line: '#4ade80' },
-  completed: { ring: 'border-emerald-800/50 bg-surface-900/60', icon: 'bg-emerald-950/50 text-emerald-400', label: 'flow.stCompleted', text: 'text-emerald-400', line: '#10b981' },
-  failed: { ring: 'border-red-900/50 bg-surface-900/60', icon: 'bg-red-950/50 text-red-400', label: 'flow.stFailed', text: 'text-red-400', line: '#ef4444' },
-  canceled: { ring: 'border-surface-700/50 bg-surface-900/50', icon: 'bg-surface-800/80 text-surface-500', label: 'flow.stCanceled', text: 'text-surface-500', line: '#52525b' },
+  pending: { ring: 'border-line bg-surface/40', icon: 'bg-muted/80 text-fg-subtle', label: 'flow.stPending', text: 'text-fg-subtle', line: '#3f3f46' },
+  working: { ring: 'border-accent-line bg-muted/70 shadow-card', icon: 'bg-accent-soft text-accent-text', label: 'flow.stWorking', text: 'text-accent-text', line: '#4ade80' },
+  completed: { ring: 'border-accent-line bg-surface/60', icon: 'bg-accent-soft text-accent-text', label: 'flow.stCompleted', text: 'text-accent-text', line: '#10b981' },
+  failed: { ring: 'border-danger-line bg-surface/60', icon: 'bg-danger-soft text-danger-text', label: 'flow.stFailed', text: 'text-danger-text', line: '#ef4444' },
+  canceled: { ring: 'border-line bg-surface/50', icon: 'bg-muted/80 text-fg-subtle', label: 'flow.stCanceled', text: 'text-fg-subtle', line: '#52525b' },
   // Deliberately not red: a skipped task is not broken, it was never attempted.
-  skipped: { ring: 'border-amber-900/40 bg-surface-900/50', icon: 'bg-amber-950/40 text-amber-500/80', label: 'flow.stSkipped', text: 'text-amber-500/80', line: '#a16207' },
+  skipped: { ring: 'border-warning-line bg-surface/50', icon: 'bg-warning-soft text-warning-text', label: 'flow.stSkipped', text: 'text-warning-text', line: '#a16207' },
 };
 
 function StatusPill({ state }: { state: TaskStateInfo['state'] }) {
   const { t } = useI18n();
   const style = STATE_STYLE[state];
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${style.text}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${style.text}`}>
       {state === 'working' && <Loader2 className="h-3 w-3 animate-spin" />}
       {state === 'completed' && <Check className="h-3 w-3" />}
       {state === 'failed' && <X className="h-3 w-3" />}
       {state === 'canceled' && <Ban className="h-3 w-3" />}
       {state === 'skipped' && <SkipForward className="h-3 w-3" />}
-      {state === 'pending' && <span className="h-1.5 w-1.5 rounded-full bg-surface-600" />}
+      {state === 'pending' && <span className="h-1.5 w-1.5 rounded-full bg-line-strong" />}
       {t(style.label)}
     </span>
   );
@@ -227,7 +227,7 @@ function HoverDetail({
 
   return createPortal(
     <div
-      className="pointer-events-none fixed z-[70] w-[288px] rounded-xl border border-surface-700/50 bg-surface-900/95 p-3.5 shadow-2xl backdrop-blur-sm"
+      className="pointer-events-none fixed z-[70] w-[288px] rounded-xl border border-line bg-surface/95 p-3.5 shadow-overlay backdrop-blur-sm"
       style={{ left, top }}
     >
       <div className="flex items-center gap-2">
@@ -235,16 +235,16 @@ function HoverDetail({
           <SkillIcon skill={skill} className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-xs font-semibold text-surface-100">{title}</div>
+          <div className="truncate text-xs font-semibold text-fg">{title}</div>
           <StatusPill state={info.state} />
         </div>
-        {info.elapsed_seconds != null && <span className="shrink-0 text-[10px] text-surface-500">{info.elapsed_seconds}s</span>}
+        {info.elapsed_seconds != null && <span className="shrink-0 text-[11px] text-fg-subtle">{info.elapsed_seconds}s</span>}
       </div>
-      <p className="mt-2 text-[11px] leading-relaxed text-surface-400">{goal}</p>
+      <p className="mt-2 text-[11px] leading-relaxed text-fg-muted">{goal}</p>
       {(info.tools?.length ?? 0) > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {info.tools!.slice(-4).map((tool, i) => (
-            <span key={`${tool.name}-${i}`} className="inline-flex items-center gap-1 rounded-md bg-surface-800/80 px-1.5 py-0.5 text-[9px] text-surface-300">
+            <span key={`${tool.name}-${i}`} className="inline-flex items-center gap-1 rounded-md bg-muted/80 px-1.5 py-0.5 text-[9px] text-fg-muted">
               <Wrench className="h-2.5 w-2.5" />
               {tool.name.replace(/_/g, ' ')}
               {tool.result === undefined && <Loader2 className="h-2.5 w-2.5 animate-spin" />}
@@ -254,7 +254,7 @@ function HoverDetail({
       )}
       <p
         className={`mt-2 max-h-24 overflow-hidden whitespace-pre-wrap text-[11px] leading-relaxed ${
-          info.state === 'failed' ? 'text-red-300' : 'text-surface-300'
+          info.state === 'failed' ? 'text-danger-text' : 'text-fg-muted'
         }`}
       >
         {currentActivity(info, t)}
@@ -289,12 +289,12 @@ function TaskDetailModal({
       zIndexClassName="z-[60]"
     >
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="font-mono text-[10px] text-surface-500">{task.skill}</span>
+        <span className="font-mono text-[11px] text-fg-subtle">{task.skill}</span>
         <StatusPill state={info.state} />
-        {info.elapsed_seconds != null && <span className="text-[10px] text-surface-500">{info.elapsed_seconds}s</span>}
+        {info.elapsed_seconds != null && <span className="text-[11px] text-fg-subtle">{info.elapsed_seconds}s</span>}
         {taskTokens(info) != null && (
-          <span className="inline-flex items-center gap-1 text-[10px] text-surface-500">
-            <Zap className="h-2.5 w-2.5 text-primary-600" />
+          <span className="inline-flex items-center gap-1 text-[11px] text-fg-subtle">
+            <Zap className="h-2.5 w-2.5 text-accent-text" />
             {taskTokens(info)!.toLocaleString()} {t('flow.tokens')}
           </span>
         )}
@@ -303,30 +303,30 @@ function TaskDetailModal({
       {/* A task can be completed *and* have been cut short — saying so is the
           difference between a thin answer and an unexplained one. */}
       {info.budget_note && (
-        <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-amber-900/40 bg-amber-950/20 px-2.5 py-1.5 text-[11px] text-amber-300/90">
+        <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-warning-line bg-warning-soft px-2.5 py-1.5 text-[11px] text-warning-text">
           <TimerOff className="mt-px h-3 w-3 shrink-0" />
           <span>{t('flow.budgetNote', { note: info.budget_note })}</span>
         </div>
       )}
       {task.depends_on.length > 0 && (
-        <div className="mt-1 text-[11px] text-surface-600">
+        <div className="mt-1 text-[11px] text-fg-subtle">
           {t('flow.waitsOn', { ids: task.depends_on.join(', ') })}
         </div>
       )}
       {info.repairs && (
-        <div className="mt-1 text-[11px] text-surface-600">{t('flow.repairsOf', { id: info.repairs })}</div>
+        <div className="mt-1 text-[11px] text-fg-subtle">{t('flow.repairsOf', { id: info.repairs })}</div>
       )}
 
-      <p className="mt-3 text-[13px] leading-relaxed text-surface-300">{task.goal}</p>
+      <p className="mt-3 text-[13px] leading-relaxed text-fg-muted">{task.goal}</p>
 
       {(info.tools?.length ?? 0) > 0 && (
         <div className="mt-3">
-          <div className="mb-1 text-[10px] uppercase tracking-widest text-surface-500">
+          <div className="mb-1 text-[11px] uppercase tracking-widest text-fg-subtle">
             {t(info.state === 'working' ? 'flow.liveLog' : 'flow.toolsUsed')}
           </div>
           <div className="flex flex-wrap gap-1.5">
             {info.tools!.map((tool, i) => (
-              <span key={`${tool.name}-${i}`} className="inline-flex items-center gap-1 rounded-md bg-surface-800/80 px-1.5 py-0.5 text-[10px] text-surface-300">
+              <span key={`${tool.name}-${i}`} className="inline-flex items-center gap-1 rounded-md bg-muted/80 px-1.5 py-0.5 text-[11px] text-fg-muted">
                 <Wrench className="h-2.5 w-2.5" />
                 {tool.name.replace(/_/g, ' ')}
                 {tool.result === undefined && <Loader2 className="h-2.5 w-2.5 animate-spin" />}
@@ -338,14 +338,14 @@ function TaskDetailModal({
 
       {(info.artifact || info.error) && (
         <div className="mt-3">
-          <div className={`mb-1 text-[10px] uppercase tracking-widest ${info.state === 'failed' ? 'text-red-400/80' : 'text-primary-400/80'}`}>
+          <div className={`mb-1 text-[11px] uppercase tracking-widest ${info.state === 'failed' ? 'text-danger-text' : 'text-accent-text'}`}>
             {t(info.state === 'failed' ? 'flow.error' : 'flow.result')}
           </div>
           <div
             className={`max-h-[50vh] overflow-y-auto whitespace-pre-wrap rounded-lg border-l-2 py-2.5 pl-3 pr-2 text-[12.5px] leading-relaxed scrollbar-thin ${
               info.state === 'failed'
-                ? 'border-red-500/50 bg-red-950/20 text-red-300'
-                : 'border-primary-500/50 bg-surface-800/40 text-surface-400'
+                ? 'border-danger-line bg-danger-soft text-danger-text'
+                : 'border-accent-line bg-muted/40 text-fg-muted'
             }`}
           >
             {info.error || info.artifact}
@@ -354,7 +354,7 @@ function TaskDetailModal({
       )}
 
       {info.state === 'pending' && !info.artifact && !info.error && (
-        <p className="mt-3 text-[12px] text-surface-500">{t('flow.actWaitingDeps')}</p>
+        <p className="mt-3 text-[12px] text-fg-subtle">{t('flow.actWaitingDeps')}</p>
       )}
     </Modal>
   );
@@ -377,19 +377,19 @@ function RootNode({
       ref={innerRef}
       data-node
       className={`relative flex items-center gap-2 rounded-full border px-4 py-2 transition-colors ${
-        running ? 'border-primary-600/70 bg-primary-950/60' : 'border-primary-700/40 bg-primary-950/30'
+        running ? 'border-accent-line bg-accent-soft' : 'border-accent-line bg-accent-soft'
       }`}
     >
       {running && (
         <motion.span
-          className="absolute inset-0 rounded-full ring-1 ring-primary-500/60"
+          className="absolute inset-0 rounded-full ring-1 ring-accent-line"
           animate={{ opacity: [0.15, 0.7, 0.15] }}
           transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
         />
       )}
-      <Bot className="h-4 w-4 text-primary-400" />
-      <span className="text-[11px] font-semibold text-primary-300">NOVA</span>
-      <span className="text-[10px] text-surface-500">
+      <Bot className="h-4 w-4 text-accent-text" />
+      <span className="text-[11px] font-semibold text-accent-text">NOVA</span>
+      <span className="text-[11px] text-fg-subtle">
         {plan.length === 1 ? t('flow.agentsOne') : t('flow.agents', { n: plan.length })}
       </span>
     </div>
@@ -428,7 +428,7 @@ function TaskNode({
           when no new tool call has landed for a while. */}
       {info.state === 'working' && (
         <motion.span
-          className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-primary-500/70"
+          className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-accent-line"
           animate={{ opacity: [0.2, 0.85, 0.2] }}
           transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
         />
@@ -436,7 +436,7 @@ function TaskNode({
       <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${style.icon}`}>
         {info.state === 'working' ? <Loader2 className="h-4 w-4 animate-spin" /> : <SkillIcon skill={task.skill} className="h-4 w-4" />}
       </span>
-      <span className="w-full truncate text-[11px] font-medium text-surface-200">{agentTitle(task.skill, t)}</span>
+      <span className="w-full truncate text-[11px] font-medium text-fg">{agentTitle(task.skill, t)}</span>
       <span className={`w-full truncate text-[9px] leading-tight ${style.text}`}>
         {activeTool
           ? activeTool.name.replace(/_/g, ' ')
@@ -460,11 +460,11 @@ interface LogEntry {
 }
 
 const LOG_KIND_STYLE: Record<LogKind, string> = {
-  start: 'text-primary-300',
-  tool: 'text-surface-300',
-  'tool-done': 'text-surface-500',
-  done: 'text-emerald-400',
-  fail: 'text-red-400',
+  start: 'text-accent-text',
+  tool: 'text-fg-muted',
+  'tool-done': 'text-fg-subtle',
+  done: 'text-accent-text',
+  fail: 'text-danger-text',
 };
 
 /**
@@ -529,12 +529,12 @@ function LiveLog({ entries, running }: { entries: LogEntry[]; running: boolean }
 
   return (
     <div className="flex min-h-0 flex-col">
-      <div className="flex items-center gap-1.5 px-3 py-2 text-[10px] uppercase tracking-widest text-surface-500">
+      <div className="flex items-center gap-1.5 px-3 py-2 text-[11px] uppercase tracking-widest text-fg-subtle">
         <Activity className="h-3 w-3" />
         {t('flow.activity')}
         {running && (
           <motion.span
-            className="ml-auto h-1.5 w-1.5 rounded-full bg-primary-500"
+            className="ml-auto h-1.5 w-1.5 rounded-full bg-accent"
             animate={{ opacity: [0.25, 1, 0.25] }}
             transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
           />
@@ -542,14 +542,14 @@ function LiveLog({ entries, running }: { entries: LogEntry[]; running: boolean }
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 scrollbar-none">
         {entries.length === 0 ? (
-          <p className="text-[11px] text-surface-600">{t('flow.activityEmpty')}</p>
+          <p className="text-[11px] text-fg-subtle">{t('flow.activityEmpty')}</p>
         ) : (
           <ul className="space-y-1">
             {entries.map((entry) => (
               <li key={entry.key} className="flex gap-1.5 text-[11px] leading-snug">
-                <SkillIcon skill={entry.skill} className="mt-[3px] h-2.5 w-2.5 shrink-0 text-surface-500" />
+                <SkillIcon skill={entry.skill} className="mt-[3px] h-2.5 w-2.5 shrink-0 text-fg-subtle" />
                 <span className="min-w-0">
-                  <span className="font-medium text-surface-300">{entry.agent}</span>{' '}
+                  <span className="font-medium text-fg-muted">{entry.agent}</span>{' '}
                   <span className={LOG_KIND_STYLE[entry.kind]}>{entry.text}</span>
                 </span>
               </li>
@@ -737,13 +737,13 @@ export function AgentFlow({ plan, taskStates }: AgentFlowProps) {
   const clickedTask = clickedTaskId ? plan.find((t) => t.id === clickedTaskId) ?? null : null;
 
   const header = (
-    <div className="flex items-center gap-2 border-b border-surface-800/60 px-3 py-2">
-      <Bot className={`h-3.5 w-3.5 shrink-0 ${running ? 'text-primary-400' : 'text-surface-500'}`} />
-      <span className="text-[11px] font-semibold uppercase tracking-widest text-surface-400">
+    <div className="flex items-center gap-2 border-b border-line px-3 py-2">
+      <Bot className={`h-3.5 w-3.5 shrink-0 ${running ? 'text-accent-text' : 'text-fg-subtle'}`} />
+      <span className="text-[11px] font-semibold uppercase tracking-widest text-fg-muted">
         {t('flow.title')}
       </span>
-      <span className="hidden text-[11px] text-surface-600 sm:inline">·</span>
-      <span className={`hidden text-[11px] sm:inline ${failed > 0 ? 'text-red-400' : running ? 'text-primary-400' : 'text-emerald-400'}`}>
+      <span className="hidden text-[11px] text-fg-subtle sm:inline">·</span>
+      <span className={`hidden text-[11px] sm:inline ${failed > 0 ? 'text-danger-text' : running ? 'text-accent-text' : 'text-accent-text'}`}>
         {done
           ? failed + canceled > 0
             ? t('flow.completedFailed', { done: completed, total: plan.length, failed: failed + canceled })
@@ -756,27 +756,27 @@ export function AgentFlow({ plan, taskStates }: AgentFlowProps) {
       {/* Running cost: it climbs as each agent finishes, rather than appearing
           only once the whole turn has settled. */}
       {spentTokens > 0 && (
-        <span className="mr-1 hidden items-center gap-1 text-[10px] text-surface-500 sm:inline-flex">
-          <Zap className="h-2.5 w-2.5 text-primary-600" />
+        <span className="mr-1 hidden items-center gap-1 text-[11px] text-fg-subtle sm:inline-flex">
+          <Zap className="h-2.5 w-2.5 text-accent-text" />
           {spentTokens.toLocaleString()} {t('flow.tokens')}
         </span>
       )}
-      <div className="flex items-center gap-0.5 rounded-lg border border-surface-700/50 bg-surface-900/60 p-0.5">
-        <button type="button" onClick={() => zoomBy(-ZOOM_STEP)} title={t('flow.zoomOut')} className="cursor-pointer rounded-md p-1 text-surface-400 hover:bg-surface-800 hover:text-surface-200">
+      <div className="flex items-center gap-0.5 rounded-lg border border-line bg-surface/60 p-0.5">
+        <button type="button" onClick={() => zoomBy(-ZOOM_STEP)} title={t('flow.zoomOut')} className="cursor-pointer rounded-md p-1 text-fg-muted hover:bg-muted hover:text-fg">
           <Minus className="h-3 w-3" />
         </button>
-        <button type="button" onClick={() => setZoom(expanded ? EXPANDED_ZOOM : 1)} title={t('flow.zoomReset')} className="cursor-pointer rounded-md px-1.5 py-1 text-[10px] text-surface-400 hover:bg-surface-800 hover:text-surface-200">
+        <button type="button" onClick={() => setZoom(expanded ? EXPANDED_ZOOM : 1)} title={t('flow.zoomReset')} className="cursor-pointer rounded-md px-1.5 py-1 text-[11px] text-fg-muted hover:bg-muted hover:text-fg">
           <RotateCcw className="h-3 w-3" />
         </button>
-        <button type="button" onClick={() => zoomBy(ZOOM_STEP)} title={t('flow.zoomIn')} className="cursor-pointer rounded-md p-1 text-surface-400 hover:bg-surface-800 hover:text-surface-200">
+        <button type="button" onClick={() => zoomBy(ZOOM_STEP)} title={t('flow.zoomIn')} className="cursor-pointer rounded-md p-1 text-fg-muted hover:bg-muted hover:text-fg">
           <Plus className="h-3 w-3" />
         </button>
-        <div className="mx-0.5 h-4 w-px bg-surface-700/60" />
+        <div className="mx-0.5 h-4 w-px bg-muted-strong/60" />
         <button
           type="button"
           onClick={toggleExpanded}
           title={t(expanded ? 'flow.collapse' : 'flow.expand')}
-          className="cursor-pointer rounded-md p-1 text-surface-400 hover:bg-surface-800 hover:text-surface-200"
+          className="cursor-pointer rounded-md p-1 text-fg-muted hover:bg-muted hover:text-fg"
         >
           {expanded ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
         </button>
@@ -869,21 +869,21 @@ export function AgentFlow({ plan, taskStates }: AgentFlowProps) {
 
   const body = (
     <div
-      className={`flex min-h-0 select-none flex-col overflow-hidden rounded-2xl border bg-surface-950/90 transition-colors ${
+      className={`flex min-h-0 select-none flex-col overflow-hidden rounded-2xl border bg-canvas/90 transition-colors ${
         running
-          ? 'border-primary-700/50 shadow-[0_0_30px_-14px_rgba(74,222,128,0.75)]'
+          ? 'border-accent-line shadow-raised'
           : failed > 0
-            ? 'border-red-900/40'
-            : 'border-surface-700/40'
-      } ${expanded ? 'h-full w-full shadow-2xl' : ''}`}
+            ? 'border-danger-line'
+            : 'border-line'
+      } ${expanded ? 'h-full w-full shadow-overlay' : ''}`}
     >
       {header}
 
       {/* Task-based progress: on a run that takes minutes, "3 of 5 settled" is
           the only honest answer to "how much longer", and a spinner is not. */}
-      <div className="h-px w-full shrink-0 bg-surface-800/70">
+      <div className="h-px w-full shrink-0 bg-muted/70">
         <motion.div
-          className={`h-full ${failed > 0 ? 'bg-red-500/70' : 'bg-primary-500/80'}`}
+          className={`h-full ${failed > 0 ? 'bg-danger/70' : 'bg-accent/80'}`}
           initial={false}
           animate={{ width: `${Math.round(progress * 100)}%` }}
           transition={{ duration: 0.4, ease: 'easeOut' }}
@@ -903,8 +903,8 @@ export function AgentFlow({ plan, taskStates }: AgentFlowProps) {
         <div
           className={
             expanded
-              ? 'flex h-40 shrink-0 flex-col border-t border-surface-800/60 md:h-auto md:w-72 md:border-l md:border-t-0'
-              : 'flex h-28 shrink-0 flex-col border-t border-surface-800/60'
+              ? 'flex h-40 shrink-0 flex-col border-t border-line md:h-auto md:w-72 md:border-l md:border-t-0'
+              : 'flex h-28 shrink-0 flex-col border-t border-line'
           }
         >
           <LiveLog entries={log} running={running} />
@@ -924,7 +924,7 @@ export function AgentFlow({ plan, taskStates }: AgentFlowProps) {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
               >
-                <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setExpanded(false)} />
+                <div className="fixed inset-0 bg-scrim backdrop-blur-sm" onClick={() => setExpanded(false)} />
                 <motion.div
                   className="relative z-10 h-full w-full"
                   initial={{ scale: 0.98, opacity: 0 }}

@@ -73,25 +73,25 @@ export function PendingActions({ sessionId, isLoading, onResolved }: PendingActi
       {actions.map((action) => (
         <div
           key={action.id}
-          className="rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3"
+          className="rounded-xl border border-warning-line bg-warning-soft px-4 py-3"
           role="group"
           aria-label={t('actions.title')}
         >
-          <div className="mb-2 flex items-center gap-2 text-sm font-medium text-amber-400">
+          <div className="mb-2 flex items-center gap-2 text-sm font-medium text-warning-text">
             <ShieldAlert className="h-4 w-4 shrink-0" />
             <span>{humanise(action.tool)}</span>
             {action.origin === 'automation' && (
-              <span className="rounded bg-surface-800 px-1.5 py-0.5 text-[10px] uppercase text-surface-400">
+              <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] uppercase text-fg-muted">
                 {t('actions.fromAutomation')}
               </span>
             )}
           </div>
-          <p className="mb-2 text-xs text-surface-400">{t('actions.explain')}</p>
+          <p className="mb-2 text-xs text-fg-muted">{t('actions.explain')}</p>
           <dl className="mb-3 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1 text-xs">
             {Object.entries(action.args).map(([key, value]) => (
               <div key={key} className="contents">
-                <dt className="font-mono text-surface-500">{key}</dt>
-                <dd className="whitespace-pre-wrap break-words text-surface-200">{formatValue(value)}</dd>
+                <dt className="font-mono text-fg-subtle">{key}</dt>
+                <dd className="whitespace-pre-wrap break-words text-fg">{formatValue(value)}</dd>
               </div>
             ))}
           </dl>
@@ -107,7 +107,7 @@ export function PendingActions({ sessionId, isLoading, onResolved }: PendingActi
           </div>
         </div>
       ))}
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <p className="text-xs text-danger-text">{error}</p>}
     </div>
   );
 }
