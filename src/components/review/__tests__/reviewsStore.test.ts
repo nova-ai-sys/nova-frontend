@@ -7,15 +7,17 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   resolveReview: vi.fn(),
   dismissReview: vi.fn(),
   scanReviews: vi.fn(),
+  getReviewScan: vi.fn(),
 }));
 
-import { ApiError, dismissReview, listReviews, resolveReview, scanReviews } from '@/lib/api';
+import { ApiError, dismissReview, getReviewScan, listReviews, resolveReview, scanReviews } from '@/lib/api';
 import { noteHref, ReviewsStore, SCAN_QUIET_POLLS } from '../reviewsStore';
 
 const list = vi.mocked(listReviews);
 const resolve = vi.mocked(resolveReview);
 const dismiss = vi.mocked(dismissReview);
 const scan = vi.mocked(scanReviews);
+const scanStatus = vi.mocked(getReviewScan);
 
 const review = (id: string, status: Review['status'] = 'open'): Review => ({
   id,
@@ -35,6 +37,8 @@ const makeStore = () => new ReviewsStore({ refreshReviewCount, wait: () => Promi
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // An API from before the check could say whether it is running.
+  scanStatus.mockReset().mockRejectedValue(new ApiError(405, 'Method Not Allowed'));
 });
 
 describe('ReviewsStore.load', () => {
@@ -181,6 +185,50 @@ describe('ReviewsStore.scan', () => {
     await store.scan();
     expect(store.getState().scan).toEqual({ phase: 'nothing', found: 0 });
     expect(list).toHaveBeenCalledTimes(SCAN_QUIET_POLLS);
+    // Once the API has said it cannot tell, it is not asked again.
+    expect(scanStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends as soon as the API says the check is over', async () => {
+    list.mockResolvedValue({ reviews: [], open: 0 });
+    const store = makeStore();
+    await store.load();
+    list.mockClear();
+    scan.mockResolvedValue({ started: true });
+    scanStatus.mockReset().mockResolvedValueOnce({ running: true }).mockResolvedValueOnce({ running: false });
+    list.mockResolvedValueOnce({ reviews: [], open: 0 }).mockResolvedValueOnce({ reviews: [review('n1')], open: 1 });
+    await store.scan();
+
+    expect(scanStatus).toHaveBeenCalledTimes(2);
+    // The list is read once more after the check ended, so nothing found late is missed.
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(store.getState().scan).toEqual({ phase: 'found', found: 1 });
+  });
+
+  it('keeps watching a long check for as long as the API says it is running', async () => {
+    list.mockResolvedValue({ reviews: [], open: 0 });
+    const store = makeStore();
+    await store.load();
+    scan.mockResolvedValue({ started: true });
+    let asked = 0;
+    scanStatus.mockReset().mockImplementation(async () => ({ running: ++asked < SCAN_QUIET_POLLS * 3 }));
+    await store.scan();
+
+    expect(asked).toBe(SCAN_QUIET_POLLS * 3);
+    expect(store.getState().scan).toEqual({ phase: 'nothing', found: 0 });
+  });
+
+  it('goes by the quiet guess while the API does not answer about the check', async () => {
+    list.mockResolvedValue({ reviews: [], open: 0 });
+    const store = makeStore();
+    await store.load();
+    list.mockClear();
+    scan.mockResolvedValue({ started: true });
+    scanStatus.mockReset().mockRejectedValue(new TypeError('Failed to fetch'));
+    await store.scan();
+
+    expect(list).toHaveBeenCalledTimes(SCAN_QUIET_POLLS);
+    expect(store.getState().scan.phase).toBe('nothing');
   });
 
   it('watches a check that was already running', async () => {

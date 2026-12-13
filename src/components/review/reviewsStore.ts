@@ -1,4 +1,4 @@
-import { dismissReview, isUnavailable, listReviews, resolveReview, scanReviews } from '@/lib/api';
+import { ApiError, dismissReview, getReviewScan, isUnavailable, listReviews, resolveReview, scanReviews } from '@/lib/api';
 import { refreshReviewCount } from '@/hooks/useReviewCount';
 import type { Review, ReviewStatus } from '@/lib/types';
 
@@ -11,9 +11,11 @@ import type { Review, ReviewStatus } from '@/lib/types';
 export type ReviewsPhase = 'loading' | 'ready' | 'unavailable' | 'error';
 
 /**
- * A check runs in the background and the API has no "finished" signal, so the
- * panel watches the number of open reviews: `running` until it has been quiet
- * for a while, then `found` (with how many) or `nothing`.
+ * A check runs in the background. While it does, the panel asks the API
+ * whether it is still running and watches the number of open reviews:
+ * `running` until the API says it is over, then `found` (with how many) or
+ * `nothing`. An older API cannot say; there the check is taken as finished
+ * once the number of open reviews has been quiet for a while.
  */
 export type ScanPhase = 'idle' | 'running' | 'found' | 'nothing' | 'failed';
 
@@ -35,6 +37,7 @@ export interface ReviewsDeps {
   resolveReview: typeof resolveReview;
   dismissReview: typeof dismissReview;
   scanReviews: typeof scanReviews;
+  getReviewScan: typeof getReviewScan;
   refreshReviewCount: () => Promise<void> | void;
   wait: (ms: number) => Promise<void>;
 }
@@ -43,14 +46,20 @@ export interface ReviewsDeps {
 export const SCAN_POLL_MS = 3000;
 /** Polls without anything new after which the check is taken as finished. */
 export const SCAN_QUIET_POLLS = 8;
-/** Polls after which watching stops, whatever happened. */
+/** Polls after which watching stops when the API cannot say whether the check is running. */
 export const SCAN_MAX_POLLS = 60;
+/** Polls after which watching stops even though the API still says "running". */
+export const SCAN_MAX_POLLS_RUNNING = 600;
+
+/** The API has no way to say whether a check is running (it is older than that). */
+const cannotSay = (err: unknown) => err instanceof ApiError && [404, 405, 501].includes(err.status);
 
 const defaultDeps: ReviewsDeps = {
   listReviews,
   resolveReview,
   dismissReview,
   scanReviews,
+  getReviewScan,
   refreshReviewCount,
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 };
@@ -162,9 +171,23 @@ export class ReviewsStore {
     let found = 0;
     let quiet = 0;
     let last = before;
-    for (let poll = 0; poll < SCAN_MAX_POLLS && quiet < SCAN_QUIET_POLLS; poll++) {
+    /** Whether to keep asking the API if the check is running. */
+    let ask = true;
+    for (let poll = 0; poll < SCAN_MAX_POLLS_RUNNING; poll++) {
       await this.deps.wait(SCAN_POLL_MS);
       if (token !== this.scanToken) return;
+
+      // `true`/`false` when the API says; `null` when it cannot, or did not answer this time.
+      let running: boolean | null = null;
+      if (ask) {
+        try {
+          running = Boolean((await this.deps.getReviewScan()).running);
+        } catch (err) {
+          if (cannotSay(err)) ask = false;
+        }
+        if (token !== this.scanToken) return;
+      }
+
       try {
         const data = await this.deps.listReviews('open');
         if (token !== this.scanToken) return;
@@ -183,6 +206,12 @@ export class ReviewsStore {
       } catch {
         quiet++;
       }
+
+      // Over, and the list above was read after it ended: nothing more can arrive.
+      if (running === false) break;
+      if (running) quiet = 0;
+      // Without the API's word, go by the guess: quiet for a while, or long enough.
+      else if (quiet >= SCAN_QUIET_POLLS || poll + 1 >= SCAN_MAX_POLLS) break;
     }
     if (token !== this.scanToken) return;
     this.set({ scan: { phase: found > 0 ? 'found' : 'nothing', found } });
