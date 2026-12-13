@@ -195,6 +195,41 @@ export function installLeaveGuard(
   };
 }
 
+/**
+ * The browser's window with `popstate` listeners routed through one listener
+ * that is added when this module loads, which is before the router mounts and
+ * adds its own. Listeners on `window` are called in the order they were added,
+ * so a guard added later (when a screen first has unsaved text) heard of a
+ * back/forward move only after the router had already left the screen.
+ */
+export function earlyPopWindow(win: Window): GuardWindow {
+  const handlers = new Set<EventListenerOrEventListenerObject>();
+  win.addEventListener(
+    'popstate',
+    (event) => {
+      for (const handler of [...handlers]) {
+        if (typeof handler === 'function') handler(event);
+        else handler.handleEvent(event);
+      }
+    },
+    true,
+  );
+  return {
+    addEventListener: ((type: string, fn: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+      if (type === 'popstate') handlers.add(fn);
+      else win.addEventListener(type, fn, options);
+    }) as Window['addEventListener'],
+    removeEventListener: ((type: string, fn: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions) => {
+      if (type === 'popstate') handlers.delete(fn);
+      else win.removeEventListener(type, fn, options);
+    }) as Window['removeEventListener'],
+    history: win.history,
+    location: win.location,
+  };
+}
+
+const guardWindow = typeof window === 'undefined' ? undefined : earlyPopWindow(window);
+
 export interface LeaveGuard {
   /** A move is being held back, waiting for the user's answer. */
   blocked: boolean;
@@ -226,7 +261,7 @@ export function useLeaveGuard(when: boolean, shouldBlock?: (to: LeaveTarget | nu
     if (!when) return;
     const guard = installLeaveGuard(
       navigator as unknown as GuardedNavigator,
-      typeof window === 'undefined' ? undefined : window,
+      guardWindow,
       {
         shouldBlock: (to) => filter.current?.(to) ?? true,
         onAttempt: (proceed) => {

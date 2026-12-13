@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { installLeaveGuard, type GuardWindow, type LeaveTarget } from '../useLeaveGuard';
+import { earlyPopWindow, installLeaveGuard, type GuardWindow, type LeaveTarget } from '../useLeaveGuard';
 
 const makeNavigator = () => {
   const calls: unknown[][] = [];
@@ -244,5 +244,44 @@ describe('installLeaveGuard: the browser', () => {
     guard.release();
     // Only the router's own listener is left.
     expect(browser.listeners.map((l) => l.type)).toEqual(['popstate']);
+  });
+});
+
+describe('earlyPopWindow', () => {
+  /** A window that calls `popstate` listeners in the order they were added, as browsers do. */
+  function orderedWindow() {
+    const listeners: ((event: Event) => void)[] = [];
+    return {
+      win: {
+        addEventListener: (_type: string, fn: (event: Event) => void) => void listeners.push(fn),
+        removeEventListener: () => undefined,
+        history: { state: null, go: () => undefined },
+        location: { pathname: '/', search: '' },
+      } as unknown as Window,
+      pop() {
+        let stopped = false;
+        const event = { stopImmediatePropagation: () => (stopped = true) } as unknown as Event;
+        for (const fn of [...listeners]) if (!stopped) fn(event);
+      },
+    };
+  }
+
+  it('lets a guard added after the router hear a history move before it', () => {
+    const { win, pop } = orderedWindow();
+    const early = earlyPopWindow(win);
+    const heard: string[] = [];
+    win.addEventListener('popstate', () => heard.push('router'));
+
+    const guard = (event: Event) => {
+      heard.push('guard');
+      event.stopImmediatePropagation();
+    };
+    early.addEventListener('popstate', guard, true);
+    pop();
+    expect(heard).toEqual(['guard']);
+
+    early.removeEventListener('popstate', guard, true);
+    pop();
+    expect(heard).toEqual(['guard', 'router']);
   });
 });
