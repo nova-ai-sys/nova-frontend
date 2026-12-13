@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router-dom'
+import { BrowserRouter, MemoryRouter } from 'react-router-dom'
 import './index.css'
 import App from './App'
 import { LanguageProvider } from '@/lib/i18n'
@@ -13,6 +13,18 @@ initScrollbars();
 // index.html already picked the theme before the first paint; this brings the
 // store in line with it and sets the browser chrome colour.
 applyTheme(getThemeState().resolved);
+
+/**
+ * Installed to the home screen, NOVA runs as a standalone app, and there the
+ * address bar is not navigation the user asked for: on iOS a URL change in
+ * standalone mode pulls Safari's toolbar back over the app, and a history
+ * entry per chat makes the back gesture walk through past conversations. So
+ * the installed app keeps its location in memory; a browser tab keeps real
+ * URLs, which is what makes reload and links work.
+ */
+const standalone =
+  window.matchMedia?.('(display-mode: standalone)').matches ||
+  (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
 const rootCrashFallback = (
   <div className="flex h-screen flex-col items-center justify-center gap-4 bg-canvas px-6 text-center">
@@ -32,17 +44,23 @@ const rootCrashFallback = (
   </div>
 );
 
+const app = (
+  <LanguageProvider>
+    {/* Honour "reduce motion" for every framer-motion animation at once. */}
+    <MotionConfig reducedMotion="user">
+      <App />
+    </MotionConfig>
+  </LanguageProvider>
+);
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary label="root" fallback={rootCrashFallback}>
-      <BrowserRouter>
-        <LanguageProvider>
-          {/* Honour "reduce motion" for every framer-motion animation at once. */}
-          <MotionConfig reducedMotion="user">
-            <App />
-          </MotionConfig>
-        </LanguageProvider>
-      </BrowserRouter>
+      {standalone ? (
+        <MemoryRouter initialEntries={[window.location.pathname + window.location.search]}>{app}</MemoryRouter>
+      ) : (
+        <BrowserRouter>{app}</BrowserRouter>
+      )}
     </ErrorBoundary>
   </StrictMode>,
 )

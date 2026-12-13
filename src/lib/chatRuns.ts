@@ -284,6 +284,20 @@ function patch(sessionId: string, changes: Partial<ChatRun>): void {
   emit(sessionId);
 }
 
+/**
+ * The project a chat is started in, by session.
+ *
+ * Only the first message needs it — it is what files a new conversation under
+ * its project — but it is sent with every message of that session, which is
+ * harmless and saves tracking which send was the first.
+ */
+const sessionProjects = new Map<string, string>();
+
+export function setSessionProject(sessionId: string, projectId: string | null): void {
+  if (projectId) sessionProjects.set(sessionId, projectId);
+  else sessionProjects.delete(sessionId);
+}
+
 export function getRun(sessionId: string): ChatRun {
   return runs.get(sessionId) ?? IDLE_RUN;
 }
@@ -520,6 +534,7 @@ async function runStream(sessionId: string, content: string): Promise<void> {
         onCancelled: () => patch(sessionId, { statusMessage: null, plan: [], taskStates: {} }),
       },
       controller.signal,
+      { projectId: sessionProjects.get(sessionId) ?? null },
     );
   } catch (e) {
     if (!(e instanceof DOMException && e.name === 'AbortError')) {

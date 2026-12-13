@@ -1,14 +1,12 @@
-export function WelcomeScreen() {
+import { useI18n } from '@/lib/i18n';
+import { greetingKey } from '@/lib/greeting';
+
+/** What an empty chat opens with: a different line each time, nothing else. */
+export function WelcomeScreen({ sessionId }: { sessionId: string }) {
+  const { t } = useI18n();
   return (
-    <div className="flex flex-col items-center gap-4 px-4">
-      <h1 className="text-2xl font-bold tracking-tight text-fg">
-        {'> '}
-        <span className="text-accent-text">NOVA</span>
-        <span className="animate-pulse text-accent-text">_</span>
-      </h1>
-      <p className="text-xs text-fg-subtle">
-        Neural Orchestration &amp; Virtual Agent
-      </p>
-    </div>
+    <h1 className="text-balance px-4 text-center text-3xl font-semibold tracking-tight text-fg md:text-4xl">
+      {t(greetingKey(sessionId))}
+    </h1>
   );
 }

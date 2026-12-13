@@ -1,6 +1,66 @@
-import type { AuthorizeUrlResponse, ConnectionListResponse, GitHubManifestResponse, DocumentDeleteResponse, DocumentInfo, DocumentListResponse, EpisodeListResponse, FactListResponse, HistoryResponse, MemoryClearResponse, OllamaCatalogModel, OllamaModel, OllamaStatus, PendingAction, ProviderTestResult, PullProgress, ScheduledTask, ScheduledTaskListResponse, SessionSummary, SettingsData, StreamEvent, StreamReplanEvent, StreamTaskEndEvent, StreamTaskRetryEvent, SystemMetrics, TaskExecutionListResponse, ToolInfo } from './types';
+import type { AutomationTemplate, BrainGraph, BrainSearchResult, BrainStatus, DeviceFlowStart, DeviceFlowStatus, Note, NoteSummary, ParsedAutomation, Project, ProjectDocument, RemoteFile, Review, Schedule, AuthorizeUrlResponse, ConnectionListResponse, GitHubManifestResponse, HistoryResponse, OllamaCatalogModel, OllamaModel, OllamaStatus, PendingAction, ProviderTestResult, PullProgress, ScheduledTask, ScheduledTaskListResponse, SessionSummary, SettingsData, StreamEvent, StreamReplanEvent, StreamTaskEndEvent, StreamTaskRetryEvent, SystemMetrics, TaskExecutionListResponse, ToolInfo } from './types';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
+
+/* ── Errors ───────────────────────────────────────────────── */
+
+/** A response the API answered with an error status. */
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(status: number, detail: string) {
+    super(detail);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+/**
+ * Whether a failure means "this endpoint is not there" rather than "this
+ * request was wrong": the API is down, still starting, or older than the
+ * interface. Screens use it to fall back to an empty state instead of an error.
+ */
+export function isUnavailable(err: unknown): boolean {
+  if (err instanceof ApiError) return [404, 405, 501, 502, 503, 504].includes(err.status);
+  // `fetch` rejects with a TypeError when the network itself fails.
+  return err instanceof TypeError;
+}
+
+/** The message worth showing for a failure. */
+export function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof ApiError && err.message ? err.message : fallback;
+}
+
+/** JSON request against `/api/v1`. Throws `ApiError` with the API's `detail`. */
+async function request<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
+  const { json, ...rest } = init ?? {};
+  const res = await fetch(`${API_BASE}/api/v1${path}`, {
+    ...rest,
+    ...(json !== undefined
+      ? { headers: { 'Content-Type': 'application/json', ...rest.headers }, body: JSON.stringify(json) }
+      : {}),
+  });
+  if (!res.ok) {
+    let detail = '';
+    try {
+      const body = (await res.json()) as { detail?: unknown };
+      detail = typeof body.detail === 'string' ? body.detail : '';
+    } catch {
+      /* not JSON — the status is all there is */
+    }
+    throw new ApiError(res.status, detail);
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+function query(params: Record<string, string | number | boolean | null | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') search.set(key, String(value));
+  }
+  const text = search.toString();
+  return text ? `?${text}` : '';
+}
 
 export async function listSessions(): Promise<SessionSummary[]> {
   const res = await fetch(`${API_BASE}/api/v1/chat/history`);
@@ -34,11 +94,12 @@ export async function stopGeneration(sessionId: string): Promise<boolean> {
   }
 }
 
-export async function clearHistory(sessionId: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/v1/chat/history/${encodeURIComponent(sessionId)}`, {
-    method: 'DELETE',
-  });
-  if (!res.ok) throw new Error(`API error ${res.status}`);
+/**
+ * Delete a chat. With `forget`, NOVA also deletes the conversation note and
+ * the memories it derived from it.
+ */
+export async function deleteChat(sessionId: string, forget: boolean): Promise<void> {
+  await request(`/chat/history/${encodeURIComponent(sessionId)}${query({ forget })}`, { method: 'DELETE' });
 }
 
 /* ── Server-sent events ───────────────────────────────────── */
@@ -106,11 +167,16 @@ export async function sendMessageStream(
     onCancelled?: () => void;
   },
   signal?: AbortSignal,
+  options?: { projectId?: string | null },
 ): Promise<void> {
   const res = await fetch(`${API_BASE}/api/v1/chat/stream`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, session_id: sessionId }),
+    body: JSON.stringify({
+      message,
+      session_id: sessionId,
+      ...(options?.projectId ? { project_id: options.projectId } : {}),
+    }),
     signal,
   });
 
@@ -277,72 +343,6 @@ export async function getSystemMetrics(signal?: AbortSignal): Promise<SystemMetr
   return res.json() as Promise<SystemMetrics>;
 }
 
-/* ── Memory ───────────────────────────────────────────────── */
-
-export async function getMemoryFacts(): Promise<FactListResponse> {
-  const res = await fetch(`${API_BASE}/api/v1/memory/facts`);
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  return res.json() as Promise<FactListResponse>;
-}
-
-export async function clearMemoryFacts(): Promise<MemoryClearResponse> {
-  const res = await fetch(`${API_BASE}/api/v1/memory/facts`, { method: 'DELETE' });
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  return res.json() as Promise<MemoryClearResponse>;
-}
-
-export async function getMemoryEpisodes(
-  limit = 50,
-  offset = 0,
-): Promise<EpisodeListResponse> {
-  const res = await fetch(
-    `${API_BASE}/api/v1/memory/episodes?limit=${limit}&offset=${offset}`,
-  );
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  return res.json() as Promise<EpisodeListResponse>;
-}
-
-export async function clearMemoryEpisodes(): Promise<MemoryClearResponse> {
-  const res = await fetch(`${API_BASE}/api/v1/memory/episodes`, { method: 'DELETE' });
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  return res.json() as Promise<MemoryClearResponse>;
-}
-
-/* ── Documents (RAG) ──────────────────────────────────────── */
-
-export async function uploadDocument(file: File): Promise<DocumentInfo> {
-  const form = new FormData();
-  form.append('file', file);
-  const res = await fetch(`${API_BASE}/api/v1/documents/upload`, {
-    method: 'POST',
-    body: form,
-  });
-  if (!res.ok) {
-    const detail = await res.text();
-    throw new Error(`Upload failed: ${detail}`);
-  }
-  return res.json() as Promise<DocumentInfo>;
-}
-
-export async function getDocuments(status?: string): Promise<DocumentListResponse> {
-  const params = status ? `?status=${status}` : '';
-  const res = await fetch(`${API_BASE}/api/v1/documents${params}`);
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  return res.json() as Promise<DocumentListResponse>;
-}
-
-export async function getDocument(id: string): Promise<DocumentInfo> {
-  const res = await fetch(`${API_BASE}/api/v1/documents/${id}`);
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  return res.json() as Promise<DocumentInfo>;
-}
-
-export async function deleteDocument(id: string): Promise<DocumentDeleteResponse> {
-  const res = await fetch(`${API_BASE}/api/v1/documents/${id}`, { method: 'DELETE' });
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  return res.json() as Promise<DocumentDeleteResponse>;
-}
-
 /* ── Scheduler ────────────────────────────────────────────── */
 
 export async function getScheduledTasks(): Promise<ScheduledTaskListResponse> {
@@ -354,8 +354,11 @@ export async function getScheduledTasks(): Promise<ScheduledTaskListResponse> {
 export async function createScheduledTask(data: {
   name: string;
   prompt: string;
-  trigger_type: string;
-  trigger_args: Record<string, unknown>;
+  /** The old trigger fields; leave them out when sending a `schedule`. */
+  trigger_type?: string;
+  trigger_args?: Record<string, unknown>;
+  /** The schedule in plain terms (see `Schedule`). */
+  schedule?: Schedule;
   enabled?: boolean;
 }): Promise<ScheduledTask> {
   const res = await fetch(`${API_BASE}/api/v1/scheduler/tasks`, {
@@ -496,3 +499,145 @@ async function resolveAction(id: string, verb: 'confirm' | 'cancel'): Promise<Pe
 
 export const confirmAction = (id: string) => resolveAction(id, 'confirm');
 export const cancelAction = (id: string) => resolveAction(id, 'cancel');
+
+/* ── Projects ─────────────────────────────────────────────── */
+
+export async function listProjects(): Promise<Project[]> {
+  return (await request<{ projects: Project[] }>('/projects')).projects;
+}
+
+export const createProject = (data: { name: string; color?: string | null }) =>
+  request<Project>('/projects', { method: 'POST', json: data });
+
+export const updateProject = (
+  id: string,
+  data: { name?: string; color?: string | null; instructions?: string },
+) => request<Project>(`/projects/${encodeURIComponent(id)}`, { method: 'PATCH', json: data });
+
+/** With `forget`, the project's area of the brain is deleted too. */
+export const deleteProject = (id: string, forget: boolean) =>
+  request<{ deleted: boolean }>(`/projects/${encodeURIComponent(id)}${query({ forget })}`, { method: 'DELETE' });
+
+/** Put a chat in a project, or take it out with `null`. */
+export const setChatProject = (sessionId: string, projectId: string | null) =>
+  request<{ session_id: string; project_id: string | null }>(
+    `/chat/history/${encodeURIComponent(sessionId)}/project`,
+    { method: 'PUT', json: { project_id: projectId } },
+  );
+
+/* ── Project documents ────────────────────────────────────── */
+
+export async function listProjectDocuments(projectId: string): Promise<ProjectDocument[]> {
+  const data = await request<{ documents: ProjectDocument[] }>(
+    `/projects/${encodeURIComponent(projectId)}/documents`,
+  );
+  return data.documents;
+}
+
+export function uploadProjectDocument(projectId: string, file: File): Promise<ProjectDocument> {
+  const form = new FormData();
+  form.append('file', file);
+  return request<ProjectDocument>(`/projects/${encodeURIComponent(projectId)}/documents`, {
+    method: 'POST',
+    body: form,
+  });
+}
+
+/** Add a file that stays in Google Drive or OneDrive: NOVA keeps a reference, not a copy. */
+export const addRemoteProjectDocument = (
+  projectId: string,
+  provider: 'google' | 'microsoft',
+  fileId: string,
+) =>
+  request<ProjectDocument>(`/projects/${encodeURIComponent(projectId)}/documents/remote`, {
+    method: 'POST',
+    json: { provider, file_id: fileId },
+  });
+
+export const deleteProjectDocument = (projectId: string, documentId: string) =>
+  request<{ deleted: boolean }>(
+    `/projects/${encodeURIComponent(projectId)}/documents/${encodeURIComponent(documentId)}`,
+    { method: 'DELETE' },
+  );
+
+export async function listRemoteFiles(
+  provider: 'google' | 'microsoft',
+  q: string,
+  signal?: AbortSignal,
+): Promise<RemoteFile[]> {
+  const data = await request<{ files: RemoteFile[] }>(`/connections/${provider}/files${query({ q })}`, { signal });
+  return data.files;
+}
+
+/* ── Brain ────────────────────────────────────────────────── */
+
+export async function listNotes(filter: { project?: string | null; type?: string | null } = {}): Promise<NoteSummary[]> {
+  return (await request<{ notes: NoteSummary[] }>(`/brain/notes${query(filter)}`)).notes;
+}
+
+export const getNote = (path: string) => request<Note>(`/brain/note${query({ path })}`);
+
+/**
+ * Write a note. Send the `mtime` the note was read with: the API answers 409
+ * when the file changed on disk in the meantime. Omit it to create a note.
+ */
+export const saveNote = (data: { path: string; body: string; meta?: Record<string, unknown>; mtime?: string }) =>
+  request<Note>('/brain/note', { method: 'PUT', json: data });
+
+export const renameNote = (path: string, newPath: string) =>
+  request<Note>('/brain/note/rename', { method: 'POST', json: { path, new_path: newPath } });
+
+export const deleteNote = (path: string) =>
+  request<{ deleted: boolean }>(`/brain/note${query({ path })}`, { method: 'DELETE' });
+
+export const getBrainGraph = (project?: string | null) =>
+  request<BrainGraph>(`/brain/graph${query({ project })}`);
+
+export async function searchBrain(
+  q: string,
+  options: { project?: string | null; limit?: number; signal?: AbortSignal } = {},
+): Promise<BrainSearchResult[]> {
+  const data = await request<{ results: BrainSearchResult[] }>(
+    `/brain/search${query({ q, project: options.project, limit: options.limit })}`,
+    { signal: options.signal },
+  );
+  return data.results;
+}
+
+export const reindexBrain = () => request<{ notes: number }>('/brain/reindex', { method: 'POST' });
+
+export const getBrainStatus = () => request<BrainStatus>('/brain/status');
+
+/* ── Review panel ─────────────────────────────────────────── */
+
+export const listReviews = (status: 'open' | 'resolved' | 'dismissed' = 'open') =>
+  request<{ reviews: Review[]; open: number }>(`/brain/reviews${query({ status })}`);
+
+export const resolveReview = (id: string, comment: string) =>
+  request<Review>(`/brain/reviews/${encodeURIComponent(id)}/resolve`, { method: 'POST', json: { comment } });
+
+export const dismissReview = (id: string) =>
+  request<Review>(`/brain/reviews/${encodeURIComponent(id)}/dismiss`, { method: 'POST' });
+
+export const scanReviews = () => request<{ started: boolean }>('/brain/reviews/scan', { method: 'POST' });
+
+/* ── One-click sign-in ────────────────────────────────────── */
+
+export const startGitHubDeviceFlow = () =>
+  request<DeviceFlowStart>('/connections/github/device', { method: 'POST' });
+
+export async function getGitHubDeviceStatus(): Promise<DeviceFlowStatus> {
+  return (await request<{ status: DeviceFlowStatus }>('/connections/github/device/status')).status;
+}
+
+/* ── Automations ──────────────────────────────────────────── */
+
+/** Turn a description into a schedule. Nothing is created: the interface confirms first. */
+export const parseAutomation = (text: string, timezone: string) =>
+  request<ParsedAutomation>('/scheduler/parse', { method: 'POST', json: { text, timezone } });
+
+/** Ready-made automations, in the interface's language. */
+export async function getAutomationTemplates(lang: string): Promise<AutomationTemplate[]> {
+  const data = await request<{ templates: AutomationTemplate[] }>(`/scheduler/templates${query({ lang })}`);
+  return data.templates;
+}

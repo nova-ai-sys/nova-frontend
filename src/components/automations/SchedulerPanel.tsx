@@ -12,7 +12,6 @@ import {
   ChevronDown,
   History,
 } from 'lucide-react';
-import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { useI18n } from '@/lib/i18n';
 import {
@@ -431,12 +430,9 @@ function NewTaskForm({ onCreated, onCancel }: { onCreated: () => void; onCancel:
 
 /* ── Main panel ───────────────────────────────────────────── */
 
-interface SchedulerPanelProps {
-  open: boolean;
-  onClose: () => void;
-}
-
-export function SchedulerPanel({ open, onClose }: SchedulerPanelProps) {
+/** The body of the section; the page around it supplies the title. */
+export function SchedulerPanel() {
+  const open = true;
   const { t } = useI18n();
   const [tasks, setTasks] = useState<ScheduledTask[]>([]);
   const [loading, setLoading] = useState(false);
@@ -480,8 +476,8 @@ export function SchedulerPanel({ open, onClose }: SchedulerPanelProps) {
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={t('sched.title')}>
-      <div className="max-h-[60vh] space-y-4 overflow-y-auto scrollbar-thin">
+    <div>
+      <div className="space-y-4 overflow-y-auto scrollbar-thin">
         {/* Actions bar */}
         <div className="flex items-center justify-between">
           <h3 className="flex items-center gap-1.5 text-xs font-medium text-fg-muted">
@@ -537,6 +533,6 @@ export function SchedulerPanel({ open, onClose }: SchedulerPanelProps) {
           </div>
         )}
       </div>
-    </Modal>
+    </div>
   );
 }

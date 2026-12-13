@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, type DragEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Upload, RotateCcw, DatabaseZap, ChevronDown } from 'lucide-react';
+import { Upload, RotateCcw, DatabaseZap, ChevronDown, FolderKanban } from 'lucide-react';
 import { ChatMessage } from './ChatMessage';
 import { ChatInput } from './ChatInput';
 import { WelcomeScreen } from './WelcomeScreen';
@@ -15,6 +15,8 @@ import { useI18n } from '@/lib/i18n';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { isSupported, readFile, type FileReadResult } from '@/lib/fileUtils';
 import type { AgentPlanTask, ToolInfo } from '@/lib/types';
+import { projectColour, type WorkspaceProject } from '@/lib/projects';
+import { Spinner } from '@/components/ui/Spinner';
 
 /** Rotating placeholder text for the plain (non-orchestrated) waiting state —
  * there is no per-step diagram to look at there, so the copy itself has to
@@ -37,32 +39,6 @@ function useCyclingText(phrases: string[], active: boolean, intervalMs = 2800): 
   return phrases[index];
 }
 
-/**
- * Frosted strip under the status bar / dynamic island.
- *
- * A solid bar would just be a black shelf the chat starts below. This instead
- * lets the conversation scroll right up to the top edge and dissolve behind the
- * island: the blur is strongest against the hardware and fades to nothing a
- * little below it, so a message travelling up goes soft before it disappears.
- *
- * Phones only — `env(safe-area-inset-top)` is 0 everywhere else, which would
- * leave a zero-height element blurring nothing.
- */
-function TopScrim() {
-  return (
-    <div
-      aria-hidden
-      className="pointer-events-none absolute inset-x-0 top-0 z-20 hidden h-[calc(env(safe-area-inset-top)+1.5rem)] backdrop-blur-md max-md:block"
-      style={{
-        // The mask is what makes it a fade rather than an edge: fully opaque
-        // over the island, gone by the bottom of the strip.
-        maskImage: 'linear-gradient(to bottom, black 45%, transparent 100%)',
-        WebkitMaskImage: 'linear-gradient(to bottom, black 45%, transparent 100%)',
-      }}
-    />
-  );
-}
-
 /** The "back to the latest message" control, minus whatever surface it sits on. */
 function JumpButton({ size, label, onClick, className = '' }: {
   size: number;
@@ -77,7 +53,7 @@ function JumpButton({ size, label, onClick, className = '' }: {
       aria-label={label}
       title={label}
       style={{ width: size, height: size }}
-      className={`flex cursor-pointer items-center justify-center rounded-full text-accent-text transition-colors hover:text-accent-text ${className}`}
+      className={`flex cursor-pointer items-center justify-center rounded-full text-fg-muted transition-colors hover:text-fg ${className}`}
     >
       <ChevronDown className="h-5 w-5 md:h-4 md:w-4" />
     </button>
@@ -112,6 +88,8 @@ interface ChatAreaProps {
   onEditMessage: (id: string, newContent: string) => void;
   sessionId: string;
   onActionResolved?: () => void;
+  /** The project this conversation is filed under, if any. */
+  project?: WorkspaceProject | null;
 }
 
 export function ChatArea({
@@ -130,6 +108,7 @@ export function ChatArea({
   onEditMessage,
   sessionId,
   onActionResolved,
+  project,
 }: ChatAreaProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -285,24 +264,24 @@ export function ChatArea({
       <AnimatePresence>
         {isDragOver && (
           <motion.div
-            className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-canvas/90 backdrop-blur-sm"
+            className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-surface/90 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
           >
             <motion.div
-              className="flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-dashed border-accent bg-surface/80"
+              className="flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-dashed border-accent-text bg-accent-soft"
               animate={{ scale: [1, 1.05, 1] }}
               transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
             >
-              <Upload className="h-8 w-8 text-accent-text" />
+              <Upload className="h-8 w-8 text-accent-text" aria-hidden />
             </motion.div>
             <div className="text-center">
-              <p className="text-sm font-semibold text-accent-text">
+              <p className="text-base font-semibold text-fg">
                 {t('chat.dropFiles')}
               </p>
-              <p className="text-xs text-fg-subtle">
+              <p className="mt-1 text-sm text-fg-muted">
                 {t('chat.dropSub')}
               </p>
             </div>
@@ -320,38 +299,23 @@ export function ChatArea({
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.2 }}
           >
-            <NovaSparkle className="h-8 w-8 text-accent-text" thinking />
-            <div className="flex items-center gap-1.5">
-              {[0, 1, 2].map((i) => (
-                <motion.span
-                  key={i}
-                  className="h-1.5 w-1.5 rounded-full bg-accent"
-                  animate={{ opacity: [0.3, 1, 0.3] }}
-                  transition={{
-                    duration: 1,
-                    repeat: Infinity,
-                    delay: i * 0.2,
-                    ease: 'easeInOut',
-                  }}
-                />
-              ))}
-            </div>
+            <Spinner className="h-6 w-6" label={t('chat.loadingHistory')} />
           </motion.div>
         </div>
       ) : historyUnavailable && isEmpty && !isLoading ? (
         /* Session data unavailable */
         <div className="flex h-full flex-col items-center justify-center px-4 pb-6 max-md:px-3 max-md:pb-1.5">
           <motion.div
-            className="flex flex-col items-center gap-4 rounded-xl border border-line bg-surface/50 px-8 py-8"
+            className="flex flex-col items-center gap-4 rounded-2xl border border-line bg-muted px-8 py-8"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            <DatabaseZap className="h-8 w-8 text-fg-subtle" />
+            <DatabaseZap className="h-7 w-7 text-fg-muted" aria-hidden />
             <div className="text-center">
-              <p className="text-sm font-medium text-fg-muted">
+              <p className="text-sm font-medium text-fg">
                 {t('chat.sessionUnavailable')}
               </p>
-              <p className="mt-1.5 max-w-xs text-xs text-fg-subtle">
+              <p className="mt-1.5 max-w-xs text-sm text-fg-muted">
                 {t('chat.sessionUnavailableDesc')}
               </p>
             </div>
@@ -367,16 +331,20 @@ export function ChatArea({
           </div>
         </div>
       ) : isEmpty && !isLoading ? (
-        /* Welcome layout: title + input centered. On a phone the composer
-           drops to the bottom edge, where the thumb already is, and the NOVA
-           wordmark steps aside — the screen is too short to spend on a title
-           the sidebar already carries. */
-        <div className="flex h-full flex-col items-center justify-end px-4 pb-6 max-md:px-3 max-md:pb-1.5 md:justify-center">
-          <div className="mb-8 hidden -mt-16 md:block">
-            <WelcomeScreen />
+        /* An empty chat: a greeting and the composer, centred. On a phone the
+           composer drops to the bottom edge, where the thumb already is. */
+        <div className="welcome-backdrop flex h-full flex-col items-center px-4 pb-6 max-md:px-3 max-md:pb-2 md:justify-center">
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 md:mb-8 md:flex-none">
+            {project && (
+              <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-fg-muted">
+                <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: projectColour(project.color) }} />
+                {t('chat.inProject', { name: project.name })}
+              </p>
+            )}
+            <WelcomeScreen sessionId={sessionId} />
           </div>
 
-          <div className="w-full max-w-3xl">
+          <div className="w-full max-w-3xl md:mb-[12vh]">
             <ChatInput
               onSend={onSend}
               isLoading={isLoading}
@@ -384,23 +352,31 @@ export function ChatArea({
               externalFiles={droppedFiles}
               onExternalFilesConsumed={handleDroppedFilesConsumed}
             />
+            <p className="mt-3 hidden text-center text-xs text-fg-subtle md:block">{t('greet.hint')}</p>
           </div>
         </div>
       ) : (
         /* Chat layout: messages scrollable + input at bottom */
         <>
-          <TopScrim />
           {/* The phone's bottom padding is what the floating composer stands
               in — without it the last message would end up underneath it. */}
           <div
             ref={scrollerRef}
             onScroll={syncJumpToEnd}
-            className="chat-scroller flex-1 overflow-y-auto px-4 py-6 scrollbar-thin max-md:pb-36 max-md:pt-[calc(env(safe-area-inset-top)+1rem)]"
+            className="chat-scroller flex-1 overflow-y-auto px-4 py-6 scrollbar-thin max-md:pb-28"
           >
             {/* Wider than the message measure on purpose: bubbles cap
                 themselves at `MESSAGE_COLUMN_CLASS`, and the extra room is
                 what the agent flow diagram expands into. */}
-            <div className="mx-auto max-w-5xl space-y-4">
+            <div className="mx-auto max-w-5xl space-y-6">
+              {project && (
+                <div className={MESSAGE_COLUMN_CLASS}>
+                  <p className="inline-flex items-center gap-2 text-xs font-medium text-fg-subtle">
+                    <FolderKanban className="h-3.5 w-3.5" aria-hidden />
+                    {project.name}
+                  </p>
+                </div>
+              )}
               <AnimatePresence mode="popLayout">
                 {messages.map((msg, idx) => (
                   // One malformed message (e.g. non-string content that slipped
@@ -442,10 +418,10 @@ export function ChatArea({
 
                   {(streamingContent || streamingTools.length > 0 || fallbackWaitingText) && (
                     <div className={`flex gap-3 ${MESSAGE_COLUMN_CLASS}`}>
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-accent-text">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center text-accent-text">
                         <NovaSparkle className="h-5 w-5" thinking />
                       </div>
-                      <div className="min-w-0 max-w-[75%] space-y-2 rounded-xl border border-line bg-surface px-4 py-3">
+                      <div className="min-w-0 flex-1 space-y-2 pt-0.5" aria-live="polite" aria-busy="true">
                         {streamingTools.length > 0 && (
                           <div className="flex flex-wrap gap-1.5 pb-1">
                             {streamingTools.map((tool, i) => (
@@ -457,7 +433,7 @@ export function ChatArea({
                         {streamingContent ? (
                           <div className="text-fg">
                             <MarkdownRenderer content={streamingContent} />
-                            <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-accent/70" />
+                            <span aria-hidden className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-accent" />
                           </div>
                         ) : fallbackWaitingText ? (
                           <AnimatePresence mode="wait">
@@ -473,7 +449,7 @@ export function ChatArea({
                                 animate={{ opacity: [0.3, 1, 0.3] }}
                                 transition={{ duration: 1, repeat: Infinity, ease: 'easeInOut' }}
                               />
-                              <span className="text-xs text-fg-muted">{fallbackWaitingText}</span>
+                              <span className="text-sm text-fg-muted">{fallbackWaitingText}</span>
                             </motion.div>
                           </AnimatePresence>
                         ) : null}
@@ -485,14 +461,15 @@ export function ChatArea({
 
               {error && !isLoading && (
                 <motion.div
-                  className="mx-auto flex max-w-md items-center gap-3 rounded-lg border border-danger-line bg-danger-soft px-4 py-3"
+                  role="alert"
+                  className="mx-auto flex max-w-xl items-center gap-3 rounded-xl border border-danger-line bg-danger-soft px-4 py-3"
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                 >
-                  <span className="flex-1 text-xs text-danger-text">{error}</span>
+                  <span className="min-w-0 flex-1 break-words text-sm text-danger-text">{error}</span>
                   <button
                     onClick={onRetry}
-                    className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-danger-soft px-3 py-1.5 text-xs font-medium text-danger-text transition-colors hover:bg-danger-soft"
+                    className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-danger-line bg-surface px-3 py-1.5 text-sm font-medium text-danger-text transition-colors hover:border-danger-text"
                   >
                     <RotateCcw className="h-3 w-3" />
                     {t('chat.retry')}
@@ -510,7 +487,7 @@ export function ChatArea({
               edge, and the clearance the home bar needs is inside the bar —
               the scroller's own bottom padding above it, and the composer's
               rounded body, which keeps the controls off the hardware. */}
-          <div className="relative mx-auto w-full max-w-3xl px-4 pb-4 max-md:absolute max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:px-3 max-md:pb-1.5">
+          <div className="relative mx-auto w-full max-w-3xl px-4 pb-4 max-md:absolute max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:px-3 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
             {/* Anchored to the composer rather than to the scroll area, so it
                 rides above the input in both layouts — the phone's floating
                 one and the desktop's in-flow row. */}
@@ -530,7 +507,7 @@ export function ChatArea({
                     size={jumpButtonSize}
                     label={t('chat.jumpToEnd')}
                     onClick={jumpToEnd}
-                    className="border border-accent-line bg-surface/90 shadow-raised backdrop-blur-sm hover:border-accent-line hover:bg-muted"
+                    className="border border-line bg-raised shadow-raised hover:bg-muted"
                   />
                 </motion.div>
               )}

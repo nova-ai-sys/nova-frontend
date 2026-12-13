@@ -99,6 +99,8 @@ export interface SessionSummary {
   message_count: number;
   created_at: number; // epoch seconds
   updated_at: number; // epoch seconds
+  /** The project this chat belongs to, when it belongs to one. */
+  project_id?: string | null;
 }
 
 
@@ -138,6 +140,10 @@ export interface OllamaCatalogModel {
   provider: string;
   size_gb: number;
   downloaded: boolean;
+  /** Runs comfortably on this machine; null when NOVA cannot tell. */
+  fits?: boolean | null;
+  /** The one NOVA suggests for this machine. */
+  recommended?: boolean;
 }
 
 export interface ProviderModel {
@@ -271,65 +277,6 @@ export type StreamEvent =
   | StreamErrorEvent
   | StreamStatusEvent;
 
-/* ── Memory ──────────────────────────────────────────────── */
-
-export interface MemoryFact {
-  id: number | null;
-  key: string;
-  value: string;
-  source_session: string | null;
-  confidence: number;
-  updated_at: string | null;
-}
-
-export interface EpisodicMemory {
-  id: number | null;
-  session_id: string;
-  summary: string;
-  key_topics: string[];
-  message_count: number;
-  created_at: string | null;
-}
-
-export interface FactListResponse {
-  facts: MemoryFact[];
-  count: number;
-}
-
-export interface EpisodeListResponse {
-  episodes: EpisodicMemory[];
-  count: number;
-}
-
-export interface MemoryClearResponse {
-  deleted_count: number;
-  message: string;
-}
-
-/* ── Documents (RAG) ─────────────────────────────────────── */
-
-export interface DocumentInfo {
-  id: string;
-  name: string;
-  file_type: string;
-  size_bytes: number;
-  chunk_count: number;
-  status: string;
-  error_message: string | null;
-  created_at: string | null;
-  updated_at: string | null;
-}
-
-export interface DocumentListResponse {
-  documents: DocumentInfo[];
-  count: number;
-}
-
-export interface DocumentDeleteResponse {
-  deleted: boolean;
-  message: string;
-}
-
 /* ── Scheduler ───────────────────────────────────────────── */
 
 export interface ScheduledTask {
@@ -343,6 +290,48 @@ export interface ScheduledTask {
   updated_at: string | null;
   last_run_at: string | null;
   next_run_at: string | null;
+  /** The schedule in plain terms — what the interface edits instead of cron. */
+  schedule?: Schedule | null;
+  /** When it runs next (ISO). Newer name for `next_run_at`. */
+  next_run?: string | null;
+  /** The schedule as a sentence, e.g. "Every Friday at 09:00". */
+  human?: string | null;
+}
+
+export type ScheduleKind = 'once' | 'daily' | 'weekly' | 'monthly' | 'interval';
+
+/** A schedule without cron. Which fields matter depends on `kind`. */
+export interface Schedule {
+  kind: ScheduleKind;
+  /** "HH:MM", 24-hour — daily, weekly and monthly. */
+  time?: string;
+  /** Weekdays, 0 = Monday — weekly. */
+  days?: number[];
+  /** 1–31 — monthly. */
+  day_of_month?: number;
+  /** interval. */
+  every_minutes?: number;
+  /** ISO date-time — once. */
+  at?: string;
+}
+
+/** A ready-made automation the user can start from. */
+export interface AutomationTemplate {
+  id: string;
+  name: string;
+  prompt: string;
+  schedule: Schedule;
+  human: string;
+  /** Connections it needs to be useful, e.g. `["google"]`. */
+  requires: string[];
+}
+
+/** What NOVA understood from a description of an automation. Nothing is created yet. */
+export interface ParsedAutomation {
+  name: string;
+  prompt: string;
+  schedule: Schedule;
+  human: string;
 }
 
 export interface ScheduledTaskListResponse {
@@ -394,6 +383,35 @@ export interface ConnectionStatus {
   console_url: string;
   /** NOVA can register the app automatically (GitHub only). */
   supports_auto_setup: boolean;
+  /**
+   * How one-click sign-in works for this provider: a popup (`pkce`), a code
+   * typed at the provider (`device`), or not at all until the user registers
+   * their own application (`setup_required`). Absent on an older API.
+   */
+  sign_in?: SignInMethod;
+}
+
+export type SignInMethod = 'pkce' | 'device' | 'setup_required';
+
+/** A GitHub device-flow sign-in in progress. */
+export interface DeviceFlowStart {
+  user_code: string;
+  verification_uri: string;
+  /** Seconds until the code stops working. */
+  expires_in: number;
+  /** Seconds to wait between status checks. */
+  interval: number;
+}
+
+export type DeviceFlowStatus = 'pending' | 'connected' | 'expired' | 'denied';
+
+/** A file in a connected drive, offered for adding to a project. */
+export interface RemoteFile {
+  id: string;
+  name: string;
+  mime: string;
+  modified: string | null;
+  url: string | null;
 }
 
 export interface ConnectionListResponse {
@@ -524,4 +542,118 @@ export interface PendingAction {
   created_at: string;
   resolved_at: string | null;
   result: string | null;
+}
+
+/* ── Projects ─────────────────────────────────────────────── */
+
+export interface Project {
+  id: string;
+  name: string;
+  slug: string;
+  /** A palette key from `lib/projects` or any CSS colour; null for the default. */
+  color: string | null;
+  /** Instructions NOVA follows in every chat of this project. */
+  instructions: string;
+  created_at: string;
+  chat_count: number;
+  document_count: number;
+}
+
+export type ProjectDocumentKind = 'upload' | 'drive' | 'onedrive';
+export type ProjectDocumentStatus = 'ready' | 'missing' | 'error';
+
+export interface ProjectDocument {
+  id: string;
+  project_id: string;
+  name: string;
+  kind: ProjectDocumentKind;
+  mime: string;
+  size: number;
+  chunks: number;
+  /** The brain note holding this document's text. */
+  note_path: string;
+  source_url: string | null;
+  status: ProjectDocumentStatus;
+  added_at: string;
+}
+
+/* ── Brain ────────────────────────────────────────────────── */
+
+export type NoteType =
+  | 'profile'
+  | 'instructions'
+  | 'memory'
+  | 'conversation'
+  | 'project'
+  | 'document'
+  | 'context'
+  | 'resolution'
+  | 'note';
+
+export interface NoteSummary {
+  /** Vault-relative, forward slashes, ends in `.md`. */
+  path: string;
+  title: string;
+  type: NoteType;
+  project: string | null;
+  updated: string | null;
+}
+
+export interface Note {
+  path: string;
+  title: string;
+  type: NoteType;
+  project: string | null;
+  meta: Record<string, unknown>;
+  body: string;
+  /** Opaque version token: send it back on save to detect a change on disk. */
+  mtime: string;
+}
+
+export interface BrainGraphNode {
+  /** The note's path. */
+  id: string;
+  title: string;
+  type: NoteType;
+  project: string | null;
+}
+
+export interface BrainGraph {
+  nodes: BrainGraphNode[];
+  edges: { source: string; target: string }[];
+}
+
+export interface BrainSearchResult {
+  path: string;
+  title: string;
+  snippet: string;
+  score: number;
+}
+
+export interface BrainStatus {
+  /** Where the vault lives on disk. */
+  path: string;
+  notes: number;
+  available: boolean;
+}
+
+/* ── Review panel ─────────────────────────────────────────── */
+
+export type ReviewStatus = 'open' | 'resolved' | 'dismissed';
+
+export interface ReviewSource {
+  path: string;
+  title: string;
+  excerpt: string;
+}
+
+/** An inconsistency an agent found between notes, waiting for the user's word. */
+export interface Review {
+  id: string;
+  status: ReviewStatus;
+  summary: string;
+  sources: ReviewSource[];
+  comment: string | null;
+  created_at: string;
+  resolved_at: string | null;
 }

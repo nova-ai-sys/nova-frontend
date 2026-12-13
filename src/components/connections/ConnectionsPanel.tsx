@@ -8,7 +8,6 @@ import {
   LogOut,
   Settings2,
 } from 'lucide-react';
-import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { GoogleIcon, MicrosoftIcon, GitHubIcon } from '@/components/ui/BrandIcons';
 import { ProviderSetup } from '@/components/connections/ProviderSetup';
@@ -165,12 +164,9 @@ function ProviderCard({ conn, busy, onConnect, onDisconnect, onSetup }: Provider
 
 /* ── Main panel ───────────────────────────────────────────── */
 
-interface ConnectionsPanelProps {
-  open: boolean;
-  onClose: () => void;
-}
-
-export function ConnectionsPanel({ open, onClose }: ConnectionsPanelProps) {
+/** The body of the section; the page around it supplies the title. */
+export function ConnectionsPanel() {
+  const open = true;
   const { t, lang } = useI18n();
   // Shared with the sidebar, so connecting here re-tints its service marks.
   const { connections, refresh } = useConnections();
@@ -261,21 +257,21 @@ export function ConnectionsPanel({ open, onClose }: ConnectionsPanelProps) {
 
   if (setupTarget) {
     return (
-      <Modal open={open} onClose={onClose} title={t('conn.title')}>
-        <div className="max-h-[60vh] overflow-y-auto scrollbar-thin">
+      <div>
+        <div className="overflow-y-auto scrollbar-thin">
           <ProviderSetup
             conn={setupTarget}
             onBack={() => setSetupProvider(null)}
             onChanged={load}
           />
         </div>
-      </Modal>
+      </div>
     );
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={t('conn.title')}>
-      <div className="max-h-[60vh] space-y-3 overflow-y-auto scrollbar-thin">
+    <div>
+      <div className="space-y-3 overflow-y-auto scrollbar-thin">
         <div className="flex items-center justify-between">
           <h3 className="flex items-center gap-1.5 text-xs font-medium text-fg-muted">
             <Plug className="h-3.5 w-3.5 text-accent-text" />
@@ -313,6 +309,6 @@ export function ConnectionsPanel({ open, onClose }: ConnectionsPanelProps) {
           )}
         </div>
       </div>
-    </Modal>
+    </div>
   );
 }

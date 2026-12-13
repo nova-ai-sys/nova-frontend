@@ -1,6 +1,15 @@
 import { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { AppShell } from '@/components/layout/AppShell';
 import { ChatPage } from '@/pages/ChatPage';
+import { ProjectsPage } from '@/components/projects/ProjectsPage';
+import { ProjectPage } from '@/components/projects/ProjectPage';
+import { BrainPage } from '@/components/brain/BrainPage';
+import { ReviewPage } from '@/components/review/ReviewPage';
+import { AutomationsPage } from '@/components/automations/AutomationsPage';
+import { ConnectionsPage } from '@/components/connections/ConnectionsPage';
+import { PersonalisationPage } from '@/components/personalisation/PersonalisationPage';
+import { SettingsPage } from '@/components/settings/SettingsPage';
 import { Spinner } from '@/components/ui/Spinner';
 
 /**
@@ -30,15 +39,29 @@ function DocsRoute() {
 export default function App() {
   return (
     <Routes>
-      {/* A chat that has not been started yet has no id to put in the URL, so
-          it lives at /new-chat until the first message is sent. `/` and
-          `/chat` are the same thing by another name. */}
+      {/* Everything inside the shell shares the sidebar. One section per
+          route, each owned by one folder under `components/`. */}
+      <Route element={<AppShell />}>
+        {/* A chat that has not been started yet has no id to put in the URL,
+            so it lives at /new-chat until the first message is sent. */}
+        <Route path="/new-chat" element={<ChatPage />} />
+        <Route path="/chat/:sessionId" element={<ChatPage />} />
+        <Route path="/projects" element={<ProjectsPage />} />
+        <Route path="/projects/:projectId" element={<ProjectPage />} />
+        <Route path="/brain" element={<BrainPage />} />
+        <Route path="/review" element={<ReviewPage />} />
+        <Route path="/automations" element={<AutomationsPage />} />
+        <Route path="/connections" element={<ConnectionsPage />} />
+        <Route path="/personalisation" element={<PersonalisationPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/settings/:tab" element={<SettingsPage />} />
+      </Route>
+
       <Route path="/" element={<Navigate to="/new-chat" replace />} />
       <Route path="/chat" element={<Navigate to="/new-chat" replace />} />
-      <Route path="/new-chat" element={<ChatPage />} />
-      <Route path="/chat/:sessionId" element={<ChatPage />} />
       <Route path="/docs" element={<Navigate to="/docs/setup" replace />} />
       <Route path="/docs/:slug" element={<DocsRoute />} />
+      <Route path="*" element={<Navigate to="/new-chat" replace />} />
     </Routes>
   );
 }

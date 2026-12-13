@@ -7,6 +7,7 @@ import { ToolBadge } from './ToolBadge';
 import { TokenCounter } from './TokenCounter';
 import { AgentFlow, MESSAGE_COLUMN_CLASS, type TaskStateInfo } from './AgentFlowLive';
 import type { AgentPlanTask, TokenUsage } from '@/lib/types';
+import { useI18n } from '@/lib/i18n';
 
 /** Editing a long message grows the textarea up to this many lines; past that
  *  it scrolls instead of pushing the rest of the conversation down the page. */
@@ -38,6 +39,7 @@ export function ChatMessage({
   taskStates,
 }: ChatMessageProps) {
   const isUser = role === 'user';
+  const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const [editValue, setEditValue] = useState(content);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -115,7 +117,7 @@ export function ChatMessage({
       <div className={`flex gap-3 ${MESSAGE_COLUMN_CLASS} ${isUser ? 'flex-row-reverse' : 'flex-row'}`}>
         {/* Avatar – assistant only */}
         {!isUser && (
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-accent-text">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center text-accent-text" aria-hidden>
             <NovaSparkle className="h-5 w-5" />
           </div>
         )}
@@ -127,10 +129,8 @@ export function ChatMessage({
           // 75% of a phone's width leaves a bubble barely wider than a few
           // words, so the message takes nearly the whole column there and the
           // side it hangs off still says who wrote it.
-          className={`group relative min-w-0 max-w-[92%] space-y-2 rounded-xl px-4 py-3 md:max-w-[75%] ${
-            isUser
-              ? 'bg-accent-soft text-accent-text ring-1 ring-accent-line'
-              : 'border border-line bg-surface'
+          className={`group relative min-w-0 space-y-2 ${
+            isUser ? 'max-w-[88%] rounded-3xl bg-muted px-4 py-2.5 text-fg md:max-w-[75%]' : 'flex-1 pt-0.5'
           }`}
         >
           {/* Tool badges */}
@@ -159,26 +159,31 @@ export function ChatMessage({
                   }
                   if (e.key === 'Escape') handleCancelEdit();
                 }}
-                className="scrollbar-thin block w-full resize-none overflow-y-hidden break-words rounded-lg bg-canvas/50 px-2 py-1 text-sm leading-relaxed text-accent-text placeholder:text-fg-subtle focus:outline-none focus:ring-1 focus:ring-accent-line"
+                aria-label={t('chat.editMessage')}
+                className="scrollbar-thin block w-full resize-none overflow-y-hidden break-words rounded-lg border border-line bg-surface px-2 py-1 text-[15px] leading-relaxed text-fg"
                 rows={1}
               />
               <div className="flex justify-end gap-1.5">
                 <button
                   onClick={handleCancelEdit}
-                  className="rounded-lg p-1 text-fg-subtle transition-colors hover:bg-muted hover:text-fg-muted cursor-pointer"
+                  aria-label={t('chat.editCancel')}
+                  title={t('chat.editCancel')}
+                  className="cursor-pointer rounded-lg p-1.5 text-fg-muted transition-colors hover:bg-muted-strong hover:text-fg"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
                 <button
                   onClick={handleConfirmEdit}
-                  className="rounded-lg p-1 text-accent-text transition-colors hover:bg-accent-soft hover:text-accent-text cursor-pointer"
+                  aria-label={t('chat.editConfirm')}
+                  title={t('chat.editConfirm')}
+                  className="cursor-pointer rounded-lg bg-accent p-1.5 text-accent-fg transition-colors hover:bg-accent-hover"
                 >
                   <Check className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
           ) : isUser ? (
-              <div className="whitespace-pre-wrap text-sm leading-relaxed">
+              <div className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">
                 {content}
               </div>
             ) : (
@@ -192,8 +197,9 @@ export function ChatMessage({
           {isUser && !editing && onEdit && (
             <button
               onClick={handleStartEdit}
-              className="absolute -bottom-2 -left-2 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-muted text-fg-subtle opacity-0 transition-all hover:bg-muted-strong hover:text-accent-text group-hover:opacity-100"
-              title="Edit message"
+              className="absolute -left-9 top-1.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-fg-muted opacity-0 transition-opacity hover:bg-muted hover:text-fg focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100"
+              title={t('chat.editMessage')}
+              aria-label={t('chat.editMessage')}
             >
               <Pencil className="h-3 w-3" />
             </button>

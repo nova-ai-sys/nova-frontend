@@ -1,12 +1,23 @@
 /** The UI's strings, English and Spanish. Every key must exist in both. */
 
 import { common } from './locales/common';
+import { shell } from './locales/shell';
+import { projects } from './locales/projects';
+import { brain } from './locales/brain';
+import { review } from './locales/review';
+import { perso } from './locales/perso';
+import { connections } from './locales/connections';
+import { automations } from './locales/automations';
 import type { LocaleModule } from './locales/types';
 
 export type Lang = 'en' | 'es';
 
-/** Strings that live next to the feature they belong to. */
-const MODULES: LocaleModule[] = [common];
+/**
+ * Strings that live next to the feature they belong to: one file per area in
+ * `./locales`, each with its own key prefix, so two people adding strings to
+ * two areas never edit the same file.
+ */
+const MODULES: LocaleModule[] = [common, shell, projects, brain, review, perso, connections, automations];
 
 
 export const STORAGE_KEY = 'nova-lang';
@@ -15,40 +26,15 @@ type Dict = Record<string, string>;
 
 const BASE: Record<Lang, Dict> = {
   en: {
-    // Sidebar
-    'sidebar.newSession': 'new_session',
-    'sidebar.newFolder': 'New folder',
-    'sidebar.intelligence': 'intelligence',
-    'sidebar.scheduler': 'scheduler',
-    'sidebar.connections': 'connections',
-    'sidebar.history': '// history',
-    'sidebar.chats': '// chats',
-    'sidebar.noSessions': 'no sessions',
-    'sidebar.empty': 'empty',
-    'sidebar.generating': 'generating…',
-    'sidebar.settings': 'Settings',
-    'sidebar.rename': 'Rename',
-    'sidebar.delete': 'Delete',
-    'sidebar.moveToFolder': 'Move to folder',
-    'sidebar.removeFromFolder': 'Remove from folder',
-    'sidebar.deleteChatQ': 'Delete this chat?',
-    'sidebar.cancel': 'Cancel',
-    'sidebar.editFolder': 'Edit folder',
-    'sidebar.deleteFolder': 'Delete folder',
-    'sidebar.dropToRemove': 'drop here to remove from folder',
-    'sidebar.collapse': 'Collapse sidebar',
-    'sidebar.expand': 'Expand sidebar',
-    'sidebar.openChat': 'Open chat',
-    'sidebar.docs': 'Documentation',
     // Chat
-    'chat.placeholder': '$ message nova...',
+    'chat.placeholder': 'Message NOVA…',
     'chat.attach': 'Attach files',
     'chat.stop': 'Stop generating',
-    'chat.dropFiles': 'drop files here',
-    'chat.dropSub': 'attach to conversation',
-    'chat.sessionUnavailable': 'Session data unavailable',
-    'chat.sessionUnavailableDesc': 'The message history for this conversation could not be recovered. You can start a new message or create a new session.',
-    'chat.retry': 'retry',
+    'chat.dropFiles': 'Drop files here',
+    'chat.dropSub': 'They will be attached to your message',
+    'chat.sessionUnavailable': 'This conversation could not be loaded',
+    'chat.sessionUnavailableDesc': 'Its messages could not be recovered. You can write a new message or start a new chat.',
+    'chat.retry': 'Try again',
     'chat.unsupportedFile': 'Unsupported file: {name}',
     'chat.unsupportedFiles': '{n} unsupported files',
     'chat.thinking1': 'Reading the conversation…',
@@ -63,34 +49,6 @@ const BASE: Record<Lang, Dict> = {
     'actions.cancel': 'Cancel',
     'actions.failed': 'The action failed.',
     'actions.fromAutomation': 'automation',
-    // Intelligence
-    'intel.title': 'Intelligence',
-    'intel.memory': 'memory',
-    'intel.knowledge': 'knowledge',
-    'intel.memoryHint': 'NOVA remembers facts and conversations for better context.',
-    'intel.knownFacts': 'Known facts',
-    'intel.noFacts': 'No facts yet. Chat with NOVA to build memory.',
-    'intel.clearFacts': 'Clear facts',
-    'intel.summaries': 'Conversation summaries',
-    'intel.noSummaries': 'No summaries yet.',
-    'intel.clearSummaries': 'Clear summaries',
-    'intel.clearAllQ': 'Clear all?',
-    'intel.cancel': 'Cancel',
-    'intel.confirm': 'Confirm',
-    'intel.messages': 'messages',
-    'intel.dropFile': 'Drop a file or click to upload',
-    'intel.uploading': 'Uploading and processing...',
-    'intel.fileHint': 'PDF, TXT, MD (max 50 MB)',
-    'intel.documents': 'Documents',
-    'intel.noDocuments': 'No documents yet. Upload files to build your knowledge base.',
-    'intel.deleteDoc': 'Delete document',
-    'intel.unsupported': 'Unsupported type. Allowed: {types}',
-    'intel.tooLarge': 'File too large ({size}). Max: 50 MB',
-    'intel.uploadError': 'Upload failed',
-    'intel.deleteError': 'Delete failed',
-    'intel.chunks': 'chunks',
-    'intel.yes': 'Yes',
-    'intel.no': 'No',
     // Settings
     'set.title': 'Settings',
     'set.language': 'language',
@@ -335,38 +293,14 @@ const BASE: Record<Lang, Dict> = {
     'sys.resize': 'Drag to resize',
   },
   es: {
-    'sidebar.newSession': 'nueva_sesión',
-    'sidebar.newFolder': 'Nueva carpeta',
-    'sidebar.intelligence': 'inteligencia',
-    'sidebar.scheduler': 'programador',
-    'sidebar.connections': 'conexiones',
-    'sidebar.history': '// historial',
-    'sidebar.chats': '// chats',
-    'sidebar.noSessions': 'sin sesiones',
-    'sidebar.empty': 'vacía',
-    'sidebar.generating': 'generando…',
-    'sidebar.settings': 'Ajustes',
-    'sidebar.rename': 'Renombrar',
-    'sidebar.delete': 'Borrar',
-    'sidebar.moveToFolder': 'Mover a carpeta',
-    'sidebar.removeFromFolder': 'Quitar de la carpeta',
-    'sidebar.deleteChatQ': '¿Borrar este chat?',
-    'sidebar.cancel': 'Cancelar',
-    'sidebar.editFolder': 'Editar carpeta',
-    'sidebar.deleteFolder': 'Borrar carpeta',
-    'sidebar.dropToRemove': 'suelta aquí para quitar de la carpeta',
-    'sidebar.collapse': 'Contraer barra lateral',
-    'sidebar.expand': 'Expandir barra lateral',
-    'sidebar.openChat': 'Abrir chat',
-    'sidebar.docs': 'Documentación',
-    'chat.placeholder': '$ mensaje a nova...',
+    'chat.placeholder': 'Escribe a NOVA…',
     'chat.attach': 'Adjuntar archivos',
     'chat.stop': 'Detener generación',
-    'chat.dropFiles': 'suelta los archivos aquí',
-    'chat.dropSub': 'adjuntar a la conversación',
-    'chat.sessionUnavailable': 'Datos de sesión no disponibles',
-    'chat.sessionUnavailableDesc': 'No se pudo recuperar el historial de esta conversación. Puedes empezar un mensaje nuevo o crear una sesión nueva.',
-    'chat.retry': 'reintentar',
+    'chat.dropFiles': 'Suelta los archivos aquí',
+    'chat.dropSub': 'Se adjuntarán a tu mensaje',
+    'chat.sessionUnavailable': 'No se pudo cargar esta conversación',
+    'chat.sessionUnavailableDesc': 'No se han podido recuperar sus mensajes. Puedes escribir un mensaje nuevo o empezar otro chat.',
+    'chat.retry': 'Reintentar',
     'chat.unsupportedFile': 'Archivo no soportado: {name}',
     'chat.unsupportedFiles': '{n} archivos no soportados',
     'chat.thinking1': 'Leyendo la conversación…',
@@ -381,33 +315,6 @@ const BASE: Record<Lang, Dict> = {
     'actions.cancel': 'Cancelar',
     'actions.failed': 'La acción ha fallado.',
     'actions.fromAutomation': 'automatización',
-    'intel.title': 'Inteligencia',
-    'intel.memory': 'memoria',
-    'intel.knowledge': 'conocimiento',
-    'intel.memoryHint': 'NOVA recuerda datos y conversaciones para dar mejor contexto.',
-    'intel.knownFacts': 'Datos conocidos',
-    'intel.noFacts': 'Aún no hay datos. Habla con NOVA para construir memoria.',
-    'intel.clearFacts': 'Borrar datos',
-    'intel.summaries': 'Resúmenes de conversación',
-    'intel.noSummaries': 'Aún no hay resúmenes.',
-    'intel.clearSummaries': 'Borrar resúmenes',
-    'intel.clearAllQ': '¿Borrar todo?',
-    'intel.cancel': 'Cancelar',
-    'intel.confirm': 'Confirmar',
-    'intel.messages': 'mensajes',
-    'intel.dropFile': 'Arrastra un archivo o haz clic para subir',
-    'intel.uploading': 'Subiendo y procesando...',
-    'intel.fileHint': 'PDF, TXT, MD (máx 50 MB)',
-    'intel.documents': 'Documentos',
-    'intel.noDocuments': 'Aún no hay documentos. Súbelos para construir tu base de conocimiento.',
-    'intel.deleteDoc': 'Borrar documento',
-    'intel.unsupported': 'Tipo no soportado. Permitidos: {types}',
-    'intel.tooLarge': 'Archivo demasiado grande ({size}). Máx: 50 MB',
-    'intel.uploadError': 'Error al subir',
-    'intel.deleteError': 'Error al borrar',
-    'intel.chunks': 'chunks',
-    'intel.yes': 'Sí',
-    'intel.no': 'No',
     'set.title': 'Ajustes',
     'set.language': 'idioma',
     'set.provider': 'proveedor',

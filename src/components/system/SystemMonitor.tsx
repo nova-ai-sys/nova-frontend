@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useMemo, type ReactNode } from 'react';
 import {
   AlertOctagon, AlertTriangle, CheckCircle2, Cpu, Gauge,
-  HardDrive, MemoryStick, Network, Sparkles, Thermometer, X, Zap,
+  HardDrive, MemoryStick, Network, Sparkles, Thermometer, Zap,
 } from 'lucide-react';
 import { MetricChart, type MetricPoint, type MetricSeries } from './MetricChart';
 import {
@@ -17,29 +16,6 @@ import type { DiskMetrics, SystemMetrics } from '@/lib/types';
 const WINDOW_MINUTES = Math.round(HISTORY_WINDOW_MS / 60000);
 
 /* ── Resizing ─────────────────────────────────────────────── */
-
-const DEFAULT_HEIGHT = 360;
-const MIN_HEIGHT = 180;
-/** Never eat the whole window — the conversation has to stay usable. */
-const MAX_HEIGHT_RATIO = 0.85;
-const HEIGHT_STORAGE_KEY = 'nova-system-dock-height';
-
-function maxDockHeight(): number {
-  return Math.round(window.innerHeight * MAX_HEIGHT_RATIO);
-}
-
-function clampHeight(value: number): number {
-  return Math.min(Math.max(value, MIN_HEIGHT), maxDockHeight());
-}
-
-function loadHeight(): number {
-  try {
-    const stored = Number(localStorage.getItem(HEIGHT_STORAGE_KEY));
-    return Number.isFinite(stored) && stored > 0 ? clampHeight(stored) : DEFAULT_HEIGHT;
-  } catch {
-    return DEFAULT_HEIGHT;
-  }
-}
 
 function seriesFrom(
   samples: SystemMetrics[],
@@ -190,59 +166,15 @@ function Notice({ children }: { children: ReactNode }) {
 
 /* ── Dock ─────────────────────────────────────────────────── */
 
-interface SystemDockProps {
-  open: boolean;
-  onClose: () => void;
-}
-
 /**
- * Full-width resource panel docked to the bottom of the chat column.
- *
- * Polling only runs while it is open — an idle chat should not be hitting the
- * API twice a second — but the samples it collected survive closing it, so
- * reopening continues the same lines.
+ * Live resource readings from the machine NOVA runs on, as a section of the
+ * settings. Polling only runs while it is on screen — an idle chat should not
+ * be hitting the API twice a second — but the samples survive leaving it, so
+ * coming back continues the same lines.
  */
-export function SystemDock({ open, onClose }: SystemDockProps) {
+export function SystemMonitor() {
   const { t } = useI18n();
-  const [height, setHeight] = useState(loadHeight);
-  const [resizing, setResizing] = useState(false);
-  const dragOrigin = useRef<{ pointerY: number; height: number } | null>(null);
-  const { samples, latest, loading, unreachable } = useSystemMetrics(open);
-
-  // A window that shrank below the remembered height would leave the chat with
-  // no room at all.
-  useEffect(() => {
-    const onResize = () => setHeight((current) => clampHeight(current));
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-
-  const startResize = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    dragOrigin.current = { pointerY: event.clientY, height };
-    setResizing(true);
-  }, [height]);
-
-  const onResizeMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    const origin = dragOrigin.current;
-    if (!origin) return;
-    // The dock grows upwards, so dragging up (a smaller clientY) makes it taller.
-    setHeight(clampHeight(origin.height - (event.clientY - origin.pointerY)));
-  }, []);
-
-  const endResize = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragOrigin.current) return;
-    dragOrigin.current = null;
-    setResizing(false);
-    event.currentTarget.releasePointerCapture(event.pointerId);
-    setHeight((current) => {
-      try {
-        localStorage.setItem(HEIGHT_STORAGE_KEY, String(current));
-      } catch { /* private mode — the size just won't be remembered */ }
-      return current;
-    });
-  }, []);
+  const { samples, latest, loading, unreachable } = useSystemMetrics(true);
 
   const cpuPoints = useMemo(() => seriesFrom(samples, (s) => s.cpu?.percent), [samples]);
   const ramPoints = useMemo(() => seriesFrom(samples, (s) => s.memory?.percent), [samples]);
@@ -300,42 +232,8 @@ export function SystemDock({ open, onClose }: SystemDockProps) {
     : t('sys.window', { minutes: String(WINDOW_MINUTES) });
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.section
-          className="shrink-0 overflow-hidden border-t border-line bg-canvas"
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height, opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
-          // No easing while dragging: the height must track the pointer exactly,
-          // or the edge lags behind the cursor.
-          transition={resizing ? { duration: 0 } : { duration: 0.22, ease: 'easeOut' }}
-          style={{ maxHeight: `${MAX_HEIGHT_RATIO * 100}vh` }}
-          aria-label={t('sys.title')}
-        >
-          <div className="flex h-full flex-col">
-            {/* Drag the top edge to any height; the conversation reflows above. */}
-            <div
-              onPointerDown={startResize}
-              onPointerMove={onResizeMove}
-              onPointerUp={endResize}
-              onPointerCancel={endResize}
-              onDoubleClick={() => setHeight(DEFAULT_HEIGHT)}
-              role="separator"
-              aria-orientation="horizontal"
-              aria-label={t('sys.resize')}
-              title={t('sys.resize')}
-              className={`group flex h-2.5 shrink-0 cursor-ns-resize items-center justify-center ${
-                resizing ? 'bg-muted' : 'hover:bg-muted/70'
-              }`}
-            >
-              <span
-                className={`h-0.5 w-10 rounded-full transition-colors ${
-                  resizing ? 'bg-accent' : 'bg-line-strong group-hover:bg-accent-hover'
-                }`}
-              />
-            </div>
-
+    <section aria-label={t('sys.title')} className="overflow-hidden rounded-2xl border border-line bg-surface">
+          <div className="flex flex-col">
             <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
               <div className="flex min-w-0 items-center gap-2">
                 <Gauge className="h-4 w-4 shrink-0 text-accent-text" />
@@ -362,18 +260,10 @@ export function SystemDock({ open, onClose }: SystemDockProps) {
                     </span>
                   )
                 )}
-                <button
-                  onClick={onClose}
-                  className="cursor-pointer rounded-md p-1 text-fg-muted transition-colors hover:bg-muted hover:text-fg"
-                  aria-label={t('sys.close')}
-                  title={t('sys.close')}
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
               </div>
             </header>
 
-            <div className="flex-1 overflow-y-auto p-3 scrollbar-thin">
+            <div className="p-3">
               {unreachable && !latest ? (
                 <Notice>{t('sys.unreachable')}</Notice>
               ) : loading || !latest ? (
@@ -613,8 +503,6 @@ export function SystemDock({ open, onClose }: SystemDockProps) {
               )}
             </div>
           </div>
-        </motion.section>
-      )}
-    </AnimatePresence>
+    </section>
   );
 }

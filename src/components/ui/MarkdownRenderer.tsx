@@ -4,12 +4,15 @@ import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
 import { Check, Copy } from 'lucide-react';
 import { extractText } from '@/lib/markdown';
+import { useI18n } from '@/lib/i18n';
+import { wikilinkTarget, wikilinksToMarkdown } from '@/lib/wikilinks';
 import 'highlight.js/styles/vs2015.min.css';
 
 /* ── Copy button ──────────────────────────────────────────── */
 
 export function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
+  const { t } = useI18n();
 
   const handleCopy = useCallback(async () => {
     await navigator.clipboard.writeText(text);
@@ -20,16 +23,15 @@ export function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs text-fg-muted transition-colors hover:bg-line-strong hover:text-fg"
-      title="Copy"
+      className="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs text-code-muted transition-colors hover:bg-code-line hover:text-code-fg"
     >
       {copied ? (
         <>
-          <Check className="h-3.5 w-3.5" /> Copied
+          <Check className="h-3.5 w-3.5" aria-hidden /> {t('chat.copied')}
         </>
       ) : (
         <>
-          <Copy className="h-3.5 w-3.5" /> Copy
+          <Copy className="h-3.5 w-3.5" aria-hidden /> {t('chat.copy')}
         </>
       )}
     </button>
@@ -40,7 +42,7 @@ export function CopyButton({ text }: { text: string }) {
 
 export function InlineCode({ children }: { children?: ReactNode }) {
   return (
-    <code className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[0.85em] font-medium text-accent-text">
+    <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.86em] text-fg">
       {children}
     </code>
   );
@@ -51,11 +53,17 @@ export function InlineCode({ children }: { children?: ReactNode }) {
 interface MarkdownRendererProps {
   content: string;
   className?: string;
+  /**
+   * Called with the target of a `[[wikilink]]` when one is clicked. Passing it
+   * is what turns wikilink rendering on; without it `[[…]]` stays plain text.
+   */
+  onLinkClick?: (target: string) => void;
 }
 
-export function MarkdownRenderer({ content, className = '' }: MarkdownRendererProps) {
+export function MarkdownRenderer({ content, className = '', onLinkClick }: MarkdownRendererProps) {
+  const source = onLinkClick ? wikilinksToMarkdown(content) : content;
   return (
-    <div className={`markdown-body min-w-0 break-words text-sm leading-relaxed [overflow-wrap:anywhere] ${className}`}>
+    <div className={`markdown-body min-w-0 break-words text-[15px] leading-relaxed [overflow-wrap:anywhere] ${className}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeHighlight]}
@@ -72,14 +80,14 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
             const plainText = extractText(codeEl?.props?.children).replace(/\n$/, '');
 
             return (
-              <div className="group/code my-3 overflow-hidden rounded-xl border border-line bg-canvas">
-                <div className="flex items-center justify-between border-b border-line bg-surface px-4 py-1.5">
-                  <span className="text-[11px] font-medium text-accent-text">
+              <div className="group/code my-3 overflow-hidden rounded-xl border border-code-line bg-code text-code-fg">
+                <div className="flex items-center justify-between border-b border-code-line bg-code-raised px-4 py-1.5">
+                  <span className="font-mono text-xs text-code-muted">
                     {lang || 'code'}
                   </span>
                   <CopyButton text={plainText} />
                 </div>
-                <pre className="code-scroll overflow-x-auto p-4 text-sm leading-relaxed !bg-transparent !m-0">
+                <pre className="code-scroll overflow-x-auto p-4 font-mono text-[13px] leading-relaxed !bg-transparent !m-0">
                   {children}
                 </pre>
               </div>
@@ -123,12 +131,29 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
           ),
 
           blockquote: ({ children }) => (
-            <blockquote className="my-3 border-l-3 border-accent-line pl-4 italic text-fg-muted">
+            <blockquote className="my-3 border-l-2 border-line-strong pl-4 text-fg-muted">
               {children}
             </blockquote>
           ),
 
-          a: ({ href, children }) => (
+          a: ({ href, children }) => {
+            const target = onLinkClick ? wikilinkTarget(href) : null;
+            if (target !== null) {
+              return (
+                <a
+                  href={href}
+                  data-wikilink={target}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onLinkClick?.(target);
+                  }}
+                  className="rounded bg-accent-soft px-1 py-0.5 font-medium text-accent-text no-underline hover:underline [overflow-wrap:anywhere]"
+                >
+                  {children}
+                </a>
+              );
+            }
+            return (
             <a
               href={href}
               target="_blank"
@@ -137,7 +162,8 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
             >
               {children}
             </a>
-          ),
+            );
+          },
 
           // Bold & italic
           strong: ({ children }) => (
@@ -153,21 +179,21 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
             </div>
           ),
           thead: ({ children }) => (
-            <thead className="bg-surface">{children}</thead>
+            <thead className="bg-muted">{children}</thead>
           ),
           th: ({ children }) => (
-            <th className="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-accent-text">
+            <th className="px-3 py-2 text-left text-xs font-semibold text-fg-muted">
               {children}
             </th>
           ),
           td: ({ children }) => (
-            <td className="px-3 py-2 text-fg-muted">
+            <td className="px-3 py-2 text-fg">
               {children}
             </td>
           ),
         }}
       >
-        {content}
+        {source}
       </ReactMarkdown>
     </div>
   );

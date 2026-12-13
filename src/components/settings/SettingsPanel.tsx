@@ -1,14 +1,13 @@
+import { Badge } from '@/components/ui/Feedback';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Server, Cpu, Zap, Sparkles, CircleDot, RefreshCw, Loader2, Power,
-  Download, Check, AlertTriangle, KeyRound, Languages,
+  Download, Check, AlertTriangle, KeyRound,
 } from 'lucide-react';
-import { ThemeSwitch } from '@/components/ui/ThemeSwitch';
-import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { OllamaIcon, OpenAIIcon, AnthropicIcon } from '@/components/ui/BrandIcons';
-import { useI18n, type Lang } from '@/lib/i18n';
+import { useI18n } from '@/lib/i18n';
 import {
   getSettings, updateSettings, fetchOllamaModels, getOllamaStatus, startOllama,
   getOllamaCatalog, testProvider, pullOllamaModel,
@@ -16,11 +15,6 @@ import {
 import type {
   SettingsData, OllamaModel, OllamaCatalogModel, ProviderModel, LLMProvider,
 } from '@/lib/types';
-
-interface SettingsPanelProps {
-  open: boolean;
-  onClose: () => void;
-}
 
 const PROVIDERS: { id: LLMProvider; label: string; icon: typeof OllamaIcon }[] = [
   { id: 'ollama', label: 'Ollama', icon: OllamaIcon },
@@ -35,13 +29,10 @@ const TIER_META: Record<string, { key: string; icon: typeof Zap; color: string }
   unknown: { key: 'Otro', icon: CircleDot, color: 'text-fg-muted' },
 };
 const TIER_ORDER = ['basic', 'intermediate', 'advanced', 'unknown'];
-const LANGS: { id: Lang; label: string }[] = [
-  { id: 'es', label: 'Español' },
-  { id: 'en', label: 'English' },
-];
-
-export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
-  const { lang, setLang, t } = useI18n();
+/** The body of the section; the page around it supplies the title. */
+export function SettingsPanel() {
+  const open = true;
+  const { t } = useI18n();
   const [settings, setSettings] = useState<SettingsData | null>(null);
   const [provider, setProvider] = useState<LLMProvider>('ollama');
   const [temperature, setTemperature] = useState(0.7);
@@ -222,36 +213,8 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
   const notDownloaded = catalog.filter((c) => !c.downloaded);
 
   return (
-    <Modal open={open} onClose={onClose} title={t('set.title')}>
-      <div className="max-h-[65vh] space-y-5 overflow-y-auto scrollbar-thin px-0.5">
-        {/* Theme */}
-        <div>
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-fg-subtle">{t('theme.label')}</p>
-          <ThemeSwitch className="w-full" />
-        </div>
-
-        {/* Language */}
-        <div>
-          <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-fg-subtle">
-            <Languages className="h-3 w-3" /> {t('set.language')}
-          </label>
-          <div className="grid grid-cols-2 gap-1.5">
-            {LANGS.map((l) => (
-              <button
-                key={l.id}
-                onClick={() => setLang(l.id)}
-                className={`rounded-lg border px-2 py-2 text-xs font-medium transition-all ${
-                  lang === l.id
-                    ? 'border-accent-line bg-accent-soft text-accent-text'
-                    : 'border-line bg-muted/40 text-fg-muted hover:border-line-strong'
-                }`}
-              >
-                {l.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
+    <div>
+      <div className="space-y-5">
         {/* Provider */}
         <div>
           <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-widest text-fg-subtle">
@@ -409,7 +372,11 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
                             <div className="flex items-center gap-2.5">
                               <Server className="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
                               <div className="min-w-0 flex-1">
-                                <p className="truncate text-fg-muted">{c.name}</p>
+                                <p className="flex flex-wrap items-center gap-1.5 text-fg">
+                                  <span className="truncate">{c.name}</span>
+                                  {c.recommended && <Badge tone="accent">{t('set.recommended')}</Badge>}
+                                  {c.fits === false && <Badge tone="warning">{t('set.mayNotFit')}</Badge>}
+                                </p>
                                 <p className="text-[11px] text-fg-subtle">
                                   {c.provider}{c.size_gb > 0 ? ` · ~${c.size_gb} GB` : ''}
                                 </p>
@@ -514,6 +481,6 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
           </p>
         )}
       </div>
-    </Modal>
+    </div>
   );
 }
