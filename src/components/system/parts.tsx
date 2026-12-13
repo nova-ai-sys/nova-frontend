@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { AlertOctagon, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import { STATUS_COLOR, tint, type HostStatus, type Level } from './metricStatus';
+import { STATUS_COLOR, STATUS_TEXT, tint, type HostStatus, type Level } from './metricStatus';
 
 /* The building blocks the settings monitor and the quick sheet share. */
 
@@ -12,7 +12,7 @@ export function StatusBadge({ level, className = '' }: { level: Level; className
   return (
     <span
       className={`flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${className}`}
-      style={{ color: STATUS_COLOR[level], backgroundColor: tint(STATUS_COLOR[level]) }}
+      style={{ color: STATUS_TEXT[level], backgroundColor: tint(STATUS_COLOR[level]) }}
     >
       <Icon className="h-3 w-3" aria-hidden />
       {t(level === 'critical' ? 'sys.levelCritical' : 'sys.levelWarning')}
@@ -100,7 +100,7 @@ export function Chip({ icon, children, level = 'ok' }: { icon?: ReactNode; child
   return (
     <span
       className="flex items-center gap-1 rounded-md bg-muted/80 px-1.5 py-0.5 text-[11px] text-fg"
-      style={level === 'ok' ? undefined : { color: STATUS_COLOR[level], backgroundColor: tint(STATUS_COLOR[level]) }}
+      style={level === 'ok' ? undefined : { color: STATUS_TEXT[level], backgroundColor: tint(STATUS_COLOR[level]) }}
     >
       {icon}
       {children}

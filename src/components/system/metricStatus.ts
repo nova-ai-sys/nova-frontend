@@ -27,6 +27,12 @@ export const STATUS_COLOR: Record<Exclude<Level, 'ok'>, string> = {
   critical: 'var(--cat-red)',
 };
 
+/** The same statuses as small text on their own wash, where the hue alone is too pale to read. */
+export const STATUS_TEXT: Record<Exclude<Level, 'ok'>, string> = {
+  warning: 'var(--warning-text)',
+  critical: 'var(--danger-text)',
+};
+
 /** A translucent wash of a colour token, for the background behind a status. */
 export function tint(color: string, percent = 12): string {
   return `color-mix(in srgb, ${color} ${percent}%, transparent)`;
