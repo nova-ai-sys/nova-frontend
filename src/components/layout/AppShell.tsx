@@ -182,7 +182,8 @@ export function AppShell() {
           ) : (
             <aside
               className={cn(
-                'shrink-0 transition-[width] duration-200 ease-out',
+                // Clips what the sidebar keeps rendered while it closes.
+                'shrink-0 overflow-hidden transition-[width] duration-200 ease-out',
                 collapsed ? 'w-[3.25rem]' : 'w-[17rem]',
               )}
             >

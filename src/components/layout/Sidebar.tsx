@@ -32,6 +32,7 @@ import { NavItem } from './sidebar/NavItem';
 import { ChatRow } from './sidebar/ChatRow';
 import { ProjectItem } from './sidebar/ProjectItem';
 import { useChatDrop } from './sidebar/useChatDrop';
+import { sideFade } from './sidebar/sideFade';
 import { ProjectDialog } from './ProjectDialog';
 import { DeleteChatDialog, DeleteProjectDialog } from './DeleteDialogs';
 
@@ -81,18 +82,18 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, onCloseDrawer }:
   return (
     <div className="flex h-full flex-col">
       {/* Brand */}
-      <div
-        className={cn(
-          'flex h-14 shrink-0 items-center gap-2 max-md:mt-[env(safe-area-inset-top)]',
-          collapsed ? 'justify-center px-2' : 'pl-4 pr-2',
-        )}
-      >
-        {!collapsed && (
-          <Link to="/new-chat" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg">
+      {/* Collapsing, the brand shrinks to nothing (clipped and fading) and
+          the toggle rides the closing edge until it sits over the icons. */}
+      <div className="flex h-14 shrink-0 items-center px-2 max-md:mt-[env(safe-area-inset-top)]">
+        <Link
+          to="/new-chat"
+          className={cn('min-w-0 flex-1 overflow-hidden whitespace-nowrap rounded-lg', sideFade(collapsed))}
+        >
+          <span className="flex items-center gap-2.5 pl-2">
             <NovaLogo />
             <span className="text-[15px] font-semibold tracking-wide text-fg">NOVA</span>
-          </Link>
-        )}
+          </span>
+        </Link>
         {onToggleCollapsed && (
           <button
             type="button"
@@ -118,7 +119,7 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, onCloseDrawer }:
       </div>
 
       {/* Sections */}
-      <nav aria-label={t('nav.main')} className={cn('flex shrink-0 flex-col gap-0.5', collapsed ? 'items-center px-2' : 'px-2')}>
+      <nav aria-label={t('nav.main')} className="flex shrink-0 flex-col gap-0.5 px-2">
         <NavItem to="/new-chat" icon={<SquarePen className={ICON} />} label={t('nav.newChat')} collapsed={collapsed} active={false} />
         <NavItem to="/projects" icon={<FolderKanban className={ICON} />} label={t('nav.projects')} collapsed={collapsed} />
         <NavItem to="/brain" icon={<Brain className={ICON} />} label={t('nav.brain')} collapsed={collapsed} />
@@ -161,10 +162,10 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, onCloseDrawer }:
       </nav>
 
       {/* Projects and chats */}
-      {collapsed ? (
-        <div className="flex-1" />
-      ) : (
-        <div className="mt-3 min-h-0 flex-1 overflow-y-auto px-2 pb-3 scrollbar-thin">
+      {/* Laid out at the expanded width always, so collapsing clips the list
+          rather than squeezing it. */}
+      <div className={cn('mt-3 min-h-0 flex-1 overflow-hidden', sideFade(collapsed))}>
+        <div className={cn('h-full overflow-y-auto px-2 pb-3 scrollbar-thin', onToggleCollapsed ? 'w-[17rem]' : 'w-full')}>
           <section aria-labelledby="side-projects">
             <div className="flex h-8 items-center justify-between pl-2.5 pr-1">
               <h2 id="side-projects" className="text-xs font-medium text-fg-subtle">
@@ -233,23 +234,21 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, onCloseDrawer }:
             )}
           </section>
         </div>
-      )}
+      </div>
 
       {/* Set-up */}
-      <div
-        className={cn(
-          'flex shrink-0 flex-col gap-0.5 border-t border-line p-2 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))]',
-          collapsed && 'items-center',
-        )}
-      >
+      <div className="flex shrink-0 flex-col gap-0.5 border-t border-line p-2 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
         <NavItem to="/docs" icon={<BookOpen className={ICON} />} label={t('nav.docs')} collapsed={collapsed} />
         <NavItem to="/settings" icon={<Settings className={ICON} />} label={t('nav.settings')} collapsed={collapsed} />
-        {!collapsed && (
-          <div className="flex items-center justify-between gap-2 px-2.5 pt-1.5">
-            <span className="text-xs text-fg-subtle">v{__APP_VERSION__}</span>
-            <ThemeSwitch iconsOnly />
-          </div>
-        )}
+        {/* Kept in the flow when collapsed too, so the icons above never jump. */}
+        <div className={cn(
+            'flex items-center justify-between gap-2 px-2.5 pt-1.5',
+            onToggleCollapsed && 'w-[16rem]',
+            sideFade(collapsed),
+          )}>
+          <span className="text-xs text-fg-subtle">v{__APP_VERSION__}</span>
+          <ThemeSwitch iconsOnly />
+        </div>
       </div>
 
       <ProjectDialog
