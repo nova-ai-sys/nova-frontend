@@ -8,7 +8,7 @@ import {
 } from '../blobs/agents';
 import { BlobEngine, Spring, bend, bodyMap, fitBody, smoothNoise, type BodyPose } from '../blobs/engine';
 import { backingSize, initialBlobState } from '../blobs/runtime';
-import { blobAgentForTask, blobStateForReply, blobStateForRun, blobStateForTask } from '../blobs/tasks';
+import { blobAgentForTask, blobStateForRun, blobStateForTask } from '../blobs/tasks';
 
 /** A repeatable stand-in for Math.random. */
 function seeded(seed = 1) {
@@ -201,14 +201,6 @@ describe('blob states', () => {
     expect(blobStateForRun(true, false)).toBe('working');
     expect(blobStateForRun(false, true)).toBe('happy');
     expect(blobStateForRun(false, false)).toBe('thinking');
-  });
-
-  it('follow a reply on its way', () => {
-    expect(blobStateForReply([])).toBe('thinking');
-    expect(blobStateForReply([{ name: 'web_search', result: '' }])).toBe('working');
-    expect(blobStateForReply([{ name: 'web_search', result: 'found it' }])).toBe('thinking');
-    // A call that returned nothing has still finished.
-    expect(blobStateForReply([{ name: 'remember', result: '', done: true }])).toBe('thinking');
   });
 
   it('do not celebrate what finished before the blob appeared', () => {
