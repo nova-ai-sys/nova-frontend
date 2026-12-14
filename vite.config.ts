@@ -33,12 +33,18 @@ export default defineConfig(({ mode }) => {
   // otherwise it tries ws://<tunnel-host>:5173 and never connects.
   const tunnelHost = env.VITE_TUNNEL_HOST?.trim();
 
+  // Whether the owner opted in to opening NOVA to the local network.
+  const lanAllowed = ['true', '1', 'yes', 'on'].includes(
+    (env.NOVA_ALLOW_LAN ?? '').trim().toLowerCase(),
+  );
+
   // Where the dev server forwards /api.
   //
   // 127.0.0.1 rather than localhost, deliberately: on Windows `localhost`
-  // resolves to ::1 before 127.0.0.1, and uvicorn's `--host 0.0.0.0` binds
-  // IPv4 only. The proxy then reports ECONNREFUSED for every request while the
-  // API is running perfectly well. Naming the address removes the ambiguity.
+  // resolves to ::1 before 127.0.0.1, and uvicorn binds IPv4 only (127.0.0.1,
+  // or 0.0.0.0 with NOVA_ALLOW_LAN). The proxy then reports ECONNREFUSED for
+  // every request while the API is running perfectly well. Naming the address
+  // removes the ambiguity.
   const apiTarget = env.VITE_API_PROXY_TARGET?.trim() || 'http://127.0.0.1:8000';
 
   // Vite logs its own stack trace for every proxied request that cannot reach
@@ -66,7 +72,10 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      host: true,
+      // This machine only by default: the API it proxies has no login, and
+      // a dev server on every interface would hand it to the whole Wi-Fi.
+      // NOVA_ALLOW_LAN=true (the same switch the API reads) opens both.
+      host: lanAllowed ? true : '127.0.0.1',
       allowedHosts,
       ...(tunnelHost
         ? { hmr: { host: tunnelHost, protocol: 'wss', clientPort: 443 } }
@@ -112,7 +121,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     preview: {
-      host: true,
+      host: lanAllowed ? true : '127.0.0.1',
       allowedHosts,
     },
   };
