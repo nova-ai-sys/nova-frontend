@@ -1,21 +1,14 @@
-import { useState, type ComponentType } from 'react';
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { GitHubIcon, GoogleIcon, MicrosoftIcon } from '@/components/ui/BrandIcons';
 import { Notice } from '@/components/ui/Feedback';
 import { Spinner } from '@/components/ui/Spinner';
 import { DeviceCodePanel } from '@/components/connections/DeviceCodePanel';
+import { PROVIDER_ICONS, brandStyle } from '@/components/connections/brand';
+import { ProviderMark } from '@/components/connections/ProviderMark';
 import { useDeviceSignIn, usePopupSignIn } from '@/components/connections/useSignIn';
 import { useI18n } from '@/lib/i18n';
-import type { ConnectionProvider } from '@/lib/types';
 import { cardText, type ConnectRequest } from './cards';
-
-const ICONS: Record<ConnectionProvider, ComponentType<{ className?: string; mono?: boolean }>> = {
-  google: GoogleIcon,
-  microsoft: MicrosoftIcon,
-  github: GitHubIcon,
-};
 
 interface ConnectCardProps {
   request: ConnectRequest;
@@ -34,7 +27,7 @@ interface ConnectCardProps {
 export function ConnectCard({ request, onConnected, onDismiss, disabled }: ConnectCardProps) {
   const { t, lang } = useI18n();
   const { provider, label: service, signIn } = request;
-  const Icon = ICONS[provider];
+  const Icon = PROVIDER_ICONS[provider];
   const [telling, setTelling] = useState(false);
   const [notYet, setNotYet] = useState(false);
 
@@ -71,23 +64,13 @@ export function ConnectCard({ request, onConnected, onDismiss, disabled }: Conne
     }
 
     if (signIn === 'setup_required') {
+      // No client id for this service yet: nothing to sign in with.
       return (
         <div className="space-y-3">
-          <p className="text-sm text-fg-muted">{text('chatcard.connect.setup')}</p>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              to="/connections"
-              className="inline-flex h-9 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:bg-accent-hover"
-            >
-              {text('chatcard.connect.setupAction')}
-            </Link>
-            <Button variant="secondary" disabled={busy} onClick={() => void finish()}>
-              {text('chatcard.connect.setupDone')}
-            </Button>
-            <Button variant="ghost" disabled={busy} onClick={onDismiss}>
-              {text('chatcard.connect.notNow')}
-            </Button>
-          </div>
+          <p className="text-sm text-fg-muted">{text('chatcard.connect.soon')}</p>
+          <Button variant="ghost" disabled={busy} onClick={onDismiss}>
+            {text('chatcard.connect.notNow')}
+          </Button>
         </div>
       );
     }
@@ -159,11 +142,14 @@ export function ConnectCard({ request, onConnected, onDismiss, disabled }: Conne
   };
 
   return (
-    <section className="rounded-xl border border-line bg-surface px-4 py-3.5" aria-label={text('chatcard.connect.title')}>
+    <section
+      className="provider-card overflow-hidden rounded-xl border border-line bg-surface px-4 py-3.5"
+      data-state={signIn === 'setup_required' ? 'soon' : undefined}
+      style={brandStyle(provider)}
+      aria-label={text('chatcard.connect.title')}
+    >
       <div className="mb-3 flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-muted">
-          <Icon className="h-5 w-5" />
-        </span>
+        <ProviderMark provider={provider} connected={false} muted={signIn === 'setup_required'} size="sm" />
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-fg">{text('chatcard.connect.title')}</h3>
           <p className="mt-0.5 text-sm text-fg-muted">{text(`chatcard.connect.${provider}`)}</p>

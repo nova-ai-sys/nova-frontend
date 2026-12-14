@@ -143,13 +143,13 @@ describe('ConnectCard', () => {
     expect(buttons(html)).toEqual(['Sign in with GitHub', 'Not now']);
   });
 
-  it('leads to the one-time setup when there is nothing to sign in with', () => {
+  it('says the service is coming soon when there is nothing to sign in with', () => {
     const html = render(
       <ConnectCard request={{ provider: 'google', label: 'Google', signIn: 'setup_required' }} onConnected={connected} onDismiss={noop} />,
     );
-    expect(html).toContain('one-time setup');
-    expect(html).toContain('href="/connections"');
-    expect(buttons(html)).toEqual(['I have connected it', 'Not now']);
+    expect(html).toContain('Signing in to Google from NOVA is coming soon');
+    expect(html).not.toContain('href="/connections"');
+    expect(buttons(html)).toEqual(['Not now']);
     expect(html).not.toContain('Sign in with Google');
   });
 
