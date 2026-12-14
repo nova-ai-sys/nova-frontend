@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import { formatDecimal } from '@/lib/modelRouting';
+import { formatDuration } from '@/lib/utils';
 import { reasoningSummary } from '@/lib/reasoning';
 
 interface ReasoningBlockProps {
@@ -18,7 +18,7 @@ interface ReasoningBlockProps {
  */
 export function ReasoningBlock({ reasoning, streaming = false, seconds }: ReasoningBlockProps) {
   const { t, lang } = useI18n();
-  const summary = reasoningSummary(t, (s) => formatDecimal(s, lang), { streaming, seconds });
+  const summary = reasoningSummary(t, (s) => formatDuration(s, lang), { streaming, seconds });
   return (
     <details className="group/reasoning text-xs text-fg-subtle" data-reasoning>
       <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded py-0.5 hover:text-fg-muted [&::-webkit-details-marker]:hidden">

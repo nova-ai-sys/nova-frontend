@@ -12,7 +12,8 @@ import { TokenCounter } from './TokenCounter';
 import { AgentFlow, MESSAGE_COLUMN_CLASS, type TaskStateInfo } from './AgentFlowLive';
 import type { AgentPlanTask, TokenUsage } from '@/lib/types';
 import { useI18n } from '@/lib/i18n';
-import { formatDecimal, modelTitle } from '@/lib/modelRouting';
+import { formatDuration } from '@/lib/utils';
+import { modelTitle } from '@/lib/modelRouting';
 
 /** Editing a long message grows the textarea up to this many lines; past that
  *  it scrolls instead of pushing the rest of the conversation down the page. */
@@ -251,7 +252,7 @@ export function ChatMessage({
                   <Clock className="h-2.5 w-2.5" />
                   {model}
                   {model && elapsed_seconds != null && <span aria-hidden>·</span>}
-                  {elapsed_seconds != null && `${formatDecimal(elapsed_seconds, lang)} s`}
+                  {elapsed_seconds != null && formatDuration(elapsed_seconds, lang)}
                 </span>
               )}
             </div>

@@ -25,6 +25,7 @@ import { AgentBlob } from '@/components/ui/AgentBlob';
 import { Modal } from '@/components/ui/Modal';
 import { PanZoom, PanZoomButton } from '@/components/ui/PanZoom';
 import { useI18n } from '@/lib/i18n';
+import { formatDuration } from '@/lib/utils';
 import { toolPhrase } from '@/lib/toolActivity';
 import { blobAgentForTask, blobStateForRun, blobStateForTask, DONE_HAPPY_SECONDS } from '@/lib/blobs/tasks';
 import type { AgentPlanTask, AgentTaskRuntimeState } from '@/lib/types';
@@ -220,7 +221,7 @@ function HoverDetail({
   x: number;
   y: number;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const TOOLTIP_W = 288;
   const TOOLTIP_H = 220;
   const left = Math.min(x + 18, window.innerWidth - TOOLTIP_W - 8);
@@ -239,7 +240,7 @@ function HoverDetail({
           <div className="truncate text-xs font-semibold text-fg">{title}</div>
           <StatusPill state={info.state} />
         </div>
-        {info.elapsed_seconds != null && <span className="shrink-0 text-[11px] text-fg-subtle">{info.elapsed_seconds}s</span>}
+        {info.elapsed_seconds != null && <span className="shrink-0 text-[11px] text-fg-subtle">{formatDuration(info.elapsed_seconds, lang)}</span>}
       </div>
       <p className="mt-2 text-[11px] leading-relaxed text-fg-muted">{goal}</p>
       {(info.tools?.length ?? 0) > 0 && (
@@ -278,7 +279,7 @@ function TaskDetailModal({
   task: AgentPlanTask | null;
   info: TaskStateInfo;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   if (!task) return null;
   return (
     // z-[60]: the expanded diagram is a Modal at z-50 and this opens on top of it.
@@ -292,7 +293,7 @@ function TaskDetailModal({
       <div className="flex items-center gap-2 flex-wrap">
         <span className="font-mono text-[11px] text-fg-subtle">{task.skill}</span>
         <StatusPill state={info.state} />
-        {info.elapsed_seconds != null && <span className="text-[11px] text-fg-subtle">{info.elapsed_seconds}s</span>}
+        {info.elapsed_seconds != null && <span className="text-[11px] text-fg-subtle">{formatDuration(info.elapsed_seconds, lang)}</span>}
         {taskTokens(info) != null && (
           <span className="inline-flex items-center gap-1 text-[11px] text-fg-subtle">
             <Zap className="h-2.5 w-2.5 text-accent-text" />
@@ -414,7 +415,7 @@ function TaskNode({
   onHoverEnd: () => void;
   onClick: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const style = STATE_STYLE[info.state];
   const activeTool = [...(info.tools ?? [])].reverse().find((tool) => tool.result === undefined);
   return (
@@ -449,7 +450,7 @@ function TaskNode({
       <span className={`w-full truncate text-[9px] leading-tight ${style.text}`}>
         {activeTool
           ? toolPhrase(t, activeTool.name, 'live')
-          : `${info.elapsed_seconds != null ? `${info.elapsed_seconds}s · ` : ''}${t(style.label).toLowerCase()}`}
+          : `${info.elapsed_seconds != null ? `${formatDuration(info.elapsed_seconds, lang)} · ` : ''}${t(style.label).toLowerCase()}`}
       </span>
     </button>
   );
