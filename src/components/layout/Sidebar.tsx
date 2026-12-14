@@ -133,7 +133,7 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, onCloseDrawer }:
             ) : undefined
           }
         />
-        <NavItem to="/automations" icon={<CalendarClock className={ICON} />} label={t('nav.automations')} collapsed={collapsed} />
+        <NavItem to="/routines" icon={<CalendarClock className={ICON} />} label={t('nav.automations')} collapsed={collapsed} />
         <NavItem to="/connections" icon={<Plug className={ICON} />} label={t('nav.connections')} collapsed={collapsed} />
         <NavItem
           to="/personalisation"

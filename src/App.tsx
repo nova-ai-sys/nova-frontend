@@ -50,7 +50,7 @@ export default function App() {
         <Route path="/projects/:projectId" element={<ProjectPage />} />
         <Route path="/brain" element={<BrainPage />} />
         <Route path="/review" element={<ReviewPage />} />
-        <Route path="/automations" element={<AutomationsPage />} />
+        <Route path="/routines" element={<AutomationsPage />} />
         <Route path="/connections" element={<ConnectionsPage />} />
         <Route path="/personalisation" element={<PersonalisationPage />} />
         <Route path="/settings" element={<SettingsPage />} />
@@ -59,6 +59,8 @@ export default function App() {
 
       <Route path="/" element={<Navigate to="/new-chat" replace />} />
       <Route path="/chat" element={<Navigate to="/new-chat" replace />} />
+      {/* Routines were called automations; old links and bookmarks still work. */}
+      <Route path="/automations" element={<Navigate to="/routines" replace />} />
       <Route path="/docs" element={<Navigate to="/docs/setup" replace />} />
       <Route path="/docs/:slug" element={<DocsRoute />} />
       <Route path="*" element={<Navigate to="/new-chat" replace />} />

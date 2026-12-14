@@ -47,7 +47,7 @@ const BASE: Record<Lang, Dict> = {
     'actions.confirm': 'Confirm',
     'actions.cancel': 'Cancel',
     'actions.failed': 'The action failed.',
-    'actions.fromAutomation': 'automation',
+    'actions.fromAutomation': 'routine',
     // Settings
     'set.title': 'Settings',
     'set.provider': 'provider',
@@ -199,7 +199,7 @@ const BASE: Record<Lang, Dict> = {
     'actions.confirm': 'Confirmar',
     'actions.cancel': 'Cancelar',
     'actions.failed': 'La acción ha fallado.',
-    'actions.fromAutomation': 'automatización',
+    'actions.fromAutomation': 'rutina',
     'set.title': 'Ajustes',
     'set.provider': 'proveedor',
     'set.active': 'ACTIVO',

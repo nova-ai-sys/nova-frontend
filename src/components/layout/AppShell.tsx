@@ -28,7 +28,7 @@ function sectionKey(pathname: string): string {
     projects: 'nav.projects',
     brain: 'nav.brain',
     review: 'review.nav',
-    automations: 'nav.automations',
+    routines: 'nav.automations',
     connections: 'nav.connections',
     personalisation: 'nav.personalisation',
     settings: 'nav.settings',

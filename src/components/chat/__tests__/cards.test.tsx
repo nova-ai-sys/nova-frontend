@@ -166,7 +166,7 @@ describe('AutomationCard', () => {
 
   it('shows what NOVA understood and asks before creating', () => {
     const html = render(<AutomationCard proposal={proposal} onCreate={noop} onCancel={noop} />);
-    expect(html).toContain('Create this automation?');
+    expect(html).toContain('Create this routine?');
     expect(html).toContain('Nothing is created until you say so');
     expect(html).toContain('review my invoices');
     expect(html).toContain('Every Monday at 08:00');
@@ -192,8 +192,8 @@ describe('AutomationCard', () => {
 describe('what the chat says about an answered card', () => {
   it('names what was created, in the language of the interface', () => {
     const note = { kind: 'automation', status: 'done', name: 'Revisar las facturas' };
-    expect(outcomeText('es', note)).toBe('Automatización creada: Revisar las facturas. Puedes cambiarla en Automatizaciones.');
-    expect(outcomeText('en', note)).toContain('Automation created: Revisar las facturas.');
+    expect(outcomeText('es', note)).toBe('Rutina creada: Revisar las facturas. Puedes cambiarla en Rutinas.');
+    expect(outcomeText('en', note)).toContain('Routine created: Revisar las facturas.');
   });
 
   it('has a sentence for every kind and outcome, and for ones it does not know', () => {
