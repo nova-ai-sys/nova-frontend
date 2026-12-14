@@ -1,3 +1,4 @@
+import { useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BookOpen } from 'lucide-react';
 import { Card, Page } from '@/components/layout/Page';
@@ -6,6 +7,16 @@ import { ThemeSwitch } from '@/components/ui/ThemeSwitch';
 import { SegmentedControl } from '@/components/ui/Tabs';
 import { SystemMonitor } from '@/components/system/SystemMonitor';
 import { useI18n, type Lang } from '@/lib/i18n';
+import { Switch } from '@/components/ui/Feedback';
+import {
+  enableNotifications,
+  notificationSupport,
+  readNotifyPref,
+  readSoundPref,
+  subscribePrefs,
+  writeNotifyPref,
+  writeSoundPref,
+} from '@/lib/alertPrefs';
 import { SettingsPanel } from './SettingsPanel';
 
 type SettingsTab = 'general' | 'models' | 'system';
@@ -20,6 +31,54 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
       </div>
       {children}
     </div>
+  );
+}
+
+/** How NOVA announces a routine result: a chime, and a system notification. */
+function ResultAlerts() {
+  const { t } = useI18n();
+  const sound = useSyncExternalStore(subscribePrefs, () => readSoundPref(), () => true);
+  const notifyPref = useSyncExternalStore(subscribePrefs, () => readNotifyPref(), () => false);
+  const [support, setSupport] = useState(() => notificationSupport());
+  const [problem, setProblem] = useState<'denied' | 'dismissed' | null>(null);
+  const [asking, setAsking] = useState(false);
+  const unsupported = support === 'unsupported';
+
+  const toggleNotify = async (on: boolean) => {
+    setProblem(null);
+    if (!on) {
+      writeNotifyPref(false);
+      return;
+    }
+    setAsking(true);
+    const outcome = await enableNotifications();
+    setAsking(false);
+    setSupport(notificationSupport());
+    if (!outcome.on && outcome.problem !== 'unsupported') setProblem(outcome.problem);
+  };
+
+  const notifyHint = unsupported
+    ? t('inbox.settings.notifyUnsupported')
+    : problem === 'denied' || (support === 'denied' && !problem)
+      ? t('inbox.settings.notifyDenied')
+      : problem === 'dismissed'
+        ? t('inbox.settings.notifyDismissed')
+        : t('inbox.settings.notifyHint');
+
+  return (
+    <Card className="divide-y divide-line">
+      <Row title={t('inbox.settings.sound')} hint={t('inbox.settings.soundHint')}>
+        <Switch checked={sound} onChange={writeSoundPref} label={t('inbox.settings.sound')} />
+      </Row>
+      <Row title={t('inbox.settings.notify')} hint={notifyHint}>
+        <Switch
+          checked={notifyPref && support === 'granted'}
+          onChange={(on) => void toggleNotify(on)}
+          label={t('inbox.settings.notify')}
+          disabled={unsupported || asking}
+        />
+      </Row>
+    </Card>
   );
 }
 
@@ -62,6 +121,7 @@ export function SettingsPage() {
               />
             </Row>
           </Card>
+          <ResultAlerts />
           <Card className="divide-y divide-line">
             <Row title={t('set.about')} hint={t('set.version', { version: __APP_VERSION__ })}>
               <Link
