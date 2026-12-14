@@ -86,7 +86,7 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, onCloseDrawer }:
           the toggle rides the closing edge until it sits over the icons. */}
       <div className="flex h-14 shrink-0 items-center px-2 max-md:mt-[env(safe-area-inset-top)]">
         <Link
-          to="/new-chat"
+          to="/"
           className={cn('min-w-0 flex-1 overflow-hidden whitespace-nowrap rounded-lg', sideFade(collapsed))}
         >
           <span className="flex items-center gap-2.5 pl-2">
@@ -120,7 +120,7 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, onCloseDrawer }:
 
       {/* Sections */}
       <nav aria-label={t('nav.main')} className="flex shrink-0 flex-col gap-0.5 px-2">
-        <NavItem to="/new-chat" icon={<SquarePen className={ICON} />} label={t('nav.newChat')} collapsed={collapsed} active={false} />
+        <NavItem to="/" icon={<SquarePen className={ICON} />} label={t('nav.newChat')} collapsed={collapsed} active={false} />
         <NavItem to="/projects" icon={<FolderKanban className={ICON} />} label={t('nav.projects')} collapsed={collapsed} />
         <NavItem to="/brain" icon={<Brain className={ICON} />} label={t('nav.brain')} collapsed={collapsed} />
         <NavItem
@@ -263,7 +263,7 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, onCloseDrawer }:
         chat={deletingChat}
         onClose={() => setDeletingChat(null)}
         onDeleted={(chat) => {
-          if (chat.id === activeChatId) navigate('/new-chat');
+          if (chat.id === activeChatId) navigate('/');
         }}
       />
       <DeleteProjectDialog

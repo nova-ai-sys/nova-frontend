@@ -50,9 +50,10 @@ export default function App() {
         {/* Everything inside the shell shares the sidebar. One section per
             route, each owned by one folder under `components/`. */}
         <Route element={<AppShell />}>
-          {/* A chat that has not been started yet has no id to put in the URL,
-              so it lives at /new-chat until the first message is sent. */}
-          <Route path="/new-chat" element={<ChatPage />} />
+          {/* The app opens on a new chat: one that has not been started yet
+              has no id to put in the URL, so it lives at the root until the
+              first message is sent. */}
+          <Route path="/" element={<ChatPage />} />
           <Route path="/chat/:sessionId" element={<ChatPage />} />
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/projects/:projectId" element={<ProjectPage />} />
@@ -66,14 +67,22 @@ export default function App() {
           <Route path="/settings/:tab" element={<SettingsPage />} />
         </Route>
 
-        <Route path="/" element={<Navigate to="/new-chat" replace />} />
-        <Route path="/chat" element={<Navigate to="/new-chat" replace />} />
+        {/* The old address of a new chat, kept for bookmarks and history:
+            the query (a project) and the state (a draft) come along. */}
+        <Route path="/new-chat" element={<NewChatRedirect />} />
+        <Route path="/chat" element={<Navigate to="/" replace />} />
         {/* Routines were called automations; old links and bookmarks still work. */}
         <Route path="/automations" element={<Navigate to="/routines" replace />} />
         <Route path="/docs" element={<Navigate to="/docs/setup" replace />} />
         <Route path="/docs/:slug" element={<DocsRoute />} />
-        <Route path="*" element={<Navigate to="/new-chat" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </RouteTransitionContext.Provider>
   );
+}
+
+/** `/new-chat?…` → `/?…`, keeping the query and the navigation state. */
+function NewChatRedirect() {
+  const location = useLocation();
+  return <Navigate to={{ pathname: '/', search: location.search }} state={location.state} replace />;
 }

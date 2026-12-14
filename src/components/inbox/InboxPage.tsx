@@ -132,7 +132,7 @@ export function InboxPage() {
   const continueInChat = (item: InboxItem) => {
     const name = item.task_name.trim() || t('inbox.unnamed');
     const date = formatMoment(item.finished_at ?? item.started_at, lang);
-    navigate('/new-chat', { state: { draft: continueDraft(t('inbox.draft', { name, date }), item) } });
+    navigate('/', { state: { draft: continueDraft(t('inbox.draft', { name, date }), item) } });
   };
 
   const retry = () => {

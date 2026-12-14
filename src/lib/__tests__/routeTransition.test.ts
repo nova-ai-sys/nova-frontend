@@ -50,3 +50,12 @@ describe('shouldFadeRoute', () => {
     expect(shouldFadeRoute('/docs/setup', '/new-chat', 'PUSH')).toBe(false);
   });
 });
+
+describe('the root is the new chat', () => {
+  it('shares the new chat key with the old address', () => {
+    expect(routeTransitionKey('/')).toBe('chat:new');
+    expect(routeTransitionKey('/?project=x')).toBe('chat:new');
+    expect(shouldFadeRoute('/', '/chat/abc', 'REPLACE')).toBe(false);
+    expect(shouldFadeRoute('/chat/a', '/', 'PUSH')).toBe(true);
+  });
+});

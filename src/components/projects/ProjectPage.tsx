@@ -80,7 +80,7 @@ export function ProjectPage() {
           <Button variant="ghost" size="icon" onClick={() => setDeleting(true)} aria-label={t('common.delete')} title={t('common.delete')}>
             <Trash2 className="h-4 w-4" aria-hidden />
           </Button>
-          <Button onClick={() => navigate(`/new-chat?project=${encodeURIComponent(project.id)}`)}>
+          <Button onClick={() => navigate(`/?project=${encodeURIComponent(project.id)}`)}>
             <SquarePen className="h-4 w-4" aria-hidden /> {t('proj.newChatIn')}
           </Button>
         </>

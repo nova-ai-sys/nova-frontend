@@ -14,7 +14,7 @@ export const ROUTE_FADE_IN_MS = 220;
  * The screen a path shows, as far as the fade is concerned. Two paths with the
  * same key are the same screen.
  *
- * - `/new-chat` → `chat:new`, `/chat/:id` → `chat:<id>`: each chat its own.
+ * - `/` (a new chat) → `chat:new`, `/chat/:id` → `chat:<id>`: each chat its own.
  * - `/projects` and `/projects/:id` differ: opening a project is a move.
  * - `/settings` and `/settings/:tab` are one screen: the tabs are in-page.
  * - Anything else: its first segment.
@@ -23,7 +23,7 @@ export function routeTransitionKey(pathname: string): string {
   const path = pathname.split(/[?#]/)[0] ?? '';
   const parts = path.split('/').filter(Boolean);
   const [first = '', second] = parts;
-  if (first === 'new-chat') return 'chat:new';
+  if (first === '' || first === 'new-chat') return 'chat:new';
   if (first === 'chat') return second ? `chat:${second}` : 'chat:new';
   if (first === 'projects') return second ? `projects/${second}` : 'projects';
   return first;
@@ -36,9 +36,8 @@ export type NavigationKind = 'PUSH' | 'REPLACE' | 'POP';
  * Whether moving from `from` to `to` fades.
  *
  * Only a move the user made — a link, `navigate()`, back or forward — and only
- * to another key. A `replace` never fades: that is a redirect (`/` →
- * `/new-chat`) or the first message of a new chat swapping /new-chat for
- * /chat/:id, which is the same conversation getting its address and must not
+ * to another key. A `replace` never fades: that is a redirect (`/new-chat` →
+ * `/`) or the first message of a new chat swapping `/` for /chat/:id, which is the same conversation getting its address and must not
  * blink or remount.
  */
 export function shouldFadeRoute(from: string, to: string, kind: NavigationKind): boolean {

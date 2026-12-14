@@ -28,7 +28,7 @@ export function ChatPage() {
   const activeSessionId = sessionIdParam ?? draftId;
   const isDraft = !sessionIdParam;
 
-  // Every arrival at /new-chat is a fresh conversation. Without this, choosing
+  // Every arrival at the root is a fresh conversation. Without this, choosing
   // "New chat" from an open chat would show the same conversation again,
   // because the page was already mounted and only the URL had changed.
   const draftLocation = useRef(location.key);
@@ -136,7 +136,7 @@ export function ChatPage() {
    *
    * The send goes out against the id this page already holds, so nothing waits
    * on the navigation — the URL catching up is a cosmetic follow-up, not a
-   * step the request depends on. `replace`, not push: the empty /new-chat is
+   * step the request depends on. `replace`, not push: the empty new chat at / is
    * not a step worth going back to.
    */
   const handleSend = useCallback(

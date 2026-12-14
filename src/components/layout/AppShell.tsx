@@ -55,7 +55,7 @@ export function AppShell() {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const liveAnnouncement = useLiveEvents();
-  const onChat = /^\/(new-chat|chat)(\/|$)/.test(location.pathname);
+  const onChat = /^\/($|chat(\/|$))/.test(location.pathname);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
   const navigationType = useNavigationType();
@@ -210,7 +210,7 @@ export function AppShell() {
                   {t(sectionKey(location.pathname))}
                 </p>
                 <Link
-                  to="/new-chat"
+                  to="/"
                   aria-label={t('nav.newChat')}
                   className="flex h-10 w-10 items-center justify-center rounded-lg text-fg-muted hover:bg-muted hover:text-fg"
                 >
