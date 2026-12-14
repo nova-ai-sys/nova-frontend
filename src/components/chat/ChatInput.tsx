@@ -231,8 +231,10 @@ export function ChatInput({
             rows={isMobile ? 1 : 2}
             disabled={disabled}
             className={cn(
-              'focus-plain min-w-0 flex-1 resize-none bg-transparent text-[15px] leading-relaxed text-fg placeholder:text-fg-subtle focus:outline-none disabled:opacity-50',
-              isMobile ? 'px-1 py-2' : 'px-3 pb-1 pt-3',
+              'focus-plain min-w-0 resize-none bg-transparent text-[15px] leading-relaxed text-fg placeholder:text-fg-subtle focus:outline-none disabled:opacity-50',
+              // In the desktop column a flex-1 basis of 0 overrode the height
+              // set from the text, so the box never grew past two lines.
+              isMobile ? 'flex-1 px-1 py-2' : 'flex-none px-3 pb-1 pt-3',
             )}
           />
         )}
