@@ -28,6 +28,8 @@ interface ChatInputProps {
   voiceState?: VoiceState;
   /** Start or stop voice mode. Unused until voice ships. */
   onVoiceToggle?: () => void;
+  /** Text the composer starts with, for the user to edit before sending. */
+  initialValue?: string;
 }
 
 const TOOL_BUTTON =
@@ -55,8 +57,9 @@ export function ChatInput({
   disabled = false,
   voiceState = 'idle',
   onVoiceToggle,
+  initialValue,
 }: ChatInputProps) {
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState(initialValue ?? '');
   const [files, setFiles] = useState<FileReadResult[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -97,6 +100,16 @@ export function ChatInput({
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
   };
+
+  // A prefilled draft opens tall enough to read, with the cursor at its end.
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!initialValue || !el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+    el.setSelectionRange(el.value.length, el.value.length);
+    el.scrollTop = el.scrollHeight;
+  }, [initialValue]);
 
   const handleFiles = async (fileList: FileList) => {
     const newFiles: FileReadResult[] = [];

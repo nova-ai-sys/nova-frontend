@@ -43,6 +43,9 @@ export function ChatPage() {
   // A chat started from a project page is filed under it from the first message.
   const draftProjectId = isDraft ? searchParams.get('project') : null;
   const draftProject = projects.find((p) => p.id === draftProjectId) ?? null;
+  // Text to start the composer with, handed over in the navigation's state
+  // (the inbox's "Continue in a chat"); kept out of the URL, which it would flood.
+  const draftText = isDraft ? (location.state as { draft?: unknown } | null)?.draft : undefined;
 
   const {
     messages,
@@ -169,6 +172,7 @@ export function ChatPage() {
       sessionId={activeSessionId}
       onActionResolved={() => void loadHistory()}
       project={project}
+      draftText={typeof draftText === 'string' ? draftText : undefined}
     />
   );
 }

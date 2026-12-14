@@ -84,6 +84,8 @@ interface ChatAreaProps {
   onActionResolved?: () => void;
   /** The project this conversation is filed under, if any. */
   project?: WorkspaceProject | null;
+  /** A new chat's composer starts with this text (e.g. a result from the inbox). */
+  draftText?: string;
 }
 
 export function ChatArea({
@@ -103,6 +105,7 @@ export function ChatArea({
   sessionId,
   onActionResolved,
   project,
+  draftText,
 }: ChatAreaProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -333,6 +336,8 @@ export function ChatArea({
 
           <div className="w-full max-w-3xl md:mb-[12vh]">
             <ChatInput
+              key={sessionId}
+              initialValue={draftText}
               onSend={onSend}
               isLoading={isLoading}
               onStop={onStop}
