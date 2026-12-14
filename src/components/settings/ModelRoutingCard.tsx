@@ -70,14 +70,14 @@ export function ModelRoutingCard({ provider, settings, models, memoryBytes, onSa
         />
       </div>
 
-      {isOllama && (
+      {isOllama && enabled && (
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <Field label={t('route.light')} hint={fit.lightGb != null ? `${gb(fit.lightGb)} GB` : undefined}>
             {(ids) => (
               <Select
                 {...ids}
                 value={light}
-                disabled={!enabled || saving}
+                disabled={saving}
                 onChange={(e) => { setLight(e.target.value); void save({ light_model: e.target.value }); }}
               >
                 {!light && <option value="">{t('route.none')}</option>}
@@ -90,7 +90,7 @@ export function ModelRoutingCard({ provider, settings, models, memoryBytes, onSa
               <Select
                 {...ids}
                 value={heavy}
-                disabled={!enabled || saving}
+                disabled={saving}
                 onChange={(e) => { setHeavy(e.target.value); void save({ heavy_model: e.target.value }); }}
               >
                 {options(heavy).map((name) => <option key={name} value={name}>{name}</option>)}

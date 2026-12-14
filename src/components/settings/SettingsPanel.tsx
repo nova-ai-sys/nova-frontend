@@ -133,6 +133,13 @@ export function SettingsPanel() {
 
   const activeModel = settings?.model_name;
   const activeProvider = settings?.provider;
+  /** NOVA picks a light or a heavy model per message: nothing to choose by hand. */
+  const routingOn = provider === 'ollama' && Boolean(settings?.routing_enabled);
+  const routedRole = (name: string) =>
+    !routingOn ? null
+      : name === settings?.light_model ? t('route.light')
+      : name === (settings?.heavy_model || settings?.model_name) ? t('route.heavy')
+      : null;
 
   const handleStart = async () => {
     setStarting(true); setMsg('');
@@ -274,7 +281,8 @@ export function SettingsPanel() {
           </div>
         </div>
 
-        {/* Temperature */}
+        {/* Temperature — not for Anthropic, whose current models reject it. */}
+        {provider !== 'anthropic' && (
         <div className="rounded-xl border border-line bg-muted/30 p-3">
           <label className="mb-2 block text-[11px] font-semibold uppercase tracking-widest text-fg-subtle">
             {t('set.temperature')}: {temperature.toFixed(1)}
@@ -301,10 +309,8 @@ export function SettingsPanel() {
               {tempMsg}
             </p>
           )}
-          {provider === 'anthropic' && (
-            <p className="mt-1.5 text-[11px] text-warning-text">{t('set.anthropicTempNote')}</p>
-          )}
         </div>
+        )}
 
         {/* Provider-specific content (animated on switch) */}
         <AnimatePresence mode="wait">
@@ -339,8 +345,18 @@ export function SettingsPanel() {
               </div>
             </div>
 
+            {/* Automatic choice first: when it is on, it picks the models, so
+                the list below is for reference rather than for choosing. */}
+            <ModelRoutingCard
+              provider={provider}
+              settings={settings}
+              models={ollamaModels}
+              memoryBytes={memoryBytes}
+              onSave={saveRouting}
+            />
+
             {/* Active model — kept near the top, right under the status */}
-            {activeProvider === 'ollama' && activeModel && (
+            {!routingOn && activeProvider === 'ollama' && activeModel && (
               <div className="flex items-center gap-2 rounded-lg border border-accent-line bg-accent-soft px-3 py-2">
                 <Check className="h-3.5 w-3.5 shrink-0 text-accent-text" />
                 <span className="text-[11px] text-fg-muted">{t('set.activeModelLabel')}</span>
@@ -350,6 +366,9 @@ export function SettingsPanel() {
 
             {ollamaRunning && (
               <>
+                {routingOn && (
+                  <p className="text-[11px] text-fg-subtle">{t('route.listNote')}</p>
+                )}
                 {TIER_ORDER.map((tier) => {
                   const models = grouped[tier];
                   if (!models?.length) return null;
@@ -362,6 +381,22 @@ export function SettingsPanel() {
                       </div>
                       <div className="space-y-1">
                         {models.map((m) => {
+                          const role = routedRole(m.name);
+                          if (routingOn) {
+                            return (
+                              <div
+                                key={m.name}
+                                className={`flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-xs ${
+                                  role ? 'border-accent-line bg-accent-soft text-accent-text' : 'border-line bg-muted/40 text-fg-muted'
+                                }`}
+                              >
+                                <Server className={`h-3.5 w-3.5 shrink-0 ${role ? 'text-accent-text' : 'text-fg-subtle'}`} />
+                                <span className="flex-1 truncate">{m.name}</span>
+                                {role && <Badge tone="accent">{role}</Badge>}
+                                {m.size > 0 && <span className="text-[11px] text-fg-subtle">{(m.size / 1024 ** 3).toFixed(1)} GB</span>}
+                              </div>
+                            );
+                          }
                           const isActive = activeProvider === 'ollama' && m.name === activeModel;
                           return (
                             <button
@@ -503,14 +538,6 @@ export function SettingsPanel() {
 
           </motion.div>
         </AnimatePresence>
-
-        <ModelRoutingCard
-          provider={provider}
-          settings={settings}
-          models={ollamaModels}
-          memoryBytes={memoryBytes}
-          onSave={saveRouting}
-        />
 
         {msg && (
           <p className={`text-xs ${msg.toLowerCase().includes('error') ? 'text-danger-text' : 'text-accent-text'}`}>

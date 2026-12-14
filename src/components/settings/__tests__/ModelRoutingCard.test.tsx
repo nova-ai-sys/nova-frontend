@@ -48,10 +48,10 @@ describe('ModelRoutingCard', () => {
     expect(html).toContain('Modelo ligero');
   });
 
-  it('disables the lists while the switch is off', () => {
+  it('hides the lists while the switch is off', () => {
     const html = render(<ModelRoutingCard provider="ollama" settings={settings({ routing_enabled: false })} models={MODELS} onSave={onSave} />);
     expect(html).toContain('aria-checked="false"');
-    expect(html.match(/<select[^>]*disabled/g)).toHaveLength(2);
+    expect(html).not.toContain('<select');
   });
 
   it('warns when the two models do not fit together', () => {
