@@ -84,6 +84,9 @@ export interface ChatMessage {
   run_id?: string | null;
   /** Set when NOVA itself recorded the outcome of a card; `content` is then worded for the model. */
   note?: OutcomeNote | null;
+  /** The model that wrote this reply, and why routing chose it (a code such as `keyword:compara`). */
+  model?: string | null;
+  route_reason?: string | null;
 }
 
 /** What became of a card the user answered in a chat. */
@@ -129,6 +132,11 @@ export interface SettingsData {
   anthropic_key_masked: string;
   gemini_key_set: boolean;
   gemini_key_masked: string;
+  /** Automatic model routing (Ollama only): simple turns to `light_model`, the rest to `heavy_model`. */
+  routing_enabled?: boolean;
+  /** Empty when no light model is chosen and qwen3:4b is not installed. */
+  light_model?: string;
+  heavy_model?: string;
 }
 
 /* ── Ollama models ────────────────────────────────────────── */

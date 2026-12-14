@@ -12,6 +12,7 @@ import { inbox } from './locales/inbox';
 import { system } from './locales/system';
 import { chat } from './locales/chat';
 import { viewer } from './locales/viewer';
+import { routing } from './locales/routing';
 import type { LocaleModule } from './locales/types';
 
 export type Lang = 'en' | 'es';
@@ -21,7 +22,7 @@ export type Lang = 'en' | 'es';
  * `./locales`, each with its own key prefix, so two people adding strings to
  * two areas never edit the same file.
  */
-const MODULES: LocaleModule[] = [common, shell, projects, brain, review, perso, connections, automations, inbox, system, chat, viewer];
+const MODULES: LocaleModule[] = [common, shell, projects, brain, review, perso, connections, automations, inbox, system, chat, viewer, routing];
 
 
 export const STORAGE_KEY = 'nova-lang';

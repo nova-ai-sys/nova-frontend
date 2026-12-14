@@ -63,6 +63,8 @@ interface Message {
   plan?: AgentPlanTask[];
   taskStates?: Record<string, TaskStateInfo>;
   note?: OutcomeNote;
+  model?: string;
+  route_reason?: string;
 }
 
 interface ChatAreaProps {
@@ -384,6 +386,8 @@ export function ChatArea({
                       tools_used={msg.tools_used}
                       token_usage={msg.token_usage}
                       elapsed_seconds={msg.elapsed_seconds}
+                      model={msg.model}
+                      route_reason={msg.route_reason}
                       isNew={idx >= messages.length - 2}
                       onEdit={msg.role === 'user' && !isLoading ? onEditMessage : undefined}
                       plan={msg.plan}

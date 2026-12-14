@@ -11,6 +11,7 @@ import { TokenCounter } from './TokenCounter';
 import { AgentFlow, MESSAGE_COLUMN_CLASS, type TaskStateInfo } from './AgentFlowLive';
 import type { AgentPlanTask, TokenUsage } from '@/lib/types';
 import { useI18n } from '@/lib/i18n';
+import { formatDecimal, modelTitle } from '@/lib/modelRouting';
 
 /** Editing a long message grows the textarea up to this many lines; past that
  *  it scrolls instead of pushing the rest of the conversation down the page. */
@@ -23,6 +24,9 @@ interface ChatMessageProps {
   tools_used: { name: string; result: string }[];
   token_usage: TokenUsage | null;
   elapsed_seconds?: number;
+  /** The model that answered, shown under the reply; the reason is its title. */
+  model?: string;
+  route_reason?: string;
   isNew?: boolean;
   onEdit?: (id: string, newContent: string) => void;
   plan?: AgentPlanTask[];
@@ -36,13 +40,15 @@ export function ChatMessage({
   tools_used,
   token_usage,
   elapsed_seconds,
+  model,
+  route_reason,
   isNew = false,
   onEdit,
   plan,
   taskStates,
 }: ChatMessageProps) {
   const isUser = role === 'user';
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   // A user message may carry files: show them as cards, and its words alone.
   const parsed = useMemo(
     () => (isUser ? parseMessage(content) : { text: content, attachments: [] }),
@@ -224,7 +230,7 @@ export function ChatMessage({
           )}
 
           {/* Token counter & response time for assistant */}
-          {!isUser && (token_usage || elapsed_seconds) && (
+          {!isUser && (token_usage || elapsed_seconds != null || model) && (
             <div className="flex items-center gap-3">
               {token_usage && (
                 <TokenCounter
@@ -235,10 +241,15 @@ export function ChatMessage({
                   totalTokens={token_usage.total_tokens}
                 />
               )}
-              {elapsed_seconds != null && (
-                <span className="flex items-center gap-1 text-[11px] text-fg-subtle">
+              {(model || elapsed_seconds != null) && (
+                <span
+                  className="flex items-center gap-1 text-[11px] text-fg-subtle"
+                  title={model ? modelTitle(t, model, route_reason) : undefined}
+                >
                   <Clock className="h-2.5 w-2.5" />
-                  {elapsed_seconds}s
+                  {model}
+                  {model && elapsed_seconds != null && <span aria-hidden>·</span>}
+                  {elapsed_seconds != null && `${formatDecimal(elapsed_seconds, lang)} s`}
                 </span>
               )}
             </div>

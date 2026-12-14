@@ -189,6 +189,8 @@ export async function sendMessageStream(
       iteration_count: number;
       elapsed_seconds: number;
       cancelled?: boolean;
+      model?: string;
+      route_reason?: string;
     }) => void;
     onError: (message: string) => void;
     onStatus?: (message: string) => void;
@@ -295,6 +297,9 @@ export const updateSettings = (data: {
   openai_api_key?: string;
   anthropic_api_key?: string;
   gemini_api_key?: string;
+  routing_enabled?: boolean;
+  light_model?: string;
+  heavy_model?: string;
 }) => request<SettingsData>('/settings', { method: 'PUT', json: data });
 
 /* ── Ollama models ────────────────────────────────────────── */

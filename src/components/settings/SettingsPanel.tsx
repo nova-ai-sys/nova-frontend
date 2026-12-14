@@ -10,8 +10,9 @@ import { OllamaIcon, OpenAIIcon, AnthropicIcon, GeminiIcon } from '@/components/
 import { useI18n } from '@/lib/i18n';
 import {
   getSettings, updateSettings, fetchOllamaModels, getOllamaStatus, startOllama,
-  getOllamaCatalog, testProvider, pullOllamaModel,
+  getOllamaCatalog, testProvider, pullOllamaModel, getSystemMetrics,
 } from '@/lib/api';
+import { ModelRoutingCard } from './ModelRoutingCard';
 import type {
   SettingsData, OllamaModel, OllamaCatalogModel, ProviderModel, LLMProvider,
 } from '@/lib/types';
@@ -65,6 +66,8 @@ export function SettingsPanel() {
   const [pulling, setPulling] = useState<string | null>(null);
   const [pullPct, setPullPct] = useState(0);
   const pullAbort = useRef<AbortController | null>(null);
+  // This machine's memory, read once: whether two models fit together.
+  const [memoryBytes, setMemoryBytes] = useState<number | null>(null);
 
   // Cloud providers
   const [apiKey, setApiKey] = useState('');
@@ -115,6 +118,18 @@ export function SettingsPanel() {
   }, [open, ollamaRunning, provider, refreshOllama]);
 
   useEffect(() => () => pullAbort.current?.abort(), []);
+
+  useEffect(() => {
+    getSystemMetrics()
+      .then((m) => setMemoryBytes(m.memory?.total_bytes ?? null))
+      .catch(() => setMemoryBytes(null));
+  }, []);
+
+  const saveRouting = async (update: Parameters<typeof updateSettings>[0]) => {
+    const s = await updateSettings(update);
+    setSettings(s);
+    return s;
+  };
 
   const activeModel = settings?.model_name;
   const activeProvider = settings?.provider;
@@ -488,6 +503,14 @@ export function SettingsPanel() {
 
           </motion.div>
         </AnimatePresence>
+
+        <ModelRoutingCard
+          provider={provider}
+          settings={settings}
+          models={ollamaModels}
+          memoryBytes={memoryBytes}
+          onSave={saveRouting}
+        />
 
         {msg && (
           <p className={`text-xs ${msg.toLowerCase().includes('error') ? 'text-danger-text' : 'text-accent-text'}`}>

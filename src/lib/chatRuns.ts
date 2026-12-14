@@ -27,6 +27,9 @@ export interface DisplayMessage {
   taskStates?: TaskStateMap;
   /** The outcome of a card, when this message records one. */
   note?: OutcomeNote;
+  /** The model that answered, and why routing chose it. */
+  model?: string;
+  route_reason?: string;
 }
 
 export interface ChatRun {
@@ -526,6 +529,8 @@ async function runStream(sessionId: string, content: string, editFrom: number | 
             token_usage: data.token_usage as TokenUsage | null,
             timestamp: Date.now(),
             elapsed_seconds: data.elapsed_seconds,
+            model: data.model,
+            route_reason: data.route_reason,
             // Snapshot the plan onto the message it belongs to — the live
             // `plan`/`taskStates` reset on the next turn, so this is the only
             // place the diagram survives once generation settles.

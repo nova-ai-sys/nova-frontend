@@ -147,6 +147,8 @@ export function useChat(sessionId: string) {
           timestamp: Date.now(),
           elapsed_seconds: m.elapsed_seconds ?? undefined,
           note: m.note ?? undefined,
+          model: m.model ?? undefined,
+          route_reason: m.route_reason ?? undefined,
           ...splitPlan(m.plan),
         }));
       setHistoryMessages(mapped);
