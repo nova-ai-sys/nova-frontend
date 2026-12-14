@@ -1,8 +1,8 @@
 import { forwardRef, type ButtonHTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
-type Size = 'sm' | 'md' | 'lg' | 'icon';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-solid';
+type Size = 'sm' | 'md' | 'lg' | 'icon' | 'icon-sm';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
@@ -10,40 +10,37 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantStyles: Record<Variant, string> = {
-  primary:
-    'bg-primary-600 text-black hover:bg-primary-500 active:bg-primary-700',
-  secondary:
-    'bg-surface-800 text-surface-200 hover:bg-surface-700 ring-1 ring-surface-600',
-  ghost:
-    'text-surface-400 hover:bg-surface-800 hover:text-surface-200',
-  danger:
-    'bg-red-900/40 text-red-400 hover:bg-red-900/60 ring-1 ring-red-800/50',
+  primary: 'bg-accent text-accent-fg hover:bg-accent-hover',
+  secondary: 'border border-line bg-surface text-fg hover:bg-muted',
+  ghost: 'text-fg-muted hover:bg-muted hover:text-fg',
+  danger: 'border border-danger-line bg-danger-soft text-danger-text hover:border-danger-text',
+  'danger-solid': 'bg-danger text-danger-fg hover:opacity-90',
 };
 
 const sizeStyles: Record<Size, string> = {
-  sm: 'h-8 px-3 text-xs rounded-lg',
-  md: 'h-9 px-4 text-xs rounded-lg',
-  lg: 'h-11 px-6 text-sm rounded-lg',
+  sm: 'h-8 gap-1.5 px-3 text-[13px] rounded-lg',
+  md: 'h-9 gap-2 px-4 text-sm rounded-lg',
+  lg: 'h-11 gap-2 px-6 text-sm rounded-xl',
   icon: 'h-9 w-9 rounded-lg',
+  'icon-sm': 'h-7 w-7 rounded-md',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = 'primary', size = 'md', disabled, ...props }, ref) => (
+  ({ className, variant = 'primary', size = 'md', type = 'button', disabled, ...props }, ref) => (
     <button
       ref={ref}
+      type={type}
       className={cn(
-        'inline-flex items-center justify-center font-medium transition-all duration-150',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500',
-        'disabled:opacity-50 disabled:pointer-events-none',
-        'cursor-pointer',
+        'inline-flex shrink-0 cursor-pointer select-none items-center justify-center font-medium transition-colors duration-150',
+        'disabled:pointer-events-none disabled:opacity-50',
         variantStyles[variant],
         sizeStyles[size],
-        className
+        className,
       )}
       disabled={disabled}
       {...props}
     />
-  )
+  ),
 );
 
 Button.displayName = 'Button';

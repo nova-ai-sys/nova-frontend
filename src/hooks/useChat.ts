@@ -1,5 +1,6 @@
+import { composeMessage, type Attachment } from '@/lib/attachments';
 import { useState, useCallback, useRef, useEffect, useMemo, useSyncExternalStore } from 'react';
-import { getHistory, clearHistory } from '@/lib/api';
+import { getHistory } from '@/lib/api';
 import * as chatRuns from '@/lib/chatRuns';
 import type { DisplayMessage } from '@/lib/chatRuns';
 import type { AgentPlanTask, ChatMessage } from '@/lib/types';
@@ -27,24 +28,7 @@ function splitPlan(plan: ChatMessage['plan']): Pick<DisplayMessage, 'plan' | 'ta
   return { plan: skeleton, taskStates };
 }
 
-interface AttachedFile {
-  name: string;
-  content: string;
-  size: number;
-}
-
 export type { DisplayMessage };
-
-function buildMessageWithFiles(text: string, files?: AttachedFile[]): string {
-  if (!files || files.length === 0) return text;
-
-  const fileParts = files
-    .map((f) => `--- ${f.name} ---\n${f.content}`)
-    .join('\n\n');
-
-  const prefix = `[Attached files]\n${fileParts}\n\n`;
-  return text ? `${prefix}[Message]\n${text}` : prefix;
-}
 
 /**
  * Chat state for one session.
@@ -100,15 +84,12 @@ export function useChat(sessionId: string) {
   );
 
   const send = useCallback(
-    async (content: string, files?: AttachedFile[]) => {
+    async (content: string, files?: Attachment[]) => {
       if (!content.trim() && (!files || files.length === 0)) return;
-
-      const displayContent =
-        files && files.length > 0
-          ? `${content}${content ? '\n' : ''}📎 ${files.map((f) => f.name).join(', ')}`
-          : content;
-
-      chatRuns.send(sessionId, buildMessageWithFiles(content, files), displayContent);
+      // The bubble shows the same text the model gets: ChatMessage reads the
+      // attachments back out of it and draws them as cards.
+      const message = composeMessage(content, files);
+      chatRuns.send(sessionId, message, message);
     },
     [sessionId],
   );
@@ -120,6 +101,12 @@ export function useChat(sessionId: string) {
   const editMessage = useCallback(
     async (messageId: string, newContent: string) => {
       if (run.isLoading || !newContent.trim()) return;
+
+      // The API replaces by position among the user's messages.
+      const all = [...historyMessages, ...run.pending];
+      const at = all.findIndex((m) => m.id === messageId);
+      if (at === -1) return;
+      const editFrom = all.slice(0, at).filter((m) => m.role === 'user').length;
 
       const pendingIdx = run.pending.findIndex((m) => m.id === messageId);
       if (pendingIdx >= 0) {
@@ -135,7 +122,7 @@ export function useChat(sessionId: string) {
       }
 
       await new Promise((r) => setTimeout(r, 50));
-      chatRuns.send(sessionId, newContent);
+      chatRuns.send(sessionId, newContent, undefined, editFrom);
     },
     [sessionId, run.isLoading, run.pending, historyMessages],
   );
@@ -159,6 +146,11 @@ export function useChat(sessionId: string) {
           token_usage: m.token_usage,
           timestamp: Date.now(),
           elapsed_seconds: m.elapsed_seconds ?? undefined,
+          note: m.note ?? undefined,
+          model: m.model ?? undefined,
+          route_reason: m.route_reason ?? undefined,
+          reasoning: m.reasoning ?? undefined,
+          reasoning_seconds: m.reasoning_seconds ?? undefined,
           ...splitPlan(m.plan),
         }));
       setHistoryMessages(mapped);
@@ -167,7 +159,7 @@ export function useChat(sessionId: string) {
 
       // Turns that finished before this request are now part of the history —
       // keeping them locally too would show every one of them twice.
-      chatRuns.releaseIfSettledBefore(sessionId, requestedAt);
+      chatRuns.releaseIfSettledBefore(sessionId, requestedAt, mapped);
 
       const live = chatRuns.getRun(sessionId);
       const visible = mapped.length + live.pending.length;
@@ -201,14 +193,6 @@ export function useChat(sessionId: string) {
     }
   }, [sessionId]);
 
-  const clear = useCallback(async () => {
-    await clearHistory(sessionId);
-    chatRuns.discard(sessionId);
-    setHistoryMessages([]);
-    setTotalTokens(0);
-    setIterationCount(0);
-  }, [sessionId]);
-
   return {
     messages,
     isLoading: run.isLoading,
@@ -218,6 +202,7 @@ export function useChat(sessionId: string) {
     totalTokens: run.totalTokens || totalTokens,
     iterationCount: run.iterationCount || iterationCount,
     streamingContent: run.streamingContent,
+    streamingReasoning: run.streamingReasoning,
     streamingTools: run.streamingTools,
     statusMessage: run.statusMessage,
     plan: run.plan,
@@ -227,6 +212,5 @@ export function useChat(sessionId: string) {
     retry,
     editMessage,
     loadHistory,
-    clear,
   } as const;
 }

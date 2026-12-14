@@ -1,33 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
-import type { Theme } from '@/lib/types';
+import { useSyncExternalStore } from 'react';
+import { getThemeState, setThemeChoice, subscribeTheme } from '@/lib/theme';
 
-const STORAGE_KEY = 'nova-theme';
-
-function getInitialTheme(): Theme {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored === 'dark' || stored === 'light') return stored;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light';
-}
-
-function applyTheme(theme: Theme): void {
-  const root = document.documentElement;
-  root.classList.toggle('dark', theme === 'dark');
-}
-
+/** The theme the user chose and the one it resolves to right now. */
 export function useTheme() {
-  const [theme, setThemeState] = useState<Theme>(getInitialTheme);
-
-  const setTheme = useCallback((t: Theme) => {
-    setThemeState(t);
-    localStorage.setItem(STORAGE_KEY, t);
-    applyTheme(t);
-  }, []);
-
-  useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
-
-  return { theme, setTheme } as const;
+  const state = useSyncExternalStore(subscribeTheme, getThemeState, getThemeState);
+  return { choice: state.choice, resolved: state.resolved, setChoice: setThemeChoice };
 }

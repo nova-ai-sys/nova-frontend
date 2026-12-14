@@ -2,34 +2,232 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ── Design tokens ───────────────────────────────────────────────────────────
+   Every colour in the interface comes from the semantic variables below; the
+   components never name a hue. `:root` is the light theme and `.dark` the dark
+   one — `lib/theme.ts` puts the class on <html> (and an inline script in
+   index.html does it before the first paint, so there is no flash).
+
+   The pairs that carry text are held to WCAG AA by
+   `src/lib/__tests__/contrast.test.ts`, which reads this file. */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces, lightest canvas to most raised. */
+  --canvas: #f6f8f6;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --muted: #edf0ed;
+  --muted-strong: #e0e5e0;
+  --line: #dde2dd;
+  --line-strong: #7f8981;
+
+  /* Text. */
+  --fg: #161a17;
+  --fg-muted: #4a534c;
+  --fg-subtle: #626c64;
+
+  /* The NOVA green. `accent` is the fill, `accent-text` the green that is
+     legible as text on a surface. */
+  --accent: #22c55e;
+  --accent-hover: #16b352;
+  --accent-fg: #052e16;
+  --accent-text: #126f35;
+  --accent-soft: #e6f6ec;
+  --accent-line: #a7dfbb;
+
+  --danger: #d92d20;
+  --danger-fg: #ffffff;
+  --danger-text: #b42318;
+  --danger-soft: #fdf0ee;
+  --danger-line: #f4b8b1;
+
+  --warning: #b7791f;
+  --warning-text: #8a5300;
+  --warning-soft: #fdf5e3;
+  --warning-line: #edd08f;
+
+  --info-text: #1a5fc4;
+  --info-soft: #ebf3fd;
+  --info-line: #b3d0f5;
+
+  --violet-text: #6741c7;
+  --violet-soft: #f2eefc;
+  --violet-line: #cfc1f1;
+
+  --orange-text: #b0450f;
+  --orange-soft: #fdf1e8;
+  --orange-line: #f2c8a6;
+
+  /* Code blocks keep a dark surface in both themes: syntax colours are tuned
+     for it, and a dark block reads as "code" at a glance on a light page. */
+  --code: #1b1f1c;
+  --code-raised: #232825;
+  --code-fg: #e4e8e4;
+  --code-muted: #9aa39c;
+  --code-line: #323833;
+
+  --scrim: rgb(16 22 18 / 0.45);
+  --shadow-color: rgb(16 24 18 / 0.1);
+  --scrollbar: rgb(22 26 23 / 0.22);
+  --scrollbar-hover: rgb(22 26 23 / 0.4);
+
+  /* Categorical hues: project colours, note types in the brain graph and the
+     series of the system charts. Each is legible as a mark on its theme. */
+  --cat-green: #16a34a;
+  --cat-teal: #0d9488;
+  --cat-blue: #2563eb;
+  --cat-violet: #7c3aed;
+  --cat-pink: #db2777;
+  --cat-red: #dc2626;
+  --cat-orange: #ea580c;
+  --cat-amber: #b7791f;
+  --cat-grey: #6b756d;
+
+  /* Connected services: each one's brand hue, used only as a faint tint
+     behind its card and on its service icons — never under text. */
+  --brand-google: #3b78e7;
+  --brand-microsoft: #0a8ad6;
+  --brand-github: #7c4fd6;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --canvas: #141715;
+  --surface: #1a1e1b;
+  --raised: #212622;
+  --muted: #252a26;
+  --muted-strong: #30362f;
+  --line: #2c322d;
+  --line-strong: #6b756d;
+
+  --fg: #e9ece9;
+  --fg-muted: #b4bbb5;
+  --fg-subtle: #929b94;
+
+  --accent: #22c55e;
+  --accent-hover: #4ade80;
+  --accent-fg: #052e16;
+  --accent-text: #4ade80;
+  --accent-soft: #16291d;
+  --accent-line: #24573a;
+
+  --danger: #d92d20;
+  --danger-fg: #ffffff;
+  --danger-text: #f98a80;
+  --danger-soft: #2c1917;
+  --danger-line: #5e2824;
+
+  --warning: #e0a030;
+  --warning-text: #f2c063;
+  --warning-soft: #2a2213;
+  --warning-line: #5a4517;
+
+  --info-text: #86b7f7;
+  --info-soft: #17212e;
+  --info-line: #26405f;
+
+  --violet-text: #b9a2f5;
+  --violet-soft: #1f1b2e;
+  --violet-line: #3d3266;
+
+  --orange-text: #f5a070;
+  --orange-soft: #2b1c13;
+  --orange-line: #5c3318;
+
+  --code: #101311;
+  --code-raised: #181c19;
+  --code-fg: #e4e8e4;
+  --code-muted: #9aa39c;
+  --code-line: #2c322d;
+
+  --scrim: rgb(0 0 0 / 0.55);
+  --shadow-color: rgb(0 0 0 / 0.4);
+  --scrollbar: rgb(233 236 233 / 0.2);
+  --scrollbar-hover: rgb(233 236 233 / 0.38);
+
+  --cat-green: #4ade80;
+  --cat-teal: #2dd4bf;
+  --cat-blue: #7aa7f9;
+  --cat-violet: #b197fc;
+  --cat-pink: #f47eb5;
+  --cat-red: #f98080;
+  --cat-orange: #fb9a5c;
+  --cat-amber: #f2c063;
+  --cat-grey: #98a29a;
+
+  --brand-google: #7aa7f9;
+  --brand-microsoft: #4cb4f2;
+  --brand-github: #b197fc;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-muted: var(--muted);
+  --color-muted-strong: var(--muted-strong);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+
+  --color-danger: var(--danger);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-text: var(--danger-text);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+
+  --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-line: var(--warning-line);
+
+  --color-info-text: var(--info-text);
+  --color-info-soft: var(--info-soft);
+  --color-info-line: var(--info-line);
+
+  --color-violet-text: var(--violet-text);
+  --color-violet-soft: var(--violet-soft);
+  --color-violet-line: var(--violet-line);
+
+  --color-orange-text: var(--orange-text);
+  --color-orange-soft: var(--orange-soft);
+  --color-orange-line: var(--orange-line);
+
+  --color-code: var(--code);
+  --color-code-raised: var(--code-raised);
+  --color-code-fg: var(--code-fg);
+  --color-code-muted: var(--code-muted);
+  --color-code-line: var(--code-line);
+
+  --color-scrim: var(--scrim);
+
+  /* Elevation: three steps, tinted by the theme's own shadow colour. */
+  --shadow-card: 0 1px 2px var(--shadow-color);
+  --shadow-raised: 0 4px 14px -2px var(--shadow-color), 0 1px 3px var(--shadow-color);
+  --shadow-overlay: 0 18px 44px -10px var(--shadow-color), 0 4px 12px -2px var(--shadow-color);
+}
+
 @theme {
-  /* Green hacker palette */
-  --color-primary-50: #f0fdf4;
-  --color-primary-100: #dcfce7;
-  --color-primary-200: #bbf7d0;
-  --color-primary-300: #86efac;
-  --color-primary-400: #4ade80;
-  --color-primary-500: #22c55e;
-  --color-primary-600: #16a34a;
-  --color-primary-700: #15803d;
-  --color-primary-800: #166534;
-  --color-primary-900: #14532d;
-  --color-primary-950: #052e16;
-
-  /* Pure black surfaces */
-  --color-surface-50: #e4e4e7;
-  --color-surface-100: #d4d4d8;
-  --color-surface-200: #a1a1aa;
-  --color-surface-300: #71717a;
-  --color-surface-400: #52525b;
-  --color-surface-500: #3f3f46;
-  --color-surface-600: #27272a;
-  --color-surface-700: #1a1a1a;
-  --color-surface-800: #0d0d0d;
-  --color-surface-900: #050505;
-  --color-surface-950: #000000;
-
-  --font-sans: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  /* A readable system sans for the interface and prose; mono is for code
+     only. Both are system stacks — NOVA is local-first and loads no font from
+     the network. */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans",
+    Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono", Menlo, Consolas, "Liberation Mono",
+    monospace;
 }
 
 @layer base {
@@ -38,12 +236,17 @@
   }
 
   body {
-    @apply bg-surface-950 text-surface-100;
+    @apply bg-canvas text-fg;
     @apply antialiased;
   }
 
   * {
-    @apply border-surface-700;
+    @apply border-line;
+  }
+
+  ::selection {
+    background-color: var(--accent-line);
+    color: var(--fg);
   }
 
   /* Phone type scale: everything sized in rem steps down together, so the
@@ -66,6 +269,27 @@
       --radius-2xl: 1.25rem;
       --radius-3xl: 1.75rem;
     }
+  }
+}
+
+/* Keyboard focus is always visible. Unlayered on purpose, so a stray
+   `outline-none` utility on a control cannot switch it off; a control that
+   draws its own focus treatment (the composer's field, whose frame lights up
+   instead) opts out with `.focus-plain`. */
+:focus-visible:not(.focus-plain) {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+/* Respect "reduce motion": no looping or travelling animation, anywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -101,7 +325,7 @@
 
 @layer base {
   /* Global scrollbar baseline: no native arrow buttons anywhere, thin width,
-     transparent track, brand-green thumb. `.scrollbar-thin` (in @layer
+     transparent track, neutral thumb. `.scrollbar-thin` (in @layer
      utilities) overrides this to auto-hide.
 
      The arrow-button selectors are duplicated across single/double-button
@@ -111,7 +335,7 @@
      reliably suppress them there. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(34, 197, 94, 0.3) transparent;
+    scrollbar-color: var(--scrollbar) transparent;
   }
   ::-webkit-scrollbar {
     width: 9px;
@@ -136,7 +360,7 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background-color: rgba(34, 197, 94, 0.3);
+    background-color: var(--scrollbar);
     border: 2px solid transparent;
     border-radius: 9999px;
     background-clip: content-box;
@@ -201,14 +425,14 @@
   }
   .scrollbar-thin:hover,
   .scrollbar-thin.is-scrolling {
-    scrollbar-color: rgba(34, 197, 94, 0.4) transparent;
+    scrollbar-color: var(--scrollbar) transparent;
   }
   .scrollbar-thin:hover::-webkit-scrollbar-thumb,
   .scrollbar-thin.is-scrolling::-webkit-scrollbar-thumb {
-    background-color: rgba(34, 197, 94, 0.4);
+    background-color: var(--scrollbar);
   }
   .scrollbar-thin:hover::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(34, 197, 94, 0.6);
+    background-color: var(--scrollbar-hover);
   }
 
   /* Scrollable, but with no scrollbar drawn on either axis — for surfaces that
@@ -225,7 +449,7 @@
 
   .code-scroll {
     scrollbar-width: thin;
-    scrollbar-color: rgba(34, 197, 94, 0.15) transparent;
+    scrollbar-color: var(--scrollbar) transparent;
   }
   .code-scroll::-webkit-scrollbar {
     height: 4px;
@@ -235,11 +459,36 @@
     background: transparent;
   }
   .code-scroll::-webkit-scrollbar-thumb {
-    background: rgba(34, 197, 94, 0.15);
+    background: var(--scrollbar);
     border-radius: 9999px;
   }
   .code-scroll::-webkit-scrollbar-button {
     display: none;
+  }
+
+  /* "NOVA is thinking": three dots rising one after another. */
+  @keyframes thinkingDot {
+    0%, 60%, 100% {
+      opacity: 0.35;
+      transform: translateY(0);
+    }
+    30% {
+      opacity: 1;
+      transform: translateY(-4px);
+    }
+  }
+  .thinking-dots > span {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: var(--accent);
+    animation: thinkingDot 1.3s ease-in-out infinite;
+  }
+  .thinking-dots > span:nth-child(2) {
+    animation-delay: 0.16s;
+  }
+  .thinking-dots > span:nth-child(3) {
+    animation-delay: 0.32s;
   }
 
   /* Smooth pop-in for dropdown menus. */
@@ -257,17 +506,211 @@
     animation: menuPop 0.14s ease-out;
     transform-origin: top;
   }
-
-  .glow-green {
-    box-shadow: 0 0 10px rgba(34, 197, 94, 0.15), 0 0 30px rgba(34, 197, 94, 0.05);
-  }
-
-  .text-glow {
-    text-shadow: 0 0 8px rgba(34, 197, 94, 0.4);
-  }
 }
 
 /* Override highlight.js background to keep code block bg transparent */
 .hljs {
   background: transparent !important;
+}
+
+/* A soft wash of the NOVA green behind an empty chat — the one place the
+   interface lets the colour breathe, and here it does, slowly: two layers,
+   each on its own cycle (11 s and 14 s, the second starting part-way through),
+   drift, swell and dim a little, so the light never repeats in step. Only
+   transform and opacity move, on layers of their own: no layout, no paint. */
+.welcome-backdrop {
+  position: relative;
+  isolation: isolate;
+}
+.welcome-backdrop::before,
+.welcome-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+.welcome-backdrop::before {
+  background: radial-gradient(60rem 28rem at 50% 38%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%);
+  animation-name: welcomeGlowMain;
+  animation-duration: 11s;
+}
+.welcome-backdrop::after {
+  background: radial-gradient(34rem 20rem at 18% 8%, color-mix(in srgb, var(--cat-teal) 6%, transparent), transparent 70%);
+  animation-name: welcomeGlowSide;
+  animation-duration: 14s;
+  animation-delay: -5s;
+}
+@keyframes welcomeGlowMain {
+  0% {
+    transform: translate3d(-1.5%, 0.5%, 0) scale(1);
+    opacity: 0.8;
+  }
+  55% {
+    transform: translate3d(1%, -1.5%, 0) scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(2%, 1%, 0) scale(1.03);
+    opacity: 0.88;
+  }
+}
+@keyframes welcomeGlowSide {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+  45% {
+    transform: translate3d(3%, 2%, 0) scale(1.08);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(1.5%, 3.5%, 0) scale(1.04);
+    opacity: 0.9;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-backdrop::before,
+  .welcome-backdrop::after {
+    animation: none;
+    will-change: auto;
+  }
+}
+
+/* The screen being left, on its way out (see useRouteTransition). */
+.route-leaving {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease-in;
+}
+
+/* Code-block scrollbars sit on the dark code surface in both themes. */
+.code-scroll {
+  scrollbar-color: var(--code-line) transparent !important;
+}
+.code-scroll::-webkit-scrollbar-thumb {
+  background: var(--code-line) !important;
+}
+
+/* ── Connections: a service's card and its "connected" moment ───────────────
+   `--brand` is set on the card from the --brand-* tokens above. The tint is a
+   wash at the top of the card and a soft halo around the service's mark; the
+   status itself is always the NOVA green. */
+.provider-card {
+  position: relative;
+  isolation: isolate;
+}
+.provider-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 7.5rem;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(28rem 7rem at 0% 0%, color-mix(in srgb, var(--brand) 13%, transparent), transparent 75%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--brand) 5%, transparent), transparent);
+}
+.dark .provider-card::before {
+  background:
+    radial-gradient(28rem 7rem at 0% 0%, color-mix(in srgb, var(--brand) 14%, transparent), transparent 75%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--brand) 6%, transparent), transparent);
+}
+.provider-card[data-state='soon']::before {
+  opacity: 0.45;
+}
+.provider-tile {
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--brand) 11%, transparent),
+    var(--shadow-card);
+}
+.service-icon {
+  color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 11%, var(--surface));
+}
+.dark .service-icon {
+  background: color-mix(in srgb, var(--brand) 16%, var(--surface));
+}
+
+/* The confirmation, once, ~0.9 s: the mark pops in, a green ring draws itself
+   round it while a glow swells and fades, then the check badge lands and its
+   tick is drawn. Only transform, opacity and stroke-dashoffset move. */
+.provider-mark[data-celebrating] .pm-tile {
+  animation: pmPop 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.provider-mark[data-celebrating] .pm-glow {
+  animation: pmGlow 900ms ease-out both;
+}
+.provider-mark[data-celebrating] .pm-ring {
+  stroke-dasharray: 100;
+  animation: pmRing 880ms ease-out 80ms both;
+}
+.provider-mark[data-celebrating] .pm-badge {
+  animation: pmBadge 300ms cubic-bezier(0.2, 0.9, 0.3, 1.3) 360ms both;
+}
+.provider-mark[data-celebrating] .pm-check {
+  stroke-dasharray: 100;
+  animation: pmCheck 320ms ease-out 520ms both;
+}
+.provider-card[data-celebrating] .service-list {
+  animation: rowIn 380ms ease-out 180ms both;
+}
+/* Back to "not connected" after a disconnect, or into any new state. */
+.conn-fade {
+  animation: connFade 280ms ease-out both;
+}
+@keyframes pmPop {
+  0% { transform: scale(0.72); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes pmGlow {
+  0% { transform: scale(0.6); opacity: 0; }
+  40% { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+@keyframes pmRing {
+  0% { stroke-dashoffset: 100; opacity: 1; }
+  65% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes pmBadge {
+  0% { transform: scale(0); opacity: 0; }
+  70% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes pmCheck {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes rowIn {
+  from { transform: translateY(4px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes connFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* Reduced motion: no pop, ring or glow; the mark and its badge just fade in.
+   (These outrank the global 0.01 ms rule on purpose.) */
+@media (prefers-reduced-motion: reduce) {
+  .provider-mark[data-celebrating] .pm-tile,
+  .provider-mark[data-celebrating] .pm-badge,
+  .provider-card[data-celebrating] .service-list,
+  .conn-fade {
+    animation: connFade 320ms ease-out both !important;
+  }
+  .provider-mark[data-celebrating] .pm-glow,
+  .provider-mark[data-celebrating] .pm-ring {
+    animation: none !important;
+    opacity: 0;
+  }
+  .provider-mark[data-celebrating] .pm-check {
+    animation: none !important;
+  }
 }

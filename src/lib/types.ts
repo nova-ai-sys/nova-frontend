@@ -1,6 +1,8 @@
 export interface ToolInfo {
   name: string;
   result: string;
+  /** Set once the call has returned, while the reply is still streaming. */
+  done?: boolean;
 }
 
 export interface TokenUsage {
@@ -82,14 +84,22 @@ export interface ChatMessage {
   plan?: AgentTaskStateSnapshot[];
   /** Identifier of the orchestrated turn that produced this reply. */
   run_id?: string | null;
+  /** Set when NOVA itself recorded the outcome of a card; `content` is then worded for the model. */
+  note?: OutcomeNote | null;
+  /** The model that wrote this reply, and why routing chose it (a code such as `keyword:compara`). */
+  model?: string | null;
+  route_reason?: string | null;
+  /** What the model reasoned before answering: never part of `content`. */
+  reasoning?: string | null;
+  /** How long it reasoned, in seconds, when that was timed. */
+  reasoning_seconds?: number | null;
 }
 
-export interface ChatResponse {
-  response: string;
-  tools_used: ToolInfo[];
-  token_usage: TokenUsage | null;
-  total_tokens: number;
-  iteration_count: number;
+/** What became of a card the user answered in a chat. */
+export interface OutcomeNote {
+  kind: string;
+  status: string;
+  name?: string;
 }
 
 export interface HistoryResponse {
@@ -107,17 +117,14 @@ export interface SessionSummary {
   message_count: number;
   created_at: number; // epoch seconds
   updated_at: number; // epoch seconds
+  /** The project this chat belongs to, when it belongs to one. */
+  project_id?: string | null;
 }
 
-export interface SessionListResponse {
-  sessions: SessionSummary[];
-}
-
-export type Theme = 'light' | 'dark';
 
 /* ── Settings ─────────────────────────────────────────────── */
 
-export type LLMProvider = 'ollama' | 'openai' | 'anthropic';
+export type LLMProvider = 'ollama' | 'openai' | 'anthropic' | 'gemini';
 
 export interface SettingsData {
   provider: LLMProvider;
@@ -129,6 +136,13 @@ export interface SettingsData {
   anthropic_key_set: boolean;
   openai_key_masked: string;
   anthropic_key_masked: string;
+  gemini_key_set: boolean;
+  gemini_key_masked: string;
+  /** Automatic model routing (Ollama only): simple turns to `light_model`, the rest to `heavy_model`. */
+  routing_enabled?: boolean;
+  /** Empty when no light model is chosen and qwen3:4b is not installed. */
+  light_model?: string;
+  heavy_model?: string;
 }
 
 /* ── Ollama models ────────────────────────────────────────── */
@@ -151,6 +165,10 @@ export interface OllamaCatalogModel {
   provider: string;
   size_gb: number;
   downloaded: boolean;
+  /** Runs comfortably on this machine; null when NOVA cannot tell. */
+  fits?: boolean | null;
+  /** The one NOVA suggests for this machine. */
+  recommended?: boolean;
 }
 
 export interface ProviderModel {
@@ -190,6 +208,22 @@ export interface StreamPlanEvent {
 export interface StreamTokenEvent {
   type: 'token';
   content: string;
+}
+
+/** A piece of the model's reasoning: shown folded away, never in the answer. */
+export interface StreamReasoningEvent {
+  type: 'reasoning';
+  content: string;
+}
+
+/**
+ * The stream found that text it had sent was on the wrong side (an answer
+ * that turned out to be reasoning, or the reverse): both are replaced.
+ */
+export interface StreamResetEvent {
+  type: 'reset';
+  content: string;
+  reasoning: string;
 }
 
 export interface StreamTaskStartEvent {
@@ -253,6 +287,10 @@ export interface StreamDoneEvent {
   elapsed_seconds: number;
   /** True when the user stopped the generation before it finished. */
   cancelled?: boolean;
+  model?: string;
+  route_reason?: string;
+  reasoning?: string;
+  reasoning_seconds?: number | null;
 }
 
 /** Emitted just before `done` when the user pressed stop. */
@@ -273,6 +311,8 @@ export interface StreamStatusEvent {
 export type StreamEvent =
   | StreamPlanEvent
   | StreamTokenEvent
+  | StreamReasoningEvent
+  | StreamResetEvent
   | StreamTaskStartEvent
   | StreamTaskEndEvent
   | StreamTaskRetryEvent
@@ -283,65 +323,6 @@ export type StreamEvent =
   | StreamCancelledEvent
   | StreamErrorEvent
   | StreamStatusEvent;
-
-/* ── Memory ──────────────────────────────────────────────── */
-
-export interface MemoryFact {
-  id: number | null;
-  key: string;
-  value: string;
-  source_session: string | null;
-  confidence: number;
-  updated_at: string | null;
-}
-
-export interface EpisodicMemory {
-  id: number | null;
-  session_id: string;
-  summary: string;
-  key_topics: string[];
-  message_count: number;
-  created_at: string | null;
-}
-
-export interface FactListResponse {
-  facts: MemoryFact[];
-  count: number;
-}
-
-export interface EpisodeListResponse {
-  episodes: EpisodicMemory[];
-  count: number;
-}
-
-export interface MemoryClearResponse {
-  deleted_count: number;
-  message: string;
-}
-
-/* ── Documents (RAG) ─────────────────────────────────────── */
-
-export interface DocumentInfo {
-  id: string;
-  name: string;
-  file_type: string;
-  size_bytes: number;
-  chunk_count: number;
-  status: string;
-  error_message: string | null;
-  created_at: string | null;
-  updated_at: string | null;
-}
-
-export interface DocumentListResponse {
-  documents: DocumentInfo[];
-  count: number;
-}
-
-export interface DocumentDeleteResponse {
-  deleted: boolean;
-  message: string;
-}
 
 /* ── Scheduler ───────────────────────────────────────────── */
 
@@ -356,6 +337,50 @@ export interface ScheduledTask {
   updated_at: string | null;
   last_run_at: string | null;
   next_run_at: string | null;
+  /** The schedule in plain terms — what the interface edits instead of cron. */
+  schedule?: Schedule | null;
+  /** When it runs next (ISO). Newer name for `next_run_at`. */
+  next_run?: string | null;
+  /** The schedule as a sentence, e.g. "Every Friday at 09:00". */
+  human?: string | null;
+  /** IANA time zone the schedule is read in. Absent on an older API. */
+  timezone?: string | null;
+}
+
+export type ScheduleKind = 'once' | 'daily' | 'weekly' | 'monthly' | 'interval';
+
+/** A schedule without cron. Which fields matter depends on `kind`. */
+export interface Schedule {
+  kind: ScheduleKind;
+  /** "HH:MM", 24-hour — daily, weekly and monthly. */
+  time?: string;
+  /** Weekdays, 0 = Monday — weekly. */
+  days?: number[];
+  /** 1–31 — monthly. */
+  day_of_month?: number;
+  /** interval. */
+  every_minutes?: number;
+  /** ISO date-time — once. */
+  at?: string;
+}
+
+/** A ready-made automation the user can start from. */
+export interface AutomationTemplate {
+  id: string;
+  name: string;
+  prompt: string;
+  schedule: Schedule;
+  human: string;
+  /** The connection it needs to be useful (`"google"`, `"microsoft"`), or `null`. */
+  requires: string | null;
+}
+
+/** What NOVA understood from a description of an automation. Nothing is created yet. */
+export interface ParsedAutomation {
+  name: string;
+  prompt: string;
+  schedule: Schedule;
+  human: string;
 }
 
 export interface ScheduledTaskListResponse {
@@ -370,6 +395,12 @@ export interface TaskExecution {
   finished_at: string | null;
   duration_seconds: number | null;
   status: string;
+  /** `true`/`false` once the run has ended, `null` while it is running. Absent on an older API. */
+  succeeded?: boolean | null;
+  /** The answer, shortened for a list; `result_summary` has the long form. */
+  result?: string | null;
+  /** Why it failed, in plain words; `error` keeps the raw text. */
+  failure_reason?: string | null;
   result_summary: string | null;
   error: string | null;
   tokens_used: number | null;
@@ -379,6 +410,33 @@ export interface TaskExecutionListResponse {
   executions: TaskExecution[];
   count: number;
 }
+
+/* ── Inbox: where routine results arrive ──────────────────── */
+
+/** One finished routine run. `id` is the run's id. */
+export interface InboxItem {
+  id: string;
+  task_id: string;
+  task_name: string;
+  status: 'success' | 'error';
+  started_at: string;
+  finished_at: string | null;
+  /** The whole answer (Markdown), or a short readable reason when it failed. */
+  text: string;
+  read: boolean;
+}
+
+export interface InboxListResponse {
+  items: InboxItem[];
+  total: number;
+  unread: number;
+}
+
+/** What `GET /api/v1/events` sends. */
+export type LiveEvent =
+  | { type: 'ping' }
+  | { type: 'inbox'; id: string; task_id?: string; task_name: string; status: 'success' | 'error'; preview: string }
+  | { type: 'import'; job: DriveImport };
 
 /* ── External service connections ────────────────────────── */
 
@@ -390,8 +448,11 @@ export interface ConnectionStatus {
   description: string;
   /** The server has OAuth app credentials for this provider. */
   configured: boolean;
-  /** Where those credentials came from. */
-  credentials_source: 'database' | 'environment' | null;
+  /**
+   * Where those credentials came from: an app the user registered (`database`,
+   * or `environment` for the .env file) or the one NOVA ships with (`builtin`).
+   */
+  credentials_source: 'database' | 'environment' | 'builtin' | null;
   /** The user has an active connection. */
   connected: boolean;
   account_email: string | null;
@@ -407,6 +468,44 @@ export interface ConnectionStatus {
   console_url: string;
   /** NOVA can register the app automatically (GitHub only). */
   supports_auto_setup: boolean;
+  /**
+   * How one-click sign-in works for this provider: a popup (`pkce`), a code
+   * typed at the provider (`device`), or not at all until the user registers
+   * their own application (`setup_required`). Absent on an older API.
+   */
+  sign_in?: SignInMethod;
+}
+
+export type SignInMethod = 'pkce' | 'device' | 'setup_required';
+
+/** A GitHub device-flow sign-in in progress. */
+export interface DeviceFlowStart {
+  user_code: string;
+  verification_uri: string;
+  /** Seconds until the code stops working. */
+  expires_in: number;
+  /** Seconds to wait between status checks. */
+  interval: number;
+}
+
+export type DeviceFlowStatus = 'pending' | 'connected' | 'expired' | 'denied';
+
+export interface DeviceFlowStatusResponse {
+  status: DeviceFlowStatus;
+  /**
+   * A short reason when the sign-in ended for a cause other than the user
+   * declining or the code running out (for example an error at the service).
+   */
+  error?: string | null;
+}
+
+/** A file in a connected drive, offered for adding to a project. */
+export interface RemoteFile {
+  id: string;
+  name: string;
+  mime: string;
+  modified: string | null;
+  url: string | null;
 }
 
 export interface ConnectionListResponse {
@@ -417,14 +516,6 @@ export interface ConnectionListResponse {
 export interface AuthorizeUrlResponse {
   provider: string;
   authorize_url: string;
-  state: string;
-}
-
-export interface GitHubManifestResponse {
-  /** GitHub page the manifest form must POST to. */
-  registration_url: string;
-  /** JSON-encoded manifest, submitted as the `manifest` form field. */
-  manifest: string;
   state: string;
 }
 
@@ -515,4 +606,244 @@ export interface SystemMetrics {
   network: NetworkMetrics | null;
   models_path: string | null;
   process: ProcessMetrics | null;
+}
+
+/* ── Pending actions (confirm before NOVA acts on a service) ── */
+
+export type PendingActionStatus =
+  | 'pending'
+  | 'running'
+  | 'done'
+  | 'failed'
+  | 'cancelled'
+  | 'expired';
+
+export interface PendingAction {
+  id: string;
+  tool: string;
+  args: Record<string, unknown>;
+  session_id: string | null;
+  origin: 'chat' | 'automation' | 'a2a' | string;
+  status: PendingActionStatus;
+  created_at: string;
+  resolved_at: string | null;
+  result: string | null;
+}
+
+/* ── Projects ─────────────────────────────────────────────── */
+
+export interface Project {
+  id: string;
+  name: string;
+  slug: string;
+  /** A palette key from `lib/projects` or any CSS colour; null for the default. */
+  color: string | null;
+  /** Instructions NOVA follows in every chat of this project. */
+  instructions: string;
+  created_at: string;
+  chat_count: number;
+  document_count: number;
+}
+
+export type ProjectDocumentKind = 'upload' | 'drive' | 'onedrive';
+export type ProjectDocumentStatus = 'ready' | 'missing' | 'error';
+
+export interface ProjectDocument {
+  id: string;
+  project_id: string;
+  name: string;
+  kind: ProjectDocumentKind;
+  mime: string;
+  size: number;
+  chunks: number;
+  /** The brain note holding this document's text. */
+  note_path: string;
+  source_url: string | null;
+  /** The Drive folders it came from, for a folder import ("Marketing › 2026"). */
+  source_path?: string | null;
+  status: ProjectDocumentStatus;
+  added_at: string;
+}
+
+/* ── Google Drive browser and folder imports ──────────────── */
+
+export type DrivePlaceKind = 'my_drive' | 'shared_with_me' | 'starred' | 'recent' | 'shared_drive';
+
+/** Where files live: My Drive, Shared with me, Starred, Recent, or a shared drive (`drive:<id>`). */
+export interface DrivePlace {
+  id: string;
+  kind: DrivePlaceKind;
+  /** A shared drive's name; the fixed places are named by the interface. */
+  name: string | null;
+}
+
+/** A file or folder in Drive, as `GET /connections/google/browse` lists it. */
+export interface DriveItem {
+  id: string;
+  name: string;
+  mime: string;
+  folder: boolean;
+  /** NOVA can read it (or it is a folder). */
+  supported: boolean;
+  modified: string | null;
+  size: number | null;
+  owner: string | null;
+  icon_link: string | null;
+  url: string | null;
+  drive_id: string | null;
+  shortcut: boolean;
+}
+
+export interface DriveCrumb {
+  id: string;
+  name: string;
+}
+
+export interface DrivePage {
+  items: DriveItem[];
+  next_page_token: string | null;
+  incomplete: boolean;
+  /** The folders from the place down to the one asked for, when asked with `with_path`. */
+  path: DriveCrumb[] | null;
+}
+
+export type DriveImportStatus = 'listing' | 'importing' | 'saving' | 'done' | 'cancelled' | 'failed';
+
+/** Why a file was not read: what it is (video, image…) or what stopped it. */
+export type DriveSkipReason =
+  | 'video'
+  | 'image'
+  | 'audio'
+  | 'archive'
+  | 'other'
+  | 'unchanged'
+  | 'too_large'
+  | 'no_text'
+  | 'limit';
+
+/** An import of Drive files and folders into a project, running or finished. */
+export interface DriveImport {
+  id: string;
+  project_id: string;
+  provider: 'google';
+  label: string;
+  status: DriveImportStatus;
+  found: number;
+  total: number;
+  done: number;
+  imported: number;
+  updated: number;
+  skipped: Partial<Record<DriveSkipReason, number>>;
+  skipped_total: number;
+  failed: number;
+  failures: { name: string; reason: string }[];
+  current: string | null;
+  capped: boolean;
+  too_deep: number;
+  limits: { max_depth: number; max_files: number };
+  folders: { id: string; name: string }[];
+  error: string | null;
+  started_at: string;
+  finished_at: string | null;
+}
+
+/** A Drive folder imported into a project, which "Sync again" reads anew. */
+export interface LinkedFolder {
+  id: string;
+  provider: 'google';
+  name: string;
+  drive_id: string | null;
+  linked_at: string;
+  last_synced_at: string | null;
+}
+
+/* ── Brain ────────────────────────────────────────────────── */
+
+export type NoteType =
+  | 'profile'
+  | 'instructions'
+  | 'memory'
+  | 'conversation'
+  | 'project'
+  | 'document'
+  | 'context'
+  | 'resolution'
+  | 'note';
+
+export interface NoteSummary {
+  /** Vault-relative, forward slashes, ends in `.md`. */
+  path: string;
+  title: string;
+  type: NoteType;
+  project: string | null;
+  updated: string | null;
+}
+
+export interface Note {
+  path: string;
+  title: string;
+  type: NoteType;
+  project: string | null;
+  meta: Record<string, unknown>;
+  body: string;
+  /** Opaque version token: send it back on save to detect a change on disk. */
+  mtime: string;
+}
+
+export interface BrainGraphNode {
+  /** The note's path. */
+  id: string;
+  title: string;
+  type: NoteType;
+  project: string | null;
+}
+
+export interface BrainGraph {
+  nodes: BrainGraphNode[];
+  edges: { source: string; target: string }[];
+}
+
+export interface BrainSearchResult {
+  path: string;
+  title: string;
+  snippet: string;
+  score: number;
+}
+
+export interface BrainStatus {
+  /** Where the vault lives on disk. */
+  path: string;
+  notes: number;
+  available: boolean;
+}
+
+/* ── Review panel ─────────────────────────────────────────── */
+
+export type ReviewStatus = 'open' | 'resolved' | 'dismissed';
+
+export interface ReviewSource {
+  path: string;
+  title: string;
+  excerpt: string;
+}
+
+/** An inconsistency an agent found between notes, waiting for the user's word. */
+export interface Review {
+  id: string;
+  status: ReviewStatus;
+  summary: string;
+  sources: ReviewSource[];
+  comment: string | null;
+  created_at: string;
+  resolved_at: string | null;
+  /** Who closed it: the user, or NOVA (a newer fact settled it, or a re-check set it aside). */
+  resolved_by?: 'user' | 'nova' | null;
+}
+
+/** What checking the open items again did with them. */
+export interface RecheckResult {
+  checked: number;
+  kept: number;
+  dismissed: number;
+  resolved: number;
 }

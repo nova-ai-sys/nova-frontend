@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, CheckCircle, Info, X, XCircle } from 'lucide-react';
+import { useI18n } from '@/lib/i18n';
 
 /* ── Types ──────────────────────────────────────────────── */
 
@@ -27,7 +28,7 @@ export function useToast(): ToastContextValue {
   return ctx;
 }
 
-/* ── Icons per variant ──────────────────────────────────── */
+/* ── Look per variant ───────────────────────────────────── */
 
 const variantIcon: Record<ToastVariant, typeof Info> = {
   success: CheckCircle,
@@ -36,15 +37,12 @@ const variantIcon: Record<ToastVariant, typeof Info> = {
   info: Info,
 };
 
-const variantStyle: Record<ToastVariant, string> = {
-  success:
-    'bg-green-50 text-green-800 ring-green-200 dark:bg-green-900/30 dark:text-green-300 dark:ring-green-800',
-  error:
-    'bg-red-50 text-red-800 ring-red-200 dark:bg-red-900/30 dark:text-red-300 dark:ring-red-800',
-  warning:
-    'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:ring-amber-800',
-  info:
-    'bg-primary-50 text-primary-800 ring-primary-200 dark:bg-primary-900/30 dark:text-primary-300 dark:ring-primary-800',
+/** The toast itself stays a neutral raised card; only the icon carries the tone. */
+const variantTone: Record<ToastVariant, string> = {
+  success: 'text-accent-text',
+  error: 'text-danger-text',
+  warning: 'text-warning-text',
+  info: 'text-info-text',
 };
 
 /* ── Provider ───────────────────────────────────────────── */
@@ -53,42 +51,51 @@ let _id = 0;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const { t } = useI18n();
 
   const addToast = useCallback((message: string, variant: ToastVariant = 'info') => {
     const id = ++_id;
     setToasts((prev) => [...prev, { id, message, variant }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3500);
+    // Errors stay longer: they are the ones worth reading twice.
+    setTimeout(
+      () => setToasts((prev) => prev.filter((toast) => toast.id !== id)),
+      variant === 'error' ? 6000 : 3500,
+    );
   }, []);
 
   const dismiss = useCallback((id: number) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    setToasts((prev) => prev.filter((toast) => toast.id !== id));
   }, []);
 
   return (
     <ToastContext.Provider value={{ toast: addToast }}>
       {children}
 
-      {/* Toast container – top center */}
-      <div className="pointer-events-none fixed inset-x-0 top-4 z-[100] flex flex-col items-center gap-2 max-md:top-[calc(1rem+env(safe-area-inset-top))]">
+      {/* Announced politely: a toast reports something that already happened. */}
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-0 top-4 z-[100] flex flex-col items-center gap-2 px-4 max-md:top-[calc(1rem+env(safe-area-inset-top))]"
+      >
         <AnimatePresence>
-          {toasts.map((t) => {
-            const Icon = variantIcon[t.variant];
+          {toasts.map((toast) => {
+            const Icon = variantIcon[toast.variant];
             return (
               <motion.div
-                key={t.id}
-                className={`pointer-events-auto flex items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-medium shadow-lg ring-1 ${variantStyle[t.variant]}`}
-                initial={{ opacity: 0, y: -20, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -12, scale: 0.95 }}
-                transition={{ duration: 0.2, ease: 'easeOut' }}
+                key={toast.id}
+                className="pointer-events-auto flex max-w-md items-start gap-2.5 rounded-xl border border-line bg-raised py-2.5 pl-3.5 pr-2 text-sm text-fg shadow-overlay"
+                initial={{ opacity: 0, y: -16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
               >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{t.message}</span>
+                <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${variantTone[toast.variant]}`} aria-hidden />
+                <span className="min-w-0 flex-1 break-words">{toast.message}</span>
                 <button
-                  onClick={() => dismiss(t.id)}
-                  className="ml-1 rounded-full p-0.5 opacity-60 transition-opacity hover:opacity-100 cursor-pointer"
+                  type="button"
+                  onClick={() => dismiss(toast.id)}
+                  aria-label={t('common.dismiss')}
+                  className="cursor-pointer rounded-md p-1 text-fg-subtle transition-colors hover:bg-muted hover:text-fg"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

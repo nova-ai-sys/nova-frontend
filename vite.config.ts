@@ -1,8 +1,9 @@
-import { createLogger, defineConfig, loadEnv } from 'vite'
+import { createLogger, defineConfig, loadEnv, type UserConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
 import { readFileSync, existsSync } from 'fs'
+import net from 'net'
 
 const envDir = __dirname;
 
@@ -13,7 +14,37 @@ if (existsSync(manifestPath)) {
   appVersion = manifest['.'] ?? '0.0.0';
 }
 
-export default defineConfig(({ mode }) => {
+/**
+ * Whether something already answers on `port` at `host` — what a browser
+ * would reach. Connecting, not binding: macOS lets a server bind ::1 beside
+ * another one on [::], so a bind test would say "free" and both would run.
+ */
+function portAnswers(port: number, host: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = net.connect({ port, host });
+    const done = (answered: boolean) => { socket.destroy(); resolve(answered); };
+    socket.setTimeout(300, () => done(false));
+    socket.once('connect', () => done(true));
+    socket.once('error', () => done(false));
+  });
+}
+
+/**
+ * The first port from `start` that nothing answers on, at 127.0.0.1 or ::1.
+ *
+ * The dev server listens on 127.0.0.1 only, so the OS lets it share a port
+ * with another server on ::1 or [::] (another Vite, say). Browsers send
+ * `localhost` to ::1 first, and the user would land on the other app with no
+ * error anywhere. Checking both addresses first makes that impossible.
+ */
+async function firstFreeLocalPort(start: number): Promise<number> {
+  for (let port = start; port < start + 50; port++) {
+    if (!(await portAnswers(port, '127.0.0.1')) && !(await portAnswers(port, '::1'))) return port;
+  }
+  return start;
+}
+
+export default defineConfig(async ({ mode, command }): Promise<UserConfig> => {
   const env = loadEnv(mode, envDir, '');
 
   // Hosts allowed to reach the dev server through a reverse proxy / tunnel.
@@ -33,12 +64,18 @@ export default defineConfig(({ mode }) => {
   // otherwise it tries ws://<tunnel-host>:5173 and never connects.
   const tunnelHost = env.VITE_TUNNEL_HOST?.trim();
 
+  // Whether the owner opted in to opening NOVA to the local network.
+  const lanAllowed = ['true', '1', 'yes', 'on'].includes(
+    (env.NOVA_ALLOW_LAN ?? '').trim().toLowerCase(),
+  );
+
   // Where the dev server forwards /api.
   //
   // 127.0.0.1 rather than localhost, deliberately: on Windows `localhost`
-  // resolves to ::1 before 127.0.0.1, and uvicorn's `--host 0.0.0.0` binds
-  // IPv4 only. The proxy then reports ECONNREFUSED for every request while the
-  // API is running perfectly well. Naming the address removes the ambiguity.
+  // resolves to ::1 before 127.0.0.1, and uvicorn binds IPv4 only (127.0.0.1,
+  // or 0.0.0.0 with NOVA_ALLOW_LAN). The proxy then reports ECONNREFUSED for
+  // every request while the API is running perfectly well. Naming the address
+  // removes the ambiguity.
   const apiTarget = env.VITE_API_PROXY_TARGET?.trim() || 'http://127.0.0.1:8000';
 
   // Vite logs its own stack trace for every proxied request that cannot reach
@@ -51,6 +88,14 @@ export default defineConfig(({ mode }) => {
     if (msg.includes('http proxy error') && msg.includes('ECONNREFUSED')) return;
     baseError(msg, options);
   };
+
+  const wantedPort = Number(env.NOVA_UI_PORT) || 5173;
+  const localPort = command === 'serve' && !lanAllowed && !process.env.VITEST
+    ? await firstFreeLocalPort(wantedPort)
+    : null;
+  if (localPort && localPort !== wantedPort) {
+    logger.warn(`  Port ${wantedPort} is taken (on 127.0.0.1 or ::1); using ${localPort}.`);
+  }
 
   return {
     customLogger: logger,
@@ -66,7 +111,13 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      host: true,
+      // This machine only by default: the API it proxies has no login, and
+      // a dev server on every interface would hand it to the whole Wi-Fi.
+      // NOVA_ALLOW_LAN=true (the same switch the API reads) opens both.
+      host: lanAllowed ? true : '127.0.0.1',
+      // On 127.0.0.1 only, a port can look free while another server holds
+      // it on ::1; so pick one free on both, and never drift silently.
+      ...(localPort ? { port: localPort, strictPort: true } : {}),
       allowedHosts,
       ...(tunnelHost
         ? { hmr: { host: tunnelHost, protocol: 'wss', clientPort: 443 } }
@@ -112,7 +163,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     preview: {
-      host: true,
+      host: lanAllowed ? true : '127.0.0.1',
       allowedHosts,
     },
   };

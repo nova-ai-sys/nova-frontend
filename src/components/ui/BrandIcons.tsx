@@ -38,6 +38,15 @@ export function AnthropicIcon({ className }: IconProps) {
   );
 }
 
+/** Google Gemini: the four-pointed spark. */
+export function GeminiIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M12 1.5c.4 5.6 4.9 10.1 10.5 10.5-5.6.4-10.1 4.9-10.5 10.5C11.6 16.9 7.100 12.400 1.500 12 7.100 11.600 11.600 7.100 12 1.500Z" />
+    </svg>
+  );
+}
+
 /* ── External services ────────────────────────────────────── */
 
 /**
