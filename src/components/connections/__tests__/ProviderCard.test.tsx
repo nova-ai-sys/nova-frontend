@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { LanguageProvider, useI18n } from '@/lib/i18n';
 import { ToastProvider } from '@/components/ui/Toast';
 import { DeviceCodePanel } from '../DeviceCodePanel';
-import { ProviderCard } from '../ProviderCard';
+import { ProviderCard, RevokeNotice } from '../ProviderCard';
 import { connection } from './fixtures';
 
 vi.mock('@/lib/api', async (original) => ({
@@ -166,5 +166,18 @@ describe('translated sentences', () => {
     const html = render(<Note />);
     expect(html).not.toContain('{service}');
     expect(html.match(/Google/g)).toHaveLength(2);
+  });
+});
+
+describe('RevokeNotice', () => {
+  it('says the access is still listed and links the permissions page', () => {
+    function Shown() {
+      const { t } = useI18n();
+      return <RevokeNotice service="Microsoft" url="https://account.live.com/consent/Manage" t={t} />;
+    }
+    const html = render(<Shown />);
+    expect(html).toContain('Microsoft still lists NOVA as allowed');
+    expect(html).toMatch(/<a[^>]*href="https:\/\/account\.live\.com\/consent\/Manage"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
+    expect(html).toContain('Microsoft permissions');
   });
 });

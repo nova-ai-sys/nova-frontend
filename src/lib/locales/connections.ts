@@ -80,8 +80,11 @@ export const connections: LocaleModule = {
     'connections.disconnect': 'Disconnect',
     'connections.disconnect.title': 'Disconnect {service}?',
     'connections.disconnect.body': 'NOVA will stop using your {service} account and the access kept on this computer is deleted. You can sign in again at any time.',
-    'connections.disconnect.note': "This does not remove NOVA from the list of apps in your {service} account. To do that as well, use {service}'s own security settings.",
+    'connections.disconnect.note': "NOVA also asks {service} to remove its access. If {service} does not allow that, NOVA tells you where to remove it yourself.",
     'connections.disconnected': '{service} is disconnected',
+    'connections.revoked': "{service} is disconnected and NOVA's access is removed",
+    'connections.revoke.notDone': "NOVA's access was deleted from this computer, but {service} still lists NOVA as allowed. You can remove it in your account.",
+    'connections.revoke.link': '{service} permissions',
 
     // Errors
     'connections.error.unavailable': 'NOVA is not answering. Check that it is running, then try again.',
@@ -166,8 +169,11 @@ export const connections: LocaleModule = {
     'connections.disconnect': 'Desconectar',
     'connections.disconnect.title': '¿Desconectar {service}?',
     'connections.disconnect.body': 'NOVA dejará de usar tu cuenta de {service} y se borrará el acceso guardado en este ordenador. Puedes volver a iniciar sesión cuando quieras.',
-    'connections.disconnect.note': 'Esto no quita a NOVA de la lista de aplicaciones de tu cuenta de {service}. Para eso, usa los ajustes de seguridad de {service}.',
+    'connections.disconnect.note': 'NOVA también pide a {service} que retire su acceso. Si {service} no lo permite, NOVA te dice dónde quitarlo tú.',
     'connections.disconnected': '{service} está desconectado',
+    'connections.revoked': '{service} está desconectado y NOVA ya no tiene acceso',
+    'connections.revoke.notDone': 'Se ha borrado el acceso de NOVA de este ordenador, pero {service} todavía tiene a NOVA como aplicación autorizada. Puedes quitarlo en tu cuenta.',
+    'connections.revoke.link': 'Permisos de {service}',
 
     // Errores
     'connections.error.unavailable': 'NOVA no responde. Comprueba que está en marcha y vuelve a intentarlo.',

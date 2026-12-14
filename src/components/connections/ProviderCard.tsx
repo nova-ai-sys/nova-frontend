@@ -51,6 +51,9 @@ export function ProviderCard({ conn, onChanged, onAnnounce }: ProviderCardProps)
   const [confirming, setConfirming] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   const [disconnectError, setDisconnectError] = useState<string | null>(null);
+  // Set when the provider did not confirm it removed NOVA's access: the page
+  // where the user can do it themselves.
+  const [manageUrl, setManageUrl] = useState<string | null>(null);
   // The Disconnect button goes away with the connection; the keyboard focus
   // moves on to the sign-in button that takes its place.
   const signInRef = useRef<HTMLButtonElement>(null);
@@ -92,6 +95,7 @@ export function ProviderCard({ conn, onChanged, onAnnounce }: ProviderCardProps)
   });
 
   const startSignIn = useCallback(() => {
+    setManageUrl(null);
     if (method === 'device') device.start();
     else popup.start(lang);
   }, [method, device, popup, lang]);
@@ -99,13 +103,16 @@ export function ProviderCard({ conn, onChanged, onAnnounce }: ProviderCardProps)
   const disconnect = async () => {
     setDisconnecting(true);
     setDisconnectError(null);
+    setManageUrl(null);
     try {
-      await disconnectProvider(conn.provider);
+      const result = await disconnectProvider(conn.provider);
       popup.reset();
       device.reset();
       setRefocus(true);
       await onChanged();
-      toast(t('connections.disconnected', { service }), 'success');
+      const revoked = result?.revoked === true;
+      if (!revoked && result?.manage_url) setManageUrl(result.manage_url);
+      toast(t(revoked ? 'connections.revoked' : 'connections.disconnected', { service }), 'success');
     } catch (err) {
       setDisconnectError(explainError(err, t, 'connections.error.disconnect'));
     } finally {
@@ -271,6 +278,7 @@ export function ProviderCard({ conn, onChanged, onAnnounce }: ProviderCardProps)
             </div>
 
             {disconnectError && <Notice tone="danger">{disconnectError}</Notice>}
+            {manageUrl && !conn.connected && <RevokeNotice service={service} url={manageUrl} t={t} />}
             {panel}
 
             {!conn.connected && !panelOwnsAction && (
@@ -306,6 +314,24 @@ export function ProviderCard({ conn, onChanged, onAnnounce }: ProviderCardProps)
         <p>{t('connections.disconnect.note', { service })}</p>
       </ConfirmDialog>
     </Card>
+  );
+}
+
+/** After a disconnect the provider did not confirm: where to remove NOVA's access by hand. */
+export function RevokeNotice({ service, url, t }: { service: string; url: string; t: Translate }) {
+  return (
+    <Notice tone="warning" role="status">
+      {t('connections.revoke.notDone', { service })}{' '}
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1 font-medium underline underline-offset-2"
+      >
+        {t('connections.revoke.link', { service })}
+        <ExternalLink className="h-3 w-3" aria-hidden />
+      </a>
+    </Notice>
   );
 }
 

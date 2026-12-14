@@ -427,8 +427,19 @@ export const getAuthorizeUrl = (provider: string, lang = 'en') =>
     method: 'POST',
   });
 
-export async function disconnectProvider(provider: string): Promise<void> {
-  await request(`/connections/${encodeURIComponent(provider)}`, { method: 'DELETE' });
+/** What a disconnect did: the local tokens are always deleted; the provider may not have confirmed. */
+export interface DisconnectResult {
+  provider: string;
+  disconnected: boolean;
+  /** The provider confirmed NOVA's access is gone. */
+  revoked: boolean;
+  revocation: 'revoked' | 'failed' | 'unsupported' | 'none';
+  /** Where the user can remove NOVA's access themselves. */
+  manage_url: string;
+}
+
+export async function disconnectProvider(provider: string): Promise<DisconnectResult> {
+  return request<DisconnectResult>(`/connections/${encodeURIComponent(provider)}`, { method: 'DELETE' });
 }
 
 /* ── Pending actions ──────────────────────────────────────── */
