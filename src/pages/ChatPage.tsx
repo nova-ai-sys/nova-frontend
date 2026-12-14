@@ -54,6 +54,7 @@ export function ChatPage() {
     historyUnavailable,
     error,
     streamingContent,
+    streamingReasoning,
     streamingTools,
     statusMessage,
     plan,
@@ -161,6 +162,7 @@ export function ChatPage() {
       historyUnavailable={historyUnavailable}
       error={error}
       streamingContent={streamingContent}
+      streamingReasoning={streamingReasoning}
       streamingTools={streamingTools}
       statusMessage={statusMessage}
       plan={plan}

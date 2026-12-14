@@ -7,6 +7,7 @@ import { Pencil, Check, X, Clock } from 'lucide-react';
 import { NovaSparkle } from '@/components/ui/NovaSparkle';
 import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
 import { ToolBadge } from './ToolBadge';
+import { ReasoningBlock } from './ReasoningBlock';
 import { TokenCounter } from './TokenCounter';
 import { AgentFlow, MESSAGE_COLUMN_CLASS, type TaskStateInfo } from './AgentFlowLive';
 import type { AgentPlanTask, TokenUsage } from '@/lib/types';
@@ -27,6 +28,9 @@ interface ChatMessageProps {
   /** The model that answered, shown under the reply; the reason is its title. */
   model?: string;
   route_reason?: string;
+  /** What the model reasoned first: folded above the reply, never inside it. */
+  reasoning?: string;
+  reasoning_seconds?: number;
   isNew?: boolean;
   onEdit?: (id: string, newContent: string) => void;
   plan?: AgentPlanTask[];
@@ -42,6 +46,8 @@ export function ChatMessage({
   elapsed_seconds,
   model,
   route_reason,
+  reasoning,
+  reasoning_seconds,
   isNew = false,
   onEdit,
   plan,
@@ -157,6 +163,8 @@ export function ChatMessage({
               ))}
             </div>
           )}
+
+          {!isUser && reasoning && <ReasoningBlock reasoning={reasoning} seconds={reasoning_seconds} />}
 
           {/* Files attached to the message */}
           {parsed.attachments.length > 0 && (

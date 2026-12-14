@@ -7,6 +7,7 @@ import { WelcomeScreen } from './WelcomeScreen';
 import { NovaSparkle } from '@/components/ui/NovaSparkle';
 import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
 import { ToolBadge } from './ToolBadge';
+import { ReasoningBlock } from './ReasoningBlock';
 import { PendingActions } from './PendingActions';
 import { outcomeText } from './cards';
 import { AgentFlow, MESSAGE_COLUMN_CLASS, type TaskStateInfo } from './AgentFlowLive';
@@ -65,6 +66,8 @@ interface Message {
   note?: OutcomeNote;
   model?: string;
   route_reason?: string;
+  reasoning?: string;
+  reasoning_seconds?: number;
 }
 
 interface ChatAreaProps {
@@ -74,6 +77,8 @@ interface ChatAreaProps {
   historyUnavailable?: boolean;
   error: string | null;
   streamingContent: string;
+  /** The reasoning streamed so far this turn, shown folded above the reply. */
+  streamingReasoning?: string;
   streamingTools: ToolInfo[];
   statusMessage: string | null;
   plan?: AgentPlanTask[];
@@ -97,6 +102,7 @@ export function ChatArea({
   historyUnavailable = false,
   error,
   streamingContent,
+  streamingReasoning = '',
   streamingTools,
   plan = [],
   taskStates = {},
@@ -131,7 +137,7 @@ export function ChatArea({
     const s = taskStates[t.id]?.state;
     return s === 'completed' || s === 'failed';
   });
-  const thinking = isLoading && !orchestrating && !streamingContent;
+  const thinking = isLoading && !orchestrating && !streamingContent && !streamingReasoning;
   const fallbackWaitingText = orchestrating && allTasksSettled ? t('chat.combining') : null;
 
   /* Reading back through a long answer means scrolling up, and with a reply
@@ -388,6 +394,8 @@ export function ChatArea({
                       elapsed_seconds={msg.elapsed_seconds}
                       model={msg.model}
                       route_reason={msg.route_reason}
+                      reasoning={msg.reasoning}
+                      reasoning_seconds={msg.reasoning_seconds}
                       isNew={idx >= messages.length - 2}
                       onEdit={msg.role === 'user' && !isLoading ? onEditMessage : undefined}
                       plan={msg.plan}
@@ -412,7 +420,7 @@ export function ChatArea({
                       with several agents gets clipped. */}
                   {orchestrating && <AgentFlow plan={plan} taskStates={taskStates} />}
 
-                  {(streamingContent || streamingTools.length > 0 || fallbackWaitingText || thinking) && (
+                  {(streamingContent || streamingReasoning || streamingTools.length > 0 || fallbackWaitingText || thinking) && (
                     <div className={`flex gap-3 ${MESSAGE_COLUMN_CLASS}`}>
                       <div className="flex h-7 w-7 shrink-0 items-center justify-center text-accent-text">
                         <NovaSparkle className="h-5 w-5" thinking />
@@ -424,6 +432,10 @@ export function ChatArea({
                               <ToolBadge key={`${tool.name}-${i}`} name={tool.name} result={tool.result} />
                             ))}
                           </div>
+                        )}
+
+                        {streamingReasoning && (
+                          <ReasoningBlock reasoning={streamingReasoning} streaming={!streamingContent} />
                         )}
 
                         {streamingContent ? (
