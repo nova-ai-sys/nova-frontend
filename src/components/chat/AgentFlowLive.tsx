@@ -21,9 +21,11 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import { AgentBlob } from '@/components/ui/AgentBlob';
 import { Modal } from '@/components/ui/Modal';
 import { PanZoom, PanZoomButton } from '@/components/ui/PanZoom';
 import { useI18n } from '@/lib/i18n';
+import { blobAgentForTask, blobStateForRun, blobStateForTask, DONE_HAPPY_SECONDS } from '@/lib/blobs/tasks';
 import type { AgentPlanTask, AgentTaskRuntimeState } from '@/lib/types';
 
 /** Translator signature, so the plain helpers below can stay pure functions. */
@@ -364,17 +366,19 @@ function RootNode({
   innerRef,
   plan,
   running,
+  done,
 }: {
   innerRef: (el: HTMLDivElement | null) => void;
   plan: AgentPlanTask[];
   running: boolean;
+  done: boolean;
 }) {
   const { t } = useI18n();
   return (
     <div
       ref={innerRef}
       data-node="root"
-      className={`relative flex items-center gap-2 rounded-full border px-4 py-2 transition-colors ${
+      className={`relative flex items-center gap-1.5 rounded-full border py-1 pl-1.5 pr-4 transition-colors ${
         running ? 'border-accent-line bg-accent-soft' : 'border-accent-line bg-accent-soft'
       }`}
     >
@@ -385,7 +389,7 @@ function RootNode({
           transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
         />
       )}
-      <Bot className="h-4 w-4 text-accent-text" />
+      <AgentBlob agent="nova" state={blobStateForRun(running, done)} happyFor={DONE_HAPPY_SECONDS} size={36} className="-my-1.5" />
       <span className="text-[11px] font-semibold text-accent-text">NOVA</span>
       <span className="text-[11px] text-fg-subtle">
         {plan.length === 1 ? t('flow.agentsOne') : t('flow.agents', { n: plan.length })}
@@ -431,9 +435,15 @@ function TaskNode({
           transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
         />
       )}
-      <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${style.icon}`}>
-        {info.state === 'working' ? <Loader2 className="h-4 w-4 animate-spin" /> : <SkillIcon skill={task.skill} className="h-4 w-4" />}
-      </span>
+      {/* The agent itself, its mood following the task's. The name under it
+          is what assistive technology reads. */}
+      <AgentBlob
+        agent={blobAgentForTask(task.skill, info.agent ?? task.agent)}
+        state={blobStateForTask(info.state)}
+        happyFor={DONE_HAPPY_SECONDS}
+        size={56}
+        className="-mb-1 -mt-1.5"
+      />
       <span className="w-full truncate text-[11px] font-medium text-fg">{agentTitle(task.skill, t)}</span>
       <span className={`w-full truncate text-[9px] leading-tight ${style.text}`}>
         {activeTool
@@ -601,6 +611,8 @@ interface FlowDiagramProps {
   taskStates: Record<string, TaskStateInfo>;
   /** Whether any agent is working, which is what makes the root pulse. */
   working: boolean;
+  /** Whether every task has settled, none of them failed. */
+  done: boolean;
   onHover: (taskId: string, e: ReactMouseEvent) => void;
   onHoverEnd: (taskId: string) => void;
   onOpen: (taskId: string) => void;
@@ -613,7 +625,7 @@ interface FlowDiagramProps {
  * measured again whenever the plan or the size of the diagram changes — the
  * plan can grow while agents are still running.
  */
-function FlowDiagram({ plan, waves, taskStates, working, onHover, onHoverEnd, onOpen }: FlowDiagramProps) {
+function FlowDiagram({ plan, waves, taskStates, working, done, onHover, onHoverEnd, onOpen }: FlowDiagramProps) {
   const [edges, setEdges] = useState<Edge[]>([]);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -691,7 +703,7 @@ function FlowDiagram({ plan, waves, taskStates, working, onHover, onHoverEnd, on
         })}
       </svg>
 
-      <RootNode innerRef={(el) => { rootRef.current = el; }} plan={plan} running={working} />
+      <RootNode innerRef={(el) => { rootRef.current = el; }} plan={plan} running={working} done={done} />
 
       {waves.map((wave, wi) => (
         <div key={wi} className="flex gap-4">
@@ -835,6 +847,7 @@ export function AgentFlow({ plan, taskStates }: AgentFlowProps) {
       waves={waves}
       taskStates={taskStates}
       working={working > 0}
+      done={done && failed === 0}
       onHover={onHover}
       onHoverEnd={onHoverEnd}
       onOpen={onOpen}
