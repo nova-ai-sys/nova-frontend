@@ -8,7 +8,7 @@ import { NovaSparkle } from '@/components/ui/NovaSparkle';
 import { AgentBlob } from '@/components/ui/AgentBlob';
 import { blobStateForReply } from '@/lib/blobs/tasks';
 import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
-import { ToolBadge } from './ToolBadge';
+import { ToolActivityLive } from './ToolActivity';
 import { ReasoningBlock } from './ReasoningBlock';
 import { PendingActions } from './PendingActions';
 import { outcomeText } from './cards';
@@ -435,17 +435,12 @@ export function ChatArea({
                         )}
                       </div>
                       <div className="min-w-0 flex-1 space-y-2 pt-0.5" aria-live="polite" aria-busy="true">
-                        {streamingTools.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 pb-1">
-                            {streamingTools.map((tool, i) => (
-                              <ToolBadge key={`${tool.name}-${i}`} name={tool.name} result={tool.result} />
-                            ))}
-                          </div>
-                        )}
-
                         {streamingReasoning && (
                           <ReasoningBlock reasoning={streamingReasoning} streaming={!streamingContent} />
                         )}
+
+                        {/* The step NOVA is on, or what it has done so far */}
+                        <ToolActivityLive tools={streamingTools} />
 
                         {streamingContent ? (
                           <div className="text-fg">

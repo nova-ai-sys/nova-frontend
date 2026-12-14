@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { Pencil, Check, X, Clock } from 'lucide-react';
 import { NovaSparkle } from '@/components/ui/NovaSparkle';
 import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
-import { ToolBadge } from './ToolBadge';
+import { ToolSummary } from './ToolActivity';
 import { ReasoningBlock } from './ReasoningBlock';
 import { TokenCounter } from './TokenCounter';
 import { AgentFlow, MESSAGE_COLUMN_CLASS, type TaskStateInfo } from './AgentFlowLive';
@@ -155,16 +155,10 @@ export function ChatMessage({
             isUser ? 'max-w-[88%] rounded-3xl bg-muted px-4 py-2.5 text-fg md:max-w-[75%]' : 'flex-1 pt-0.5'
           }`}
         >
-          {/* Tool badges */}
-          {tools_used.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 pb-1">
-              {tools_used.map((tool, i) => (
-                <ToolBadge key={`${tool.name}-${i}`} name={tool.name} result={tool.result} />
-              ))}
-            </div>
-          )}
-
           {!isUser && reasoning && <ReasoningBlock reasoning={reasoning} seconds={reasoning_seconds} />}
+
+          {/* What it did with its tools, in plain words, folded */}
+          {!isUser && <ToolSummary tools={tools_used} />}
 
           {/* Files attached to the message */}
           {parsed.attachments.length > 0 && (
