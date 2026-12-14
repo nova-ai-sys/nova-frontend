@@ -84,6 +84,12 @@
   --cat-orange: #ea580c;
   --cat-amber: #b7791f;
   --cat-grey: #6b756d;
+
+  /* Connected services: each one's brand hue, used only as a faint tint
+     behind its card and on its service icons — never under text. */
+  --brand-google: #3b78e7;
+  --brand-microsoft: #0a8ad6;
+  --brand-github: #7c4fd6;
 }
 
 .dark {
@@ -151,6 +157,10 @@
   --cat-orange: #fb9a5c;
   --cat-amber: #f2c063;
   --cat-grey: #98a29a;
+
+  --brand-google: #7aa7f9;
+  --brand-microsoft: #4cb4f2;
+  --brand-github: #b197fc;
 }
 
 @theme inline {
@@ -584,4 +594,123 @@
 }
 .code-scroll::-webkit-scrollbar-thumb {
   background: var(--code-line) !important;
+}
+
+/* ── Connections: a service's card and its "connected" moment ───────────────
+   `--brand` is set on the card from the --brand-* tokens above. The tint is a
+   wash at the top of the card and a soft halo around the service's mark; the
+   status itself is always the NOVA green. */
+.provider-card {
+  position: relative;
+  isolation: isolate;
+}
+.provider-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 7.5rem;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(28rem 7rem at 0% 0%, color-mix(in srgb, var(--brand) 13%, transparent), transparent 75%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--brand) 5%, transparent), transparent);
+}
+.dark .provider-card::before {
+  background:
+    radial-gradient(28rem 7rem at 0% 0%, color-mix(in srgb, var(--brand) 14%, transparent), transparent 75%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--brand) 6%, transparent), transparent);
+}
+.provider-card[data-state='soon']::before {
+  opacity: 0.45;
+}
+.provider-tile {
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--brand) 11%, transparent),
+    var(--shadow-card);
+}
+.service-icon {
+  color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 11%, var(--surface));
+}
+.dark .service-icon {
+  background: color-mix(in srgb, var(--brand) 16%, var(--surface));
+}
+
+/* The confirmation, once, ~0.9 s: the mark pops in, a green ring draws itself
+   round it while a glow swells and fades, then the check badge lands and its
+   tick is drawn. Only transform, opacity and stroke-dashoffset move. */
+.provider-mark[data-celebrating] .pm-tile {
+  animation: pmPop 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.provider-mark[data-celebrating] .pm-glow {
+  animation: pmGlow 900ms ease-out both;
+}
+.provider-mark[data-celebrating] .pm-ring {
+  stroke-dasharray: 100;
+  animation: pmRing 880ms ease-out 80ms both;
+}
+.provider-mark[data-celebrating] .pm-badge {
+  animation: pmBadge 300ms cubic-bezier(0.2, 0.9, 0.3, 1.3) 360ms both;
+}
+.provider-mark[data-celebrating] .pm-check {
+  stroke-dasharray: 100;
+  animation: pmCheck 320ms ease-out 520ms both;
+}
+.provider-card[data-celebrating] .service-list {
+  animation: rowIn 380ms ease-out 180ms both;
+}
+/* Back to "not connected" after a disconnect, or into any new state. */
+.conn-fade {
+  animation: connFade 280ms ease-out both;
+}
+@keyframes pmPop {
+  0% { transform: scale(0.72); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes pmGlow {
+  0% { transform: scale(0.6); opacity: 0; }
+  40% { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+@keyframes pmRing {
+  0% { stroke-dashoffset: 100; opacity: 1; }
+  65% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes pmBadge {
+  0% { transform: scale(0); opacity: 0; }
+  70% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes pmCheck {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes rowIn {
+  from { transform: translateY(4px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes connFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* Reduced motion: no pop, ring or glow; the mark and its badge just fade in.
+   (These outrank the global 0.01 ms rule on purpose.) */
+@media (prefers-reduced-motion: reduce) {
+  .provider-mark[data-celebrating] .pm-tile,
+  .provider-mark[data-celebrating] .pm-badge,
+  .provider-card[data-celebrating] .service-list,
+  .conn-fade {
+    animation: connFade 320ms ease-out both !important;
+  }
+  .provider-mark[data-celebrating] .pm-glow,
+  .provider-mark[data-celebrating] .pm-ring {
+    animation: none !important;
+    opacity: 0;
+  }
+  .provider-mark[data-celebrating] .pm-check {
+    animation: none !important;
+  }
 }

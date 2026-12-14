@@ -518,14 +518,6 @@ export interface AuthorizeUrlResponse {
   state: string;
 }
 
-export interface GitHubManifestResponse {
-  /** GitHub page the manifest form must POST to. */
-  registration_url: string;
-  /** JSON-encoded manifest, submitted as the `manifest` form field. */
-  manifest: string;
-  state: string;
-}
-
 /* ── Host resource metrics ────────────────────────────────── */
 
 export interface CpuMetrics {

@@ -17,8 +17,11 @@ import { ProviderCard } from './ProviderCard';
  *   the connections are re-read until the service is connected (`popupFlow`);
  * - `device` (GitHub): `startGitHubDeviceFlow` gives a code to type there and
  *   `getGitHubDeviceStatus` is checked until it settles (`deviceFlow`);
- * - `setup_required`: nothing built in, so the card points at the advanced
- *   path, registering your own app (`ProviderSetup`).
+ * - `setup_required`: this copy of NOVA has no client id for the service yet,
+ *   so the card says it is coming soon and offers nothing to press.
+ *
+ * A sign-in that succeeds plays a short confirmation on its card and is
+ * announced once through the polite live region at the end of the page.
  *
  * The list itself comes from `useConnections`, shared with the sidebar, so a
  * sign-in here re-tints the service marks there.
@@ -30,6 +33,7 @@ export function ConnectionsPage() {
   // failure) do we know which of loading / offline / empty this is.
   const [settled, setSettled] = useState(false);
   const [retrying, setRetrying] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -78,16 +82,17 @@ export function ConnectionsPage() {
             {t('connections.stale')}
           </Notice>
         )}
-        <Notice className="mb-4" icon={<LockKeyhole className="h-4 w-4" />}>
-          {t('connections.privacy')}
-        </Notice>
         <ul className="space-y-4">
           {connections.map((conn) => (
             <li key={conn.provider}>
-              <ProviderCard conn={conn} onChanged={refresh} />
+              <ProviderCard conn={conn} onChanged={refresh} onAnnounce={setAnnouncement} />
             </li>
           ))}
         </ul>
+        <p className="mt-6 flex items-start gap-2 px-1 text-xs leading-relaxed text-fg-subtle">
+          <LockKeyhole className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span>{t('connections.privacy')}</span>
+        </p>
       </>
     );
   } else if (!settled) {
@@ -113,6 +118,9 @@ export function ConnectionsPage() {
   return (
     <Page title={t('connections.title')} description={t('connections.subtitle')} width="narrow">
       {body}
+      <p role="status" aria-live="polite" className="sr-only" data-connections-live>
+        {announcement}
+      </p>
     </Page>
   );
 }

@@ -22,11 +22,6 @@ export function signInMethod(conn: ConnectionStatus): SignInMethod {
   return conn.configured ? 'pkce' : 'setup_required';
 }
 
-/** Whether sign-in goes through an app the user registered, not NOVA's built-in one. */
-export function usesOwnApp(conn: ConnectionStatus): boolean {
-  return conn.credentials_source === 'database' || conn.credentials_source === 'environment';
-}
-
 /** The account to show for a connected service, if the service told us one. */
 export function accountLabel(conn: ConnectionStatus): string | null {
   return conn.account_email || conn.account_name || null;

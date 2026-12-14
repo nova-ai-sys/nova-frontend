@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ApiError,
-  clearProviderCredentials,
   createScheduledTask,
+  disconnectProvider,
   errorMessage,
   getConnections,
   getGitHubDeviceStatus,
@@ -10,7 +10,6 @@ import {
   getTaskExecutionLogs,
   isUnavailable,
   parseAutomation,
-  saveProviderCredentials,
 } from '../api';
 
 const answer = (status: number, body: unknown) =>
@@ -35,7 +34,7 @@ describe('errors from the API', () => {
 
   it('throws the same kind of error from the connection calls', async () => {
     vi.stubGlobal('fetch', answer(404, { detail: 'Unknown provider: x' }));
-    const error = await failure(() => saveProviderCredentials('x', { client_id: 'a', client_secret: 'b' }));
+    const error = await failure(() => disconnectProvider('x'));
     expect(error.status).toBe(404);
     expect(error.message).toBe('Unknown provider: x');
   });
@@ -79,13 +78,6 @@ describe('requests', () => {
     expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/scheduler/tasks?lang=es');
     await getTaskExecutionLogs('t 1', { limit: 5, lang: 'es' });
     expect(fetchMock.mock.calls[2][0]).toBe('/api/v1/scheduler/tasks/t%201/logs?limit=5&lang=es');
-  });
-
-  it('forgets a provider’s own app with DELETE', async () => {
-    const fetchMock = answer(200, { provider: 'google', deleted: true, connections_dropped: 1 });
-    vi.stubGlobal('fetch', fetchMock);
-    expect(await clearProviderCredentials('google')).toEqual({ provider: 'google', deleted: true, connections_dropped: 1 });
-    expect(fetchMock).toHaveBeenCalledWith('/api/v1/connections/google/credentials', { method: 'DELETE' });
   });
 
   it('returns the device sign-in status together with its reason', async () => {

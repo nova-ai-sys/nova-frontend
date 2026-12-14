@@ -1,4 +1,4 @@
-import type { AutomationTemplate, BrainGraph, BrainSearchResult, BrainStatus, DeviceFlowStart, DeviceFlowStatusResponse, Note, NoteSummary, ParsedAutomation, Project, ProjectDocument, RemoteFile, Review, Schedule, AuthorizeUrlResponse, ConnectionListResponse, GitHubManifestResponse, HistoryResponse, InboxListResponse, OllamaCatalogModel, OllamaModel, OllamaStatus, PendingAction, ProviderTestResult, PullProgress, ScheduledTask, ScheduledTaskListResponse, SessionSummary, SettingsData, StreamEvent, StreamReplanEvent, StreamTaskEndEvent, StreamTaskRetryEvent, SystemMetrics, TaskExecutionListResponse, ToolInfo } from './types';
+import type { AutomationTemplate, BrainGraph, BrainSearchResult, BrainStatus, DeviceFlowStart, DeviceFlowStatusResponse, Note, NoteSummary, ParsedAutomation, Project, ProjectDocument, RemoteFile, Review, Schedule, AuthorizeUrlResponse, ConnectionListResponse, HistoryResponse, InboxListResponse, OllamaCatalogModel, OllamaModel, OllamaStatus, PendingAction, ProviderTestResult, PullProgress, ScheduledTask, ScheduledTaskListResponse, SessionSummary, SettingsData, StreamEvent, StreamReplanEvent, StreamTaskEndEvent, StreamTaskRetryEvent, SystemMetrics, TaskExecutionListResponse, ToolInfo } from './types';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -430,31 +430,6 @@ export const getAuthorizeUrl = (provider: string, lang = 'en') =>
 export async function disconnectProvider(provider: string): Promise<void> {
   await request(`/connections/${encodeURIComponent(provider)}`, { method: 'DELETE' });
 }
-
-/** Register the OAuth application credentials for a provider. */
-export async function saveProviderCredentials(
-  provider: string,
-  data: { client_id: string; client_secret: string; tenant_id?: string },
-): Promise<void> {
-  await request(`/connections/${encodeURIComponent(provider)}/credentials`, { method: 'PUT', json: data });
-}
-
-/**
- * Forget the application the user registered for a provider. Connections made
- * through that application are dropped with it (`connections_dropped`); one
- * made through NOVA's built-in sign-in stays.
- */
-export const clearProviderCredentials = (provider: string) =>
-  request<{ provider: string; deleted: boolean; connections_dropped: number }>(
-    `/connections/${encodeURIComponent(provider)}/credentials`,
-    { method: 'DELETE' },
-  );
-
-/** Fetch the GitHub App manifest the setup popup has to submit. */
-export const getGitHubManifest = (name: string, org?: string, lang = 'en') =>
-  request<GitHubManifestResponse>(`/connections/github/setup/manifest${query({ name, lang, org })}`, {
-    method: 'POST',
-  });
 
 /* ── Pending actions ──────────────────────────────────────── */
 

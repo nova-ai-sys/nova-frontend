@@ -1,11 +1,11 @@
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { LanguageProvider } from '@/lib/i18n';
+import { LanguageProvider, useI18n } from '@/lib/i18n';
 import { ToastProvider } from '@/components/ui/Toast';
 import { DeviceCodePanel } from '../DeviceCodePanel';
 import { ProviderCard } from '../ProviderCard';
-import { ProviderSetup } from '../ProviderSetup';
 import { connection } from './fixtures';
 
 vi.mock('@/lib/api', async (original) => ({
@@ -13,11 +13,14 @@ vi.mock('@/lib/api', async (original) => ({
   getConnections: vi.fn(),
   getAuthorizeUrl: vi.fn(),
   disconnectProvider: vi.fn(),
-  saveProviderCredentials: vi.fn(),
-  clearProviderCredentials: vi.fn(),
-  getGitHubManifest: vi.fn(),
   startGitHubDeviceFlow: vi.fn(),
   getGitHubDeviceStatus: vi.fn(),
+}));
+
+// The page reads the shared store, which has no server snapshot; hand it a list.
+vi.mock('@/hooks/useConnections', () => ({
+  useConnections: () => ({ connections: [connection()], ok: true, refresh: async () => ({}) }),
+  refreshConnections: async () => ({ connections: [], ok: true }),
 }));
 
 /** The markup a card starts out with, in English. */
@@ -32,31 +35,58 @@ function render(element: ReactElement): string {
 const noop = async () => {};
 const buttons = (html: string) => [...html.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
 
+const GOOGLE_SCOPES = [
+  'openid',
+  'https://www.googleapis.com/auth/gmail.readonly',
+  'https://www.googleapis.com/auth/gmail.send',
+  'https://www.googleapis.com/auth/calendar',
+  'https://www.googleapis.com/auth/drive',
+];
+
 describe('ProviderCard', () => {
   it('offers one sign-in button and says what connecting gives NOVA', () => {
     const html = render(<ProviderCard conn={connection()} onChanged={noop} />);
 
     expect(buttons(html).filter((label) => label.includes('Sign in with'))).toEqual(['Sign in with Google']);
     expect(html).toContain('Not connected');
-    expect(html).toContain('Read and send email with Gmail');
-    expect(html).toContain('See and change your Google Calendar');
-    expect(html).toContain('Work with your files in Drive, Docs and Sheets');
+    expect(html).toContain('Once you sign in, NOVA can:');
+    for (const name of ['Gmail', 'Google Calendar', 'Google Drive']) expect(html).toContain(name);
+    expect(html).toContain('Read, search and send your email');
     expect(html).toContain('own sign-in page in a new window');
+    // Nothing is "allowed" or "not allowed" before signing in.
+    expect(html).not.toContain('Allowed');
     expect(buttons(html)).not.toContain('Disconnect');
   });
 
-  it('shows the account and Disconnect once connected, and no sign-in button', () => {
+  it('shows the account, every service allowed, and the ways out once connected', () => {
     const html = render(
       <ProviderCard
-        conn={connection({ connected: true, account_email: 'someone@example.com' })}
+        conn={connection({ connected: true, account_email: 'someone@example.com', scopes: GOOGLE_SCOPES })}
         onChanged={noop}
       />,
     );
 
     expect(html).toContain('Connected');
-    expect(html).toContain('Signed in as someone@example.com');
-    expect(buttons(html)).toContain('Disconnect');
+    expect(html).toMatch(/Signed in as <span[^>]*>someone@example\.com<\/span>/);
+    expect(html).toContain('What NOVA can do');
+    expect(html.match(/>Allowed</g)).toHaveLength(3 * 2); // shown, and spoken on a phone
+    expect(html).not.toContain('Not allowed');
+    expect(html).toContain('aria-label="Disconnect Google"');
+    expect(html).toContain('aria-label="Reconnect Google"');
     expect(buttons(html).some((label) => label.includes('Sign in with'))).toBe(false);
+    // Already connected when the page opened: no confirmation plays.
+    expect(html).not.toContain('data-celebrating');
+  });
+
+  it('says which services the account did not allow, and how to fix it', () => {
+    const html = render(
+      <ProviderCard
+        conn={connection({ connected: true, account_email: 'someone@example.com', scopes: GOOGLE_SCOPES.filter((s) => !s.endsWith('/drive')) })}
+        onChanged={noop}
+      />,
+    );
+    expect(html.match(/>Not allowed</g)).toHaveLength(1);
+    expect(html).toContain('You did not allow Google Drive. To let NOVA use it, reconnect');
   });
 
   it('starts GitHub with a code rather than a window', () => {
@@ -66,11 +96,11 @@ describe('ProviderCard', () => {
 
     expect(buttons(html)).toContain('Sign in with GitHub');
     expect(html).toContain('You get a short code to type on GitHub.');
-    expect(html).toContain('Read and change your repositories');
-    expect(html).toContain('Work with issues and pull requests');
+    expect(html).toContain('Repositories');
+    expect(html).toContain('Issues and pull requests');
   });
 
-  it('explains when nothing is built in, and points at the advanced path instead of a sign-in button', () => {
+  it('shows a service with no client id as coming soon, calmly and with nothing to press', () => {
     const html = render(
       <ProviderCard
         conn={connection({ provider: 'microsoft', label: 'Microsoft', sign_in: 'setup_required', configured: false })}
@@ -78,16 +108,28 @@ describe('ProviderCard', () => {
       />,
     );
 
-    expect(html).toContain('has no built-in sign-in for Microsoft');
-    expect(buttons(html)).toContain('Set up your own app');
-    expect(buttons(html).some((label) => label.includes('Sign in with'))).toBe(false);
+    expect(html).toContain('Coming soon');
+    expect(html).toContain('Signing in to Microsoft from NOVA is on its way.');
+    expect(buttons(html)).toEqual([]);
+    expect(html).not.toContain('role="alert"');
+    expect(html).not.toMatch(/own app|Client secret|Advanced/);
   });
 
-  it('keeps the own-app wizard closed behind the Advanced disclosure', () => {
-    const html = render(<ProviderCard conn={connection()} onChanged={noop} />);
+  it('tints the card with the service’s own brand token', () => {
+    const html = render(<ProviderCard conn={connection({ provider: 'github', label: 'GitHub', sign_in: 'device' })} onChanged={noop} />);
+    expect(html).toContain('--brand:var(--brand-github)');
+  });
+});
 
-    expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>.*?Advanced: use your own app/);
-    expect(html).not.toContain('Client secret');
+describe('ConnectionsPage', () => {
+  it('has a polite live region for the "connected" announcement', async () => {
+    const { ConnectionsPage } = await import('../ConnectionsPage');
+    const html = render(
+      <MemoryRouter>
+        <ConnectionsPage />
+      </MemoryRouter>,
+    );
+    expect(html).toMatch(/<p role="status" aria-live="polite" class="sr-only" data-connections-live="true"><\/p>/);
   });
 });
 
@@ -115,40 +157,14 @@ describe('DeviceCodePanel', () => {
   });
 });
 
-describe('ProviderSetup', () => {
-  it('hides the secret as it is typed and shows the redirect address to copy', () => {
-    const html = render(<ProviderSetup conn={connection()} onChanged={noop} />);
-    const inputs = [...html.matchAll(/<input[^>]*>/g)].map((m) => m[0]);
-
-    expect(inputs).toHaveLength(2);
-    expect(inputs.filter((input) => input.includes('type="password"'))).toHaveLength(1);
-    expect(html).toContain('http://localhost:8000/api/v1/connections/google/callback');
-    // Every control has a visible label tied to it.
-    for (const input of inputs) {
-      const id = /id="([^"]+)"/.exec(input)?.[1];
-      expect(html).toContain(`<label for="${id}"`);
+describe('translated sentences', () => {
+  it('fill in a name everywhere it appears, not just the first time', () => {
+    function Note() {
+      const { t } = useI18n();
+      return <p>{t('connections.disconnect.note', { service: 'Google' })}</p>;
     }
-  });
-
-  it('says so when NOVA is already using an app of the user', () => {
-    const html = render(<ProviderSetup conn={connection({ credentials_source: 'database' })} onChanged={noop} />);
-    expect(html).toContain('NOVA is using your own app for Google');
-  });
-
-  it('offers to stop using the app only when its details are saved in NOVA', () => {
-    const stop = 'Stop using my own app';
-    expect(buttons(render(<ProviderSetup conn={connection({ credentials_source: 'database' })} onChanged={noop} />))).toContain(stop);
-    // Details from the .env file cannot be removed from here; the built-in app is not the user's.
-    expect(buttons(render(<ProviderSetup conn={connection({ credentials_source: 'environment' })} onChanged={noop} />))).not.toContain(stop);
-    expect(buttons(render(<ProviderSetup conn={connection({ credentials_source: 'builtin' })} onChanged={noop} />))).not.toContain(stop);
-  });
-
-  it('offers GitHub the automatic registration first, with the manual form closed', () => {
-    const html = render(
-      <ProviderSetup conn={connection({ provider: 'github', label: 'GitHub', sign_in: 'device' })} onChanged={noop} />,
-    );
-    expect(buttons(html)).toContain('Create the app on GitHub');
-    expect(buttons(html)).toContain('I already have a client ID and secret');
-    expect(html).not.toContain('type="password"');
+    const html = render(<Note />);
+    expect(html).not.toContain('{service}');
+    expect(html.match(/Google/g)).toHaveLength(2);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/api';
 import { connections as strings } from '@/lib/locales/connections';
-import { CAPABILITIES, accountLabel, explainError, formatCountdown, signInMethod, usesOwnApp } from '../signIn';
+import { CAPABILITIES, accountLabel, explainError, formatCountdown, signInMethod } from '../signIn';
 import { connection } from './fixtures';
 
 const t = (key: string) => key;
@@ -15,15 +15,6 @@ describe('signInMethod', () => {
   it('falls back to the old behaviour when an older API does not say', () => {
     expect(signInMethod(connection({ sign_in: undefined, configured: true }))).toBe('pkce');
     expect(signInMethod(connection({ sign_in: undefined, configured: false }))).toBe('setup_required');
-  });
-});
-
-describe('usesOwnApp', () => {
-  it('is true only for an app the user registered', () => {
-    expect(usesOwnApp(connection({ credentials_source: 'database' }))).toBe(true);
-    expect(usesOwnApp(connection({ credentials_source: 'environment' }))).toBe(true);
-    expect(usesOwnApp(connection({ credentials_source: null }))).toBe(false);
-    expect(usesOwnApp(connection({ credentials_source: 'builtin' }))).toBe(false);
   });
 });
 
@@ -68,12 +59,13 @@ describe('explainError', () => {
 });
 
 describe('capabilities', () => {
-  it('has a sentence in both languages for everything a card lists', () => {
+  it('has a name and a sentence in both languages for everything a card lists', () => {
     for (const [provider, capabilities] of Object.entries(CAPABILITIES)) {
       for (const capability of capabilities) {
-        const key = `connections.can.${provider}.${capability}`;
-        expect(strings.en[key], key).toBeTruthy();
-        expect(strings.es[key], key).toBeTruthy();
+        for (const key of [`connections.can.${provider}.${capability}`, `connections.service.${provider}.${capability}`]) {
+          expect(strings.en[key], key).toBeTruthy();
+          expect(strings.es[key], key).toBeTruthy();
+        }
       }
     }
   });
