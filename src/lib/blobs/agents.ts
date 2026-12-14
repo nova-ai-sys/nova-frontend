@@ -2,12 +2,13 @@ import type { BlobLook, Face } from './engine';
 
 /**
  * The agents' looks, keyed by the ids NOVA's agents have in the API
- * (`nova_a2a/agents`), plus `nova`, the coordinator. Face positions were
+ * (`nova_a2a/agents`). NOVA itself is the program they work with, drawn
+ * as its sparkle, not as a blob. Face positions were
  * measured on each picture; the temperaments are the prototype's, unchanged.
  * Names and roles are not here: the UI around a blob says who it is.
  */
 
-export const BLOB_AGENT_IDS = ['nova', 'research', 'advisor', 'mail', 'calendar', 'docs', 'github'] as const;
+export const BLOB_AGENT_IDS = ['research', 'advisor', 'mail', 'calendar', 'docs', 'github'] as const;
 export type BlobAgentId = (typeof BLOB_AGENT_IDS)[number];
 
 export interface BlobAgent extends BlobLook {
@@ -20,7 +21,6 @@ export interface BlobAgent extends BlobLook {
 }
 
 const FACES: Record<BlobAgentId, Face> = {
-  nova: { width: 558, height: 640, eyes: [{ cx: 0.3626, cy: 0.266, rx: 0.0493, ry: 0.0453 }, { cx: 0.6896, cy: 0.3046, rx: 0.0349, ry: 0.0391 }], mouth: { cx: 0.5295, cy: 0.3363, w: 0.1057, h: 0.0359 }, eyeColour: '#280d06', mouthColour: '#b9340c' },
   research: { width: 626, height: 640, eyes: [{ cx: 0.3304, cy: 0.4205, rx: 0.0391, ry: 0.0414 }, { cx: 0.6695, cy: 0.4199, rx: 0.0399, ry: 0.0414 }], mouth: { cx: 0.4986, cy: 0.4763, w: 0.1486, h: 0.0375 }, eyeColour: '#0b1112', mouthColour: '#07433c' },
   calendar: { width: 444, height: 640, eyes: [{ cx: 0.3124, cy: 0.434, rx: 0.0405, ry: 0.0312 }, { cx: 0.6503, cy: 0.393, rx: 0.0417, ry: 0.0312 }], mouth: { cx: 0.5167, cy: 0.465, w: 0.1306, h: 0.0469 }, eyeColour: '#220c0b', mouthColour: '#630c08' },
   docs: { width: 753, height: 640, eyes: [{ cx: 0.3267, cy: 0.4622, rx: 0.0365, ry: 0.0453 }, { cx: 0.6733, cy: 0.4615, rx: 0.0372, ry: 0.0453 }], mouth: { cx: 0.4991, cy: 0.5123, w: 0.1169, h: 0.0547 }, eyeColour: '#271428', mouthColour: '#5c2e61' },
@@ -30,14 +30,6 @@ const FACES: Record<BlobAgentId, Face> = {
 };
 
 const AGENTS: Record<BlobAgentId, BlobAgent> = {
-  // Self-assured: a steady stance, small and deliberate movements.
-  nova: {
-    id: 'nova',
-    sprite: 'nova',
-    face: FACES.nova,
-    temper: { breath: 4.2, breathAmp: 0.018, sway: 0.025, swayPeriod: 7, jelly: 0.6, blinkEvery: 4.2, lookEvery: 3.2, gaze: 0.6, lean: 0.015, hop: 0.03, smile: 0.6 },
-    work: { glasses: false, desk: true, type: 0.3 },
-  },
   // Curious: looks around often and leans towards what interests it.
   research: {
     id: 'research',
@@ -90,14 +82,14 @@ const AGENTS: Record<BlobAgentId, BlobAgent> = {
   },
 };
 
-/** An agent NOVA has no picture of (a remote one, say): the coordinator's
- *  body in greys, with a neutral face, so it reads as "an agent" and not as
- *  NOVA itself. */
+/** An agent NOVA has no picture of (a remote one, say): a plain body in
+ *  greys with a neutral face and a calm temper, so it reads as "an agent". */
 export const FALLBACK_AGENT: BlobAgent = {
-  ...AGENTS.nova,
+  ...AGENTS.research,
   id: 'agent',
   desaturate: true,
-  face: { ...FACES.nova, eyeColour: '#232321', mouthColour: '#5a5a55' },
+  face: { ...FACES.research, eyeColour: '#232321', mouthColour: '#5a5a55' },
+  temper: { ...AGENTS.research.temper, lookEvery: 3.2, gaze: 0.6, lean: 0.015, hop: 0.03 },
 };
 
 export function isBlobAgentId(id: string): id is BlobAgentId {

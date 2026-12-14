@@ -24,13 +24,6 @@ export function blobStateForTask(state: AgentTaskState): BlobState {
   }
 }
 
-/** The coordinator, above the agents: at work while any of them is, turning
- *  things over between waves, and happy for a moment when they are all done. */
-export function blobStateForRun(working: boolean, done: boolean): BlobState {
-  if (working) return 'working';
-  return done ? 'happy' : 'thinking';
-}
-
 /** The blob for a task: the agent the run names, when it is one NOVA has a
  *  picture of, else whoever owns the skill's namespace. */
 export function blobAgentForTask(skill: string, agent?: string | null): BlobAgentId | 'agent' {

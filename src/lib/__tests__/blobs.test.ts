@@ -8,7 +8,7 @@ import {
 } from '../blobs/agents';
 import { BlobEngine, Spring, bend, bodyMap, fitBody, smoothNoise, type BodyPose } from '../blobs/engine';
 import { backingSize, initialBlobState } from '../blobs/runtime';
-import { blobAgentForTask, blobStateForRun, blobStateForTask } from '../blobs/tasks';
+import { blobAgentForTask, blobStateForTask } from '../blobs/tasks';
 
 /** A repeatable stand-in for Math.random. */
 function seeded(seed = 1) {
@@ -84,11 +84,11 @@ describe('body mapping', () => {
   });
 
   it('places the face where it was measured', () => {
-    const nova = resolveBlobAgent('nova');
+    const research = resolveBlobAgent('research');
     const map = bodyMap(rest);
-    const [x, y] = map(nova.face.eyes[0].cx, nova.face.eyes[0].cy);
-    expect(x).toBeCloseTo(40 + 0.3626 * 120, 6);
-    expect(y).toBeCloseTo(36 + 0.266 * 140, 6);
+    const [x, y] = map(research.face.eyes[0].cx, research.face.eyes[0].cy);
+    expect(x).toBeCloseTo(40 + 0.3304 * 120, 6);
+    expect(y).toBeCloseTo(36 + 0.4205 * 140, 6);
   });
 });
 
@@ -149,7 +149,7 @@ describe('BlobEngine', () => {
 
 describe('the agent registry', () => {
   it('has a look for each of NOVA’s agents and the coordinator', () => {
-    expect([...BLOB_AGENT_IDS].sort()).toEqual(['advisor', 'calendar', 'docs', 'github', 'mail', 'nova', 'research']);
+    expect([...BLOB_AGENT_IDS].sort()).toEqual(['advisor', 'calendar', 'docs', 'github', 'mail', 'research']);
     for (const id of BLOB_AGENT_IDS) {
       const agent = resolveBlobAgent(id);
       expect(agent.id).toBe(id);
@@ -169,7 +169,7 @@ describe('the agent registry', () => {
     expect(resolveBlobAgent('weather')).toBe(FALLBACK_AGENT);
     expect(resolveBlobAgent('')).toBe(FALLBACK_AGENT);
     expect(FALLBACK_AGENT.desaturate).toBe(true);
-    expect(FALLBACK_AGENT.sprite).toBe('nova');
+    expect(FALLBACK_AGENT.sprite).toBe('research');
   });
 
   it('finds the agent from a skill', () => {
@@ -195,12 +195,6 @@ describe('blob states', () => {
     expect(blobStateForTask('failed')).toBe('thinking');
     expect(blobStateForTask('canceled')).toBe('idle');
     expect(blobStateForTask('skipped')).toBe('idle');
-  });
-
-  it('follow the run for the coordinator', () => {
-    expect(blobStateForRun(true, false)).toBe('working');
-    expect(blobStateForRun(false, true)).toBe('happy');
-    expect(blobStateForRun(false, false)).toBe('thinking');
   });
 
   it('do not celebrate what finished before the blob appeared', () => {

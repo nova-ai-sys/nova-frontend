@@ -27,7 +27,8 @@ import { PanZoom, PanZoomButton } from '@/components/ui/PanZoom';
 import { useI18n } from '@/lib/i18n';
 import { formatDuration } from '@/lib/utils';
 import { toolPhrase } from '@/lib/toolActivity';
-import { blobAgentForTask, blobStateForRun, blobStateForTask, DONE_HAPPY_SECONDS } from '@/lib/blobs/tasks';
+import { blobAgentForTask, blobStateForTask, DONE_HAPPY_SECONDS } from '@/lib/blobs/tasks';
+import { NovaSparkle } from '@/components/ui/NovaSparkle';
 import type { AgentPlanTask, AgentTaskRuntimeState } from '@/lib/types';
 
 /** Translator signature, so the plain helpers below can stay pure functions. */
@@ -368,12 +369,10 @@ function RootNode({
   innerRef,
   plan,
   running,
-  done,
 }: {
   innerRef: (el: HTMLDivElement | null) => void;
   plan: AgentPlanTask[];
   running: boolean;
-  done: boolean;
 }) {
   const { t } = useI18n();
   return (
@@ -391,7 +390,7 @@ function RootNode({
           transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
         />
       )}
-      <AgentBlob agent="nova" state={blobStateForRun(running, done)} happyFor={DONE_HAPPY_SECONDS} size={36} className="-my-1.5" />
+      <NovaSparkle thinking={running} className="h-5 w-5 text-accent" />
       <span className="text-[11px] font-semibold text-accent-text">NOVA</span>
       <span className="text-[11px] text-fg-subtle">
         {plan.length === 1 ? t('flow.agentsOne') : t('flow.agents', { n: plan.length })}
@@ -612,8 +611,6 @@ interface FlowDiagramProps {
   taskStates: Record<string, TaskStateInfo>;
   /** Whether any agent is working, which is what makes the root pulse. */
   working: boolean;
-  /** Whether every task has settled, none of them failed. */
-  done: boolean;
   onHover: (taskId: string, e: ReactMouseEvent) => void;
   onHoverEnd: (taskId: string) => void;
   onOpen: (taskId: string) => void;
@@ -626,7 +623,7 @@ interface FlowDiagramProps {
  * measured again whenever the plan or the size of the diagram changes — the
  * plan can grow while agents are still running.
  */
-function FlowDiagram({ plan, waves, taskStates, working, done, onHover, onHoverEnd, onOpen }: FlowDiagramProps) {
+function FlowDiagram({ plan, waves, taskStates, working, onHover, onHoverEnd, onOpen }: FlowDiagramProps) {
   const [edges, setEdges] = useState<Edge[]>([]);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -704,7 +701,7 @@ function FlowDiagram({ plan, waves, taskStates, working, done, onHover, onHoverE
         })}
       </svg>
 
-      <RootNode innerRef={(el) => { rootRef.current = el; }} plan={plan} running={working} done={done} />
+      <RootNode innerRef={(el) => { rootRef.current = el; }} plan={plan} running={working} />
 
       {waves.map((wave, wi) => (
         <div key={wi} className="flex gap-4">
@@ -848,7 +845,6 @@ export function AgentFlow({ plan, taskStates }: AgentFlowProps) {
       waves={waves}
       taskStates={taskStates}
       working={working > 0}
-      done={done && failed === 0}
       onHover={onHover}
       onHoverEnd={onHoverEnd}
       onOpen={onOpen}

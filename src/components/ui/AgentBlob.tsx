@@ -5,7 +5,7 @@ import { BlobRunner } from '@/lib/blobs/runtime';
 import { cn } from '@/lib/utils';
 
 interface AgentBlobProps {
-  /** An agent id (`research`, `mail`…, or `nova`); any other id gets the
+  /** An agent id (`research`, `mail`…); any other id gets the
    *  neutral stand-in. */
   agent: string;
   state?: BlobState;

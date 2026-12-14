@@ -34,7 +34,7 @@ describe('the agents diagram', () => {
         taskStates={{ t1: { state: 'completed' }, t2: { state: 'working' }, t3: { state: 'failed' } }}
       />,
     );
-    expect(html).toContain('data-blob="nova"');
+    expect(html).not.toContain('data-blob="nova"');
     expect(html).toMatch(/data-blob="research" data-blob-state="happy"/);
     expect(html).toMatch(/data-blob="calendar" data-blob-state="working"/);
     expect(html).toMatch(/data-blob="agent" data-blob-state="thinking"/);
