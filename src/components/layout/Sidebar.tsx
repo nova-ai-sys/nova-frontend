@@ -28,6 +28,7 @@ import { useInboxCount } from '@/hooks/useInboxCount';
 import type { WorkspaceProject } from '@/lib/projects';
 import { useWorkspace, type ChatEntry } from '@/state/workspace';
 import { cn } from '@/lib/utils';
+import { APP_VERSION, isBeta, shortVersion } from '@/lib/release';
 import { NavItem } from './sidebar/NavItem';
 import { ChatRow } from './sidebar/ChatRow';
 import { ProjectItem } from './sidebar/ProjectItem';
@@ -246,7 +247,17 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, onCloseDrawer }:
             onToggleCollapsed && 'w-[16rem]',
             sideFade(collapsed),
           )}>
-          <span className="text-xs text-fg-subtle">v{__APP_VERSION__}</span>
+          <span className="flex min-w-0 items-center gap-1.5 text-xs text-fg-subtle">
+            <span className="truncate" title={`v${APP_VERSION}`}>v{shortVersion()}</span>
+            {isBeta() && (
+              <span
+                title={t('nav.betaHint')}
+                className="shrink-0 rounded-full bg-accent-soft px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-accent-text"
+              >
+                {t('nav.beta')}
+              </span>
+            )}
+          </span>
           <ThemeSwitch iconsOnly />
         </div>
       </div>

@@ -5,6 +5,8 @@ export const shell: LocaleModule = {
   en: {
     'nav.main': 'Main navigation',
     'nav.newChat': 'New chat',
+    'nav.beta': 'Beta',
+    'nav.betaHint': 'NOVA 1.0 is a public beta',
     'nav.chat': 'Chat',
     'nav.projects': 'Projects',
     'nav.brain': 'Brain',
@@ -120,6 +122,7 @@ export const shell: LocaleModule = {
     'set.languageHint': 'The language of the interface. NOVA answers in the language you write in.',
     'set.about': 'About',
     'set.version': 'Version {version}',
+    'set.versionBeta': 'Version {version} · public beta. One-click sign-in to Google, Microsoft and GitHub is still to come.',
     'set.docsLink': 'Read the documentation',
     'set.modelsHint': 'The model provider NOVA uses for every chat and routine.',
     'set.systemHint': 'Live readings from the computer NOVA runs on.',
@@ -127,6 +130,8 @@ export const shell: LocaleModule = {
   es: {
     'nav.main': 'Navegación principal',
     'nav.newChat': 'Nuevo chat',
+    'nav.beta': 'Beta',
+    'nav.betaHint': 'NOVA 1.0 es una beta pública',
     'nav.chat': 'Chat',
     'nav.projects': 'Proyectos',
     'nav.brain': 'Cerebro',
@@ -242,6 +247,7 @@ export const shell: LocaleModule = {
     'set.languageHint': 'El idioma de la interfaz. NOVA responde en el idioma en que le escribas.',
     'set.about': 'Acerca de',
     'set.version': 'Versión {version}',
+    'set.versionBeta': 'Versión {version} · beta pública. El inicio de sesión con un clic en Google, Microsoft y GitHub llegará más adelante.',
     'set.docsLink': 'Leer la documentación',
     'set.modelsHint': 'El proveedor de modelos que NOVA usa en todos los chats y rutinas.',
     'set.systemHint': 'Lecturas en directo del equipo en el que funciona NOVA.',

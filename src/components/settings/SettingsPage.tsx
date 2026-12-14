@@ -17,6 +17,7 @@ import {
   writeNotifyPref,
   writeSoundPref,
 } from '@/lib/alertPrefs';
+import { APP_VERSION, isBeta } from '@/lib/release';
 import { SettingsPanel } from './SettingsPanel';
 
 type SettingsTab = 'general' | 'models' | 'system';
@@ -123,7 +124,7 @@ export function SettingsPage() {
           </Card>
           <ResultAlerts />
           <Card className="divide-y divide-line">
-            <Row title={t('set.about')} hint={t('set.version', { version: __APP_VERSION__ })}>
+            <Row title={t('set.about')} hint={t(isBeta() ? 'set.versionBeta' : 'set.version', { version: APP_VERSION })}>
               <Link
                 to="/docs"
                 className="inline-flex h-9 items-center gap-2 rounded-lg border border-line px-4 text-sm font-medium text-fg hover:bg-muted"
