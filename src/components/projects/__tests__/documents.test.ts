@@ -265,3 +265,72 @@ describe('showing a long list a few at a time', () => {
     expect(nextShown(23, 23)).toBe(23);
   });
 });
+
+describe('choosing several documents', () => {
+  const docs = Array.from({ length: 12 }, (_, i) => ({ id: `d${i}`, name: `doc ${i}.pdf` }));
+
+  it('ticks and unticks one at a time, without changing the set it was given', async () => {
+    const { toggleSelected } = await import('../documents');
+    const empty = new Set<string>();
+    const one = toggleSelected(empty, 'd1');
+    expect([...one]).toEqual(['d1']);
+    expect(empty.size).toBe(0);
+    expect([...toggleSelected(toggleSelected(one, 'd2'), 'd1')]).toEqual(['d2']);
+  });
+
+  it('selects all documents, not only the five shown, and the box is mixed in between', async () => {
+    const { selectAllState, toggleAll } = await import('../documents');
+    expect(selectAllState(new Set(), docs)).toBe('none');
+    expect(selectAllState(new Set(['d0', 'd11']), docs)).toBe('some');
+    const all = toggleAll(new Set(['d0']), docs);
+    expect(all.size).toBe(12);
+    expect(selectAllState(all, docs)).toBe('all');
+    expect(toggleAll(all, docs).size).toBe(0);
+    expect(selectAllState(new Set(), [])).toBe('none');
+  });
+
+  it('forgets ids that are no longer listed', async () => {
+    const { pruneSelection, selectAllState } = await import('../documents');
+    const stale = new Set(['d1', 'gone', 'd3']);
+    expect([...pruneSelection(stale, docs)]).toEqual(['d1', 'd3']);
+    // A vanished id does not make "all" look incomplete, nor count.
+    expect(selectAllState(new Set([...docs.map((d) => d.id), 'gone']), docs)).toBe('all');
+    expect(pruneSelection(stale, []).size).toBe(0);
+  });
+
+  it('previews up to five names in list order, and counts the rest', async () => {
+    const { selectionPreview } = await import('../documents');
+    const chosen = new Set(['d9', 'd0', 'd1', 'd2', 'd3', 'd4', 'd5']);
+    expect(selectionPreview(chosen, docs)).toEqual({
+      names: ['doc 0.pdf', 'doc 1.pdf', 'doc 2.pdf', 'doc 3.pdf', 'doc 4.pdf'],
+      more: 2,
+    });
+    expect(selectionPreview(new Set(['d3']), docs)).toEqual({ names: ['doc 3.pdf'], more: 0 });
+  });
+
+  it('keeps the pager sensible after a delete', async () => {
+    const { shownAfterDelete } = await import('../documents');
+    expect(shownAfterDelete(5, 0)).toBe(5);
+    expect(shownAfterDelete(15, 12)).toBe(15);
+    expect(shownAfterDelete(15, 7)).toBe(10);
+    expect(shownAfterDelete(10, 3)).toBe(5);
+  });
+
+  it('deletes in parts of 200, and counts a part that failed as failed', async () => {
+    const remove = vi.spyOn(api, 'deleteProjectDocuments');
+    const { deleteDocuments, MAX_DELETE_PER_REQUEST } = await import('../documents');
+    const ids = Array.from({ length: MAX_DELETE_PER_REQUEST + 3 }, (_, i) => `x${i}`);
+    remove
+      .mockResolvedValueOnce({ deleted: ids.slice(0, 199), failed: ['x199'] })
+      .mockRejectedValueOnce(new ApiError(500, 'boom'));
+
+    const result = await deleteDocuments('p1', ids);
+
+    expect(remove).toHaveBeenCalledTimes(2);
+    expect(remove.mock.calls[0]).toEqual(['p1', ids.slice(0, 200)]);
+    expect(remove.mock.calls[1]).toEqual(['p1', ids.slice(200)]);
+    expect(result.deleted).toHaveLength(199);
+    expect(result.failed).toEqual(['x199', 'x200', 'x201', 'x202']);
+    remove.mockRestore();
+  });
+});

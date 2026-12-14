@@ -528,6 +528,13 @@ export const deleteProjectDocument = (projectId: string, documentId: string) =>
     { method: 'DELETE' },
   );
 
+/** Delete several documents at once (200 at most); the brain index syncs once. */
+export const deleteProjectDocuments = (projectId: string, ids: readonly string[]) =>
+  request<{ deleted: string[]; failed: string[] }>(
+    `/projects/${encodeURIComponent(projectId)}/documents/delete`,
+    { method: 'POST', json: { ids } },
+  );
+
 export async function listRemoteFiles(
   provider: 'google' | 'microsoft',
   q: string,

@@ -5,7 +5,14 @@
  * a connected drive.
  */
 
-import { ApiError, addRemoteProjectDocument, isUnavailable, listRemoteFiles, uploadProjectDocument } from '@/lib/api';
+import {
+  ApiError,
+  addRemoteProjectDocument,
+  deleteProjectDocuments,
+  isUnavailable,
+  listRemoteFiles,
+  uploadProjectDocument,
+} from '@/lib/api';
 import type { ProjectDocument, RemoteFile } from '@/lib/types';
 
 /* ── What NOVA accepts ────────────────────────────────────── */
@@ -244,4 +251,80 @@ export const DOCUMENTS_PER_STEP = 5;
 /** How many documents to show after one more press. */
 export function nextShown(shown: number, total: number): number {
   return Math.min(total, shown + DOCUMENTS_PER_STEP);
+}
+
+/** After documents are deleted: keep the reader roughly where they were, never below one step. */
+export function shownAfterDelete(shown: number, remaining: number): number {
+  const steps = Math.ceil(Math.min(shown, remaining) / DOCUMENTS_PER_STEP);
+  return Math.max(DOCUMENTS_PER_STEP, steps * DOCUMENTS_PER_STEP);
+}
+
+/* ── Choosing several documents ───────────────────────────── */
+
+/** The ids the user ticked. Kept as a set; every change makes a new one. */
+export type Selection = ReadonlySet<string>;
+
+export function toggleSelected(selection: Selection, id: string): Set<string> {
+  const next = new Set(selection);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  return next;
+}
+
+/**
+ * Only the ids still in the list: a document deleted on its own, or gone after
+ * a refresh, must not stay counted or be sent again.
+ */
+export function pruneSelection(selection: Selection, documents: readonly { id: string }[]): Set<string> {
+  return new Set(documents.filter((d) => selection.has(d.id)).map((d) => d.id));
+}
+
+export type SelectAllState = 'none' | 'some' | 'all';
+
+/** For the "select all" box: measured against every document, not only those shown. */
+export function selectAllState(selection: Selection, documents: readonly { id: string }[]): SelectAllState {
+  const count = documents.filter((d) => selection.has(d.id)).length;
+  if (count === 0) return 'none';
+  return count === documents.length ? 'all' : 'some';
+}
+
+/** The "select all" box: everything is chosen unless it already was, then nothing. */
+export function toggleAll(selection: Selection, documents: readonly { id: string }[]): Set<string> {
+  return selectAllState(selection, documents) === 'all' ? new Set() : new Set(documents.map((d) => d.id));
+}
+
+/** The names a confirmation lists, in the order of the list, and how many it leaves out. */
+export function selectionPreview(
+  selection: Selection,
+  documents: readonly { id: string; name: string }[],
+  max = 5,
+): { names: string[]; more: number } {
+  const chosen = documents.filter((d) => selection.has(d.id));
+  return { names: chosen.slice(0, max).map((d) => d.name), more: Math.max(0, chosen.length - max) };
+}
+
+/** What the API takes in one request (`POST /projects/{id}/documents/delete`). */
+export const MAX_DELETE_PER_REQUEST = 200;
+
+/**
+ * Delete documents, in parts of at most {@link MAX_DELETE_PER_REQUEST}. A part
+ * that fails as a whole counts all its ids as failed; the rest still go.
+ */
+export async function deleteDocuments(
+  projectId: string,
+  ids: readonly string[],
+): Promise<{ deleted: string[]; failed: string[] }> {
+  const deleted: string[] = [];
+  const failed: string[] = [];
+  for (let i = 0; i < ids.length; i += MAX_DELETE_PER_REQUEST) {
+    const part = ids.slice(i, i + MAX_DELETE_PER_REQUEST);
+    try {
+      const result = await deleteProjectDocuments(projectId, part);
+      deleted.push(...result.deleted);
+      failed.push(...result.failed);
+    } catch {
+      failed.push(...part);
+    }
+  }
+  return { deleted, failed };
 }
