@@ -25,6 +25,7 @@ import { AgentBlob } from '@/components/ui/AgentBlob';
 import { Modal } from '@/components/ui/Modal';
 import { PanZoom, PanZoomButton } from '@/components/ui/PanZoom';
 import { useI18n } from '@/lib/i18n';
+import { toolPhrase } from '@/lib/toolActivity';
 import { blobAgentForTask, blobStateForRun, blobStateForTask, DONE_HAPPY_SECONDS } from '@/lib/blobs/tasks';
 import type { AgentPlanTask, AgentTaskRuntimeState } from '@/lib/types';
 
@@ -120,7 +121,7 @@ function currentActivity(info: TaskStateInfo, t: T): string {
   if (info.state === 'pending') return t('flow.actWaitingDeps');
   const tools = info.tools ?? [];
   const inFlight = [...tools].reverse().find((tool) => tool.result === undefined);
-  if (inFlight) return t('flow.actCalling', { tool: inFlight.name.replace(/_/g, ' ') });
+  if (inFlight) return toolPhrase(t, inFlight.name, 'live');
   if (info.state === 'working') return t(tools.length > 0 ? 'flow.actReviewing' : 'flow.actWorking');
   if (info.state === 'completed') return info.artifact?.slice(0, 220) || t('flow.actCompleted');
   if (info.state === 'failed') return info.error?.slice(0, 220) || t('flow.actFailed');
@@ -246,7 +247,7 @@ function HoverDetail({
           {info.tools!.slice(-4).map((tool, i) => (
             <span key={`${tool.name}-${i}`} className="inline-flex items-center gap-1 rounded-md bg-muted/80 px-1.5 py-0.5 text-[9px] text-fg-muted">
               <Wrench className="h-2.5 w-2.5" />
-              {tool.name.replace(/_/g, ' ')}
+              {toolPhrase(t, tool.name, tool.result === undefined ? 'live' : 'done')}
               {tool.result === undefined && <Loader2 className="h-2.5 w-2.5 animate-spin" />}
             </span>
           ))}
@@ -328,7 +329,7 @@ function TaskDetailModal({
             {info.tools!.map((tool, i) => (
               <span key={`${tool.name}-${i}`} className="inline-flex items-center gap-1 rounded-md bg-muted/80 px-1.5 py-0.5 text-[11px] text-fg-muted">
                 <Wrench className="h-2.5 w-2.5" />
-                {tool.name.replace(/_/g, ' ')}
+                {toolPhrase(t, tool.name, tool.result === undefined ? 'live' : 'done')}
                 {tool.result === undefined && <Loader2 className="h-2.5 w-2.5 animate-spin" />}
               </span>
             ))}
@@ -447,7 +448,7 @@ function TaskNode({
       <span className="w-full truncate text-[11px] font-medium text-fg">{agentTitle(task.skill, t)}</span>
       <span className={`w-full truncate text-[9px] leading-tight ${style.text}`}>
         {activeTool
-          ? activeTool.name.replace(/_/g, ' ')
+          ? toolPhrase(t, activeTool.name, 'live')
           : `${info.elapsed_seconds != null ? `${info.elapsed_seconds}s · ` : ''}${t(style.label).toLowerCase()}`}
       </span>
     </button>
@@ -511,10 +512,9 @@ function buildLog(
       );
     }
     (info.tools ?? []).forEach((tool, i) => {
-      const name = tool.name.replace(/_/g, ' ');
-      push(`${task.id}:tool:${i}`, 1 + i * 2, t('flow.evCalling', { tool: name }), 'tool');
+      push(`${task.id}:tool:${i}`, 1 + i * 2, toolPhrase(t, tool.name, 'live'), 'tool');
       if (tool.result !== undefined) {
-        push(`${task.id}:tool:${i}:done`, 2 + i * 2, t('flow.evReturned', { tool: name }), 'tool-done');
+        push(`${task.id}:tool:${i}:done`, 2 + i * 2, toolPhrase(t, tool.name, 'done'), 'tool-done');
       }
     });
     if (info.budget_note) push(`${task.id}:budget`, 899, t('flow.evBudget'), 'fail');
