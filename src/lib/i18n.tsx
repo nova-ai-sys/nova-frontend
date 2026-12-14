@@ -27,7 +27,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const t = useCallback((key: string, vars?: Record<string, string | number>) => {
     let str = TRANSLATIONS[lang][key] ?? TRANSLATIONS.en[key] ?? key;
     if (vars) {
-      for (const [k, v] of Object.entries(vars)) str = str.replace(`{${k}}`, String(v));
+      for (const [k, v] of Object.entries(vars)) str = str.replaceAll(`{${k}}`, String(v));
     }
     return str;
   }, [lang]);
