@@ -207,6 +207,8 @@ describe('blob states', () => {
     expect(blobStateForReply([])).toBe('thinking');
     expect(blobStateForReply([{ name: 'web_search', result: '' }])).toBe('working');
     expect(blobStateForReply([{ name: 'web_search', result: 'found it' }])).toBe('thinking');
+    // A call that returned nothing has still finished.
+    expect(blobStateForReply([{ name: 'remember', result: '', done: true }])).toBe('thinking');
   });
 
   it('do not celebrate what finished before the blob appeared', () => {

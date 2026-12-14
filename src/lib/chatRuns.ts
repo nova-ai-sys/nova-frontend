@@ -1,5 +1,6 @@
 import { getHistory, sendMessageStream, stopGeneration } from './api';
 import type { AgentPlanTask, AgentTaskRuntimeState, OutcomeNote, TokenUsage, ToolInfo } from './types';
+import { applyToolEvent } from './toolActivity';
 
 type TaskStateMap = Record<string, AgentTaskRuntimeState>;
 
@@ -504,7 +505,7 @@ async function runStream(sessionId: string, content: string, editFrom: number | 
           }
           internal.streamText = '';
           patch(sessionId, {
-            streamingTools: [...getRun(sessionId).streamingTools, { name, result: '' }],
+            streamingTools: applyToolEvent(getRun(sessionId).streamingTools, { type: 'tool_start', name }),
             streamingContent: '',
           });
         },
@@ -521,9 +522,7 @@ async function runStream(sessionId: string, content: string, editFrom: number | 
             return;
           }
           patch(sessionId, {
-            streamingTools: getRun(sessionId).streamingTools.map((t) =>
-              t.name === tool.name && t.result === '' ? tool : t,
-            ),
+            streamingTools: applyToolEvent(getRun(sessionId).streamingTools, { type: 'tool_end', ...tool }),
           });
         },
         onDone: (data) => {

@@ -1,6 +1,8 @@
 export interface ToolInfo {
   name: string;
   result: string;
+  /** Set once the call has returned, while the reply is still streaming. */
+  done?: boolean;
 }
 
 export interface TokenUsage {

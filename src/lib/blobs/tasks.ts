@@ -40,6 +40,6 @@ export function blobAgentForTask(skill: string, agent?: string | null): BlobAgen
 
 /** NOVA while a reply is on its way, before its first word: at work while a
  *  tool it called is running, otherwise thinking. */
-export function blobStateForReply(tools: { name: string; result?: string }[]): BlobState {
-  return tools.some((tool) => !tool.result) ? 'working' : 'thinking';
+export function blobStateForReply(tools: { name: string; result?: string; done?: boolean }[]): BlobState {
+  return tools.some((tool) => !tool.done && !tool.result) ? 'working' : 'thinking';
 }
