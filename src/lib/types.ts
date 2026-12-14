@@ -375,6 +375,32 @@ export interface TaskExecutionListResponse {
   count: number;
 }
 
+/* ── Inbox: where routine results arrive ──────────────────── */
+
+/** One finished routine run. `id` is the run's id. */
+export interface InboxItem {
+  id: string;
+  task_id: string;
+  task_name: string;
+  status: 'success' | 'error';
+  started_at: string;
+  finished_at: string | null;
+  /** The whole answer (Markdown), or a short readable reason when it failed. */
+  text: string;
+  read: boolean;
+}
+
+export interface InboxListResponse {
+  items: InboxItem[];
+  total: number;
+  unread: number;
+}
+
+/** What `GET /api/v1/events` sends. */
+export type LiveEvent =
+  | { type: 'ping' }
+  | { type: 'inbox'; id: string; task_id?: string; task_name: string; status: 'success' | 'error'; preview: string };
+
 /* ── External service connections ────────────────────────── */
 
 export type ConnectionProvider = 'google' | 'microsoft' | 'github';

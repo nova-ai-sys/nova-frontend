@@ -1,4 +1,4 @@
-import type { AutomationTemplate, BrainGraph, BrainSearchResult, BrainStatus, DeviceFlowStart, DeviceFlowStatusResponse, Note, NoteSummary, ParsedAutomation, Project, ProjectDocument, RemoteFile, Review, Schedule, AuthorizeUrlResponse, ConnectionListResponse, GitHubManifestResponse, HistoryResponse, OllamaCatalogModel, OllamaModel, OllamaStatus, PendingAction, ProviderTestResult, PullProgress, ScheduledTask, ScheduledTaskListResponse, SessionSummary, SettingsData, StreamEvent, StreamReplanEvent, StreamTaskEndEvent, StreamTaskRetryEvent, SystemMetrics, TaskExecutionListResponse, ToolInfo } from './types';
+import type { AutomationTemplate, BrainGraph, BrainSearchResult, BrainStatus, DeviceFlowStart, DeviceFlowStatusResponse, Note, NoteSummary, ParsedAutomation, Project, ProjectDocument, RemoteFile, Review, Schedule, AuthorizeUrlResponse, ConnectionListResponse, GitHubManifestResponse, HistoryResponse, InboxListResponse, OllamaCatalogModel, OllamaModel, OllamaStatus, PendingAction, ProviderTestResult, PullProgress, ScheduledTask, ScheduledTaskListResponse, SessionSummary, SettingsData, StreamEvent, StreamReplanEvent, StreamTaskEndEvent, StreamTaskRetryEvent, SystemMetrics, TaskExecutionListResponse, ToolInfo } from './types';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -576,6 +576,26 @@ export const scanReviews = () => request<{ started: boolean }>('/brain/reviews/s
 
 /** Whether a check for things to review is running. An older API answers 404 or 405. */
 export const getReviewScan = () => request<{ running: boolean }>('/brain/reviews/scan');
+
+/* ── Inbox ────────────────────────────────────────────────── */
+
+/** Routine results, newest first. `lang` words the reason a run failed. */
+export const listInbox = (opts: { limit?: number; offset?: number; lang?: string } = {}) =>
+  request<InboxListResponse>(`/inbox${query(opts)}`);
+
+export const getInboxUnreadCount = () => request<{ count: number }>('/inbox/unread-count');
+
+export const markInboxRead = (id: string) =>
+  request<{ read: boolean }>(`/inbox/${encodeURIComponent(id)}/read`, { method: 'POST' });
+
+export const markAllInboxRead = () => request<{ updated: number }>('/inbox/read-all', { method: 'POST' });
+
+/** Removes it from the inbox only; the routine's run history keeps it. */
+export const deleteInboxItem = (id: string) =>
+  request<{ deleted: boolean }>(`/inbox/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+/** The live event stream's address, for an `EventSource`. */
+export const EVENTS_URL = `${API_BASE}/api/v1/events`;
 
 /* ── One-click sign-in ────────────────────────────────────── */
 

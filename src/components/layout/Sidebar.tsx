@@ -5,6 +5,7 @@ import {
   Brain,
   CalendarClock,
   FolderKanban,
+  Inbox,
   ListChecks,
   PanelLeftClose,
   PanelLeftOpen,
@@ -23,6 +24,7 @@ import { useI18n } from '@/lib/i18n';
 import { errorMessage } from '@/lib/api';
 import { useRunningSessions } from '@/hooks/useRunningSessions';
 import { useReviewCount } from '@/hooks/useReviewCount';
+import { useInboxCount } from '@/hooks/useInboxCount';
 import type { WorkspaceProject } from '@/lib/projects';
 import { useWorkspace, type ChatEntry } from '@/state/workspace';
 import { cn } from '@/lib/utils';
@@ -56,6 +58,7 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, onCloseDrawer }:
   const running = useRunningSessions();
   const runningSet = useMemo(() => new Set(running), [running]);
   const reviewCount = useReviewCount();
+  const inboxCount = useInboxCount();
   const activeChatId = useMatch('/chat/:sessionId')?.params.sessionId;
 
   const [projectDialog, setProjectDialog] = useState<{ open: boolean; project: WorkspaceProject | null }>({
@@ -129,6 +132,20 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, onCloseDrawer }:
               <span className="flex shrink-0 items-center" title={t('nav.reviewsOpen', { n: reviewCount })}>
                 <CountBadge count={reviewCount} />
                 <span className="sr-only">{t('nav.reviewsOpen', { n: reviewCount })}</span>
+              </span>
+            ) : undefined
+          }
+        />
+        <NavItem
+          to="/inbox"
+          icon={<Inbox className={ICON} />}
+          label={t('inbox.nav')}
+          collapsed={collapsed}
+          trailing={
+            inboxCount > 0 ? (
+              <span className="flex shrink-0 items-center" title={t('inbox.unreadCount', { n: inboxCount })}>
+                <CountBadge count={inboxCount} />
+                <span className="sr-only">{t('inbox.unreadCount', { n: inboxCount })}</span>
               </span>
             ) : undefined
           }

@@ -7,6 +7,7 @@ import { ProjectPage } from '@/components/projects/ProjectPage';
 import { BrainPage } from '@/components/brain/BrainPage';
 import { ReviewPage } from '@/components/review/ReviewPage';
 import { AutomationsPage } from '@/components/automations/AutomationsPage';
+import { InboxPage } from '@/components/inbox/InboxPage';
 import { ConnectionsPage } from '@/components/connections/ConnectionsPage';
 import { PersonalisationPage } from '@/components/personalisation/PersonalisationPage';
 import { SettingsPage } from '@/components/settings/SettingsPage';
@@ -51,6 +52,7 @@ export default function App() {
         <Route path="/brain" element={<BrainPage />} />
         <Route path="/review" element={<ReviewPage />} />
         <Route path="/routines" element={<AutomationsPage />} />
+        <Route path="/inbox" element={<InboxPage />} />
         <Route path="/connections" element={<ConnectionsPage />} />
         <Route path="/personalisation" element={<PersonalisationPage />} />
         <Route path="/settings" element={<SettingsPage />} />

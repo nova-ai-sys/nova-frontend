@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { CalendarClock, Lightbulb, Plus } from 'lucide-react';
 import { Page, Section } from '@/components/layout/Page';
 import { Button } from '@/components/ui/Button';
@@ -9,6 +10,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import { deleteScheduledTask, getAutomationTemplates, getConnections, isUnavailable } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import type { AutomationTemplate } from '@/lib/types';
 import { AutomationCardWithRuns } from './AutomationCard';
 import { AutomationDialog } from './AutomationDialog';
@@ -35,7 +37,9 @@ interface Editor {
 const NO_SERVICES: ServiceInfo = { connected: null, labels: {} };
 
 /**
- * Automations: things NOVA does on its own, on a schedule. Route: `/automations`.
+ * Routines (internally automations): things NOVA does on its own, on a
+ * schedule. Route: `/routines` (`/automations` redirects); `?task=<id>` brings
+ * one routine into view.
  *
  * The user never sees cron. Schedules are built in `ScheduleBuilder` (logic in
  * `schedule.ts`), or read from a sentence through `parseAutomation`; examples
@@ -58,6 +62,14 @@ export function AutomationsPage() {
   const [deleting, setDeleting] = useState<AutomationTask | null>(null);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [canRun, setCanRun] = useState(true);
+
+  // Arriving from the inbox's "Go to routine": bring that one into view.
+  const [searchParams] = useSearchParams();
+  const focusTask = searchParams.get('task');
+  useEffect(() => {
+    if (!focusTask || loadState !== 'ready') return;
+    document.getElementById(`routine-${focusTask}`)?.scrollIntoView({ block: 'center' });
+  }, [focusTask, loadState]);
 
   const refresh = useCallback(async () => {
     try {
@@ -251,7 +263,11 @@ export function AutomationsPage() {
       {ready && tasks.length > 0 && (
         <ul className="flex flex-col gap-3" aria-label={t('automations.title')}>
           {tasks.map((task) => (
-            <li key={task.id}>
+            <li
+              key={task.id}
+              id={`routine-${task.id}`}
+              className={cn('scroll-mt-4 rounded-2xl', task.id === focusTask && 'ring-2 ring-accent')}
+            >
               <AutomationCardWithRuns
                 task={task}
                 now={now}

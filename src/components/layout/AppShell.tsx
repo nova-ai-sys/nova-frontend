@@ -8,6 +8,7 @@ import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { useI18n } from '@/lib/i18n';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useVisualViewport } from '@/hooks/useVisualViewport';
+import { useLiveEvents } from '@/hooks/useLiveEvents';
 import { WorkspaceProvider } from '@/state/workspace';
 import { cn } from '@/lib/utils';
 
@@ -29,6 +30,7 @@ function sectionKey(pathname: string): string {
     brain: 'nav.brain',
     review: 'review.nav',
     routines: 'nav.automations',
+    inbox: 'inbox.nav',
     connections: 'nav.connections',
     personalisation: 'nav.personalisation',
     settings: 'nav.settings',
@@ -50,6 +52,7 @@ export function AppShell() {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const liveAnnouncement = useLiveEvents();
   const onChat = /^\/(new-chat|chat)(\/|$)/.test(location.pathname);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
@@ -103,6 +106,10 @@ export function AppShell() {
         >
           {t('nav.skipToContent')}
         </a>
+        {/* New routine results, read out without moving focus. */}
+        <div role="status" aria-live="polite" className="sr-only">
+          {liveAnnouncement}
+        </div>
 
         {/* `h-full`, filling the fixed body from index.css, rather than a
             viewport unit. Once a phone's keyboard is up, the shell is pinned to
