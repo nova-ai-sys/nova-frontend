@@ -5,6 +5,8 @@ import { ChatMessage } from './ChatMessage';
 import { ChatInput } from './ChatInput';
 import { WelcomeScreen } from './WelcomeScreen';
 import { NovaSparkle } from '@/components/ui/NovaSparkle';
+import { AgentBlob } from '@/components/ui/AgentBlob';
+import { blobStateForReply } from '@/lib/blobs/tasks';
 import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
 import { ToolBadge } from './ToolBadge';
 import { ReasoningBlock } from './ReasoningBlock';
@@ -423,7 +425,14 @@ export function ChatArea({
                   {(streamingContent || streamingReasoning || streamingTools.length > 0 || fallbackWaitingText || thinking) && (
                     <div className={`flex gap-3 ${MESSAGE_COLUMN_CLASS}`}>
                       <div className="flex h-7 w-7 shrink-0 items-center justify-center text-accent-text">
-                        <NovaSparkle className="h-5 w-5" thinking />
+                        {/* Until the first word arrives NOVA itself is there,
+                            thinking, or at work while a tool runs; the dots
+                            beside it carry the status for screen readers. */}
+                        {streamingContent ? (
+                          <NovaSparkle className="h-5 w-5" thinking />
+                        ) : (
+                          <AgentBlob agent="nova" state={blobStateForReply(streamingTools)} size={44} className="-m-2" />
+                        )}
                       </div>
                       <div className="min-w-0 flex-1 space-y-2 pt-0.5" aria-live="polite" aria-busy="true">
                         {streamingTools.length > 0 && (
