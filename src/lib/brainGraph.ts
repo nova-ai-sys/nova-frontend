@@ -31,6 +31,10 @@ export interface Simulation {
   radius: Float64Array;
   /** Flattened pairs of node indices: `[s0, t0, s1, t1, …]`. */
   links: Int32Array;
+  /** Resting length of each link (one entry per pair in `links`). */
+  linkLength: Float64Array;
+  /** How firmly each link holds its length, before the degree scaling. */
+  linkStrength: Float64Array;
   /** For each node, the indices of the nodes it is linked to. */
   neighbours: number[][];
   /** How much energy is left: forces scale with it, and it decays to zero. */
@@ -52,6 +56,43 @@ const CHARGE = 70;
 const CHARGE_REACH = 420;
 const GRAVITY = 0.06;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+
+/** A hub with at least this many single-link notes spreads them into a cloud. */
+const HUB_DEGREE = 5;
+
+/** A stable number in [0, 1) for a string (FNV-1a), so a link keeps its length across reloads. */
+export function stableUnit(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0) / 4294967296;
+}
+
+/**
+ * Resting length and firmness of a link.
+ *
+ * Notes linked only to a hub (every document of a project hangs off the
+ * project) would all settle at the same distance from it: a perfect ring.
+ * Giving each one its own length, and a softer spring so the notes can push
+ * each other about, fills a disc instead, as in Obsidian.
+ */
+export function linkShape(
+  sourceId: string,
+  targetId: string,
+  sourceDegree: number,
+  targetDegree: number,
+): { length: number; strength: number } {
+  const hub = Math.max(sourceDegree, targetDegree);
+  if (Math.min(sourceDegree, targetDegree) !== 1 || hub < HUB_DEGREE) {
+    return { length: LINK_DISTANCE, strength: 1 };
+  }
+  const leaf = sourceDegree === 1 ? sourceId : targetId;
+  // sqrt: an even spread over the disc's area, not crowded at its centre.
+  const spread = Math.sqrt(stableUnit(leaf));
+  return { length: LINK_DISTANCE * (0.6 + spread * (0.6 + 0.35 * Math.sqrt(hub))), strength: 0.5 };
+}
 
 /** Small deterministic random generator (mulberry32). */
 export function seededRandom(seed: number): () => number {
@@ -127,6 +168,16 @@ export function createSimulation(graph: GraphInput, options: SimulationOptions =
     radius[i] = nodeRadius(degree[i]);
   }
 
+  const linkLength = new Float64Array(pairs.length / 2);
+  const linkStrength = new Float64Array(pairs.length / 2);
+  for (let l = 0; l < pairs.length; l += 2) {
+    const s = pairs[l];
+    const t = pairs[l + 1];
+    const shape = linkShape(ids[s], ids[t], degree[s], degree[t]);
+    linkLength[l / 2] = shape.length;
+    linkStrength[l / 2] = shape.strength;
+  }
+
   return {
     ids,
     index,
@@ -137,6 +188,8 @@ export function createSimulation(graph: GraphInput, options: SimulationOptions =
     degree,
     radius,
     links: Int32Array.from(pairs),
+    linkLength,
+    linkStrength,
     neighbours,
     alpha: n > 0 ? 1 : 0,
     ticks: 0,
@@ -159,7 +212,7 @@ export function reheat(sim: Simulation, alpha = 0.3): void {
 /** Advance one step. Returns false once the layout has settled. */
 export function stepSimulation(sim: Simulation): boolean {
   if (isSettled(sim)) return false;
-  const { x, y, vx, vy, degree, links, pinned } = sim;
+  const { x, y, vx, vy, degree, links, linkLength, linkStrength, pinned } = sim;
   const n = x.length;
   const alpha = sim.alpha;
 
@@ -174,8 +227,8 @@ export function stepSimulation(sim: Simulation): boolean {
       dy = 0.01;
     }
     const dist = Math.sqrt(dx * dx + dy * dy);
-    const strength = 1 / Math.min(degree[s], degree[t]);
-    const f = ((dist - LINK_DISTANCE) / dist) * alpha * strength;
+    const strength = linkStrength[l / 2] / Math.min(degree[s], degree[t]);
+    const f = ((dist - linkLength[l / 2]) / dist) * alpha * strength;
     const bias = degree[s] / (degree[s] + degree[t]);
     vx[t] -= dx * f * bias;
     vy[t] -= dy * f * bias;

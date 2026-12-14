@@ -7,6 +7,7 @@ import {
   fitTransform,
   isSettled,
   layoutGraph,
+  linkShape,
   nodeAt,
   nodeRadius,
   reheat,
@@ -236,5 +237,33 @@ describe('view', () => {
     const justOutside = sim.x[leaf] + sim.radius[leaf] + 3;
     expect(nodeAt(sim, justOutside, sim.y[leaf])).toBe(-1);
     expect(nodeAt(sim, justOutside, sim.y[leaf], 5)).toBe(leaf);
+  });
+});
+
+describe('notes hanging off one hub', () => {
+  it('fill a disc around it instead of a ring', () => {
+    const leaves = Array.from({ length: 22 }, (_, i) => `projects/p/documents/doc-${i}.md`);
+    const graph = {
+      nodes: [{ id: 'projects/p/project.md' }, ...leaves.map((id) => ({ id }))],
+      edges: leaves.map((id) => ({ source: id, target: 'projects/p/project.md' })),
+    };
+    const sim = layoutGraph(graph);
+    const hub = sim.index.get('projects/p/project.md')!;
+    const d = leaves.map((id) => {
+      const i = sim.index.get(id)!;
+      return Math.hypot(sim.x[i] - sim.x[hub], sim.y[i] - sim.y[hub]);
+    });
+    const mean = d.reduce((a, b) => a + b, 0) / d.length;
+    const spread = Math.sqrt(d.reduce((a, b) => a + (b - mean) ** 2, 0) / d.length);
+    // A ring has every note at the same distance (spread close to 0).
+    expect(spread / mean).toBeGreaterThan(0.2);
+  });
+
+  it('keep ordinary links at the usual length', () => {
+    expect(linkShape('a', 'b', 2, 3)).toEqual({ length: 46, strength: 1 });
+    expect(linkShape('a', 'b', 1, 3)).toEqual({ length: 46, strength: 1 });
+    const leaf = linkShape('doc', 'hub', 1, 20);
+    expect(leaf.strength).toBe(0.5);
+    expect(linkShape('doc', 'hub', 1, 20)).toEqual(leaf);
   });
 });
