@@ -149,6 +149,8 @@ export function useChat(sessionId: string) {
           note: m.note ?? undefined,
           model: m.model ?? undefined,
           route_reason: m.route_reason ?? undefined,
+          reasoning: m.reasoning ?? undefined,
+          reasoning_seconds: m.reasoning_seconds ?? undefined,
           ...splitPlan(m.plan),
         }));
       setHistoryMessages(mapped);
@@ -200,6 +202,7 @@ export function useChat(sessionId: string) {
     totalTokens: run.totalTokens || totalTokens,
     iterationCount: run.iterationCount || iterationCount,
     streamingContent: run.streamingContent,
+    streamingReasoning: run.streamingReasoning,
     streamingTools: run.streamingTools,
     statusMessage: run.statusMessage,
     plan: run.plan,

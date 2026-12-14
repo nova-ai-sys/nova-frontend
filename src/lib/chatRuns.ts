@@ -30,11 +30,16 @@ export interface DisplayMessage {
   /** The model that answered, and why routing chose it. */
   model?: string;
   route_reason?: string;
+  /** What the model reasoned before this reply, shown folded above it. */
+  reasoning?: string;
+  reasoning_seconds?: number;
 }
 
 export interface ChatRun {
   isLoading: boolean;
   streamingContent: string;
+  /** The reasoning streamed so far this turn; never part of `streamingContent`. */
+  streamingReasoning: string;
   streamingTools: ToolInfo[];
   statusMessage: string | null;
   error: string | null;
@@ -55,6 +60,7 @@ export interface ChatRun {
 interface RunInternals {
   controller: AbortController | null;
   streamText: string;
+  reasoningText: string;
   lastUserContent: string;
   /** Which user message the last send replaced, when it was an edit. */
   lastEditFrom: number | null;
@@ -67,6 +73,7 @@ interface RunInternals {
 const IDLE_RUN: ChatRun = Object.freeze({
   isLoading: false,
   streamingContent: '',
+  streamingReasoning: '',
   streamingTools: [],
   statusMessage: null,
   error: null,
@@ -177,6 +184,7 @@ function hydrateRuns(): void {
       run.taskStates = {};
       run.pending = sanitizePending(pending);
       run.streamingContent = '';
+      run.streamingReasoning = '';
       run.streamingTools = [];
       run.statusMessage = null;
 
@@ -184,6 +192,7 @@ function hydrateRuns(): void {
       internals.set(sessionId, {
         controller: null,
         streamText: typeof value.streamingContent === 'string' ? value.streamingContent : '',
+        reasoningText: '',
         lastUserContent: typeof value.lastUserContent === 'string' ? value.lastUserContent : '',
         lastEditFrom: null,
         // A queued message from before the reload would otherwise be sent
@@ -276,6 +285,7 @@ function ensure(sessionId: string): ChatRun {
     internals.set(sessionId, {
       controller: null,
       streamText: '',
+      reasoningText: '',
       lastUserContent: '',
       lastEditFrom: null,
       queue: [],
@@ -359,6 +369,7 @@ async function runStream(sessionId: string, content: string, editFrom: number | 
   const controller = new AbortController();
   internal.controller = controller;
   internal.streamText = '';
+  internal.reasoningText = '';
   internal.lastUserContent = content;
   internal.lastEditFrom = editFrom;
   internal.hasReceivedToken = false;
@@ -368,6 +379,7 @@ async function runStream(sessionId: string, content: string, editFrom: number | 
     settledAt: null,
     error: null,
     streamingContent: '',
+    streamingReasoning: '',
     streamingTools: [],
     statusMessage: null,
     plan: [],
@@ -466,6 +478,18 @@ async function runStream(sessionId: string, content: string, editFrom: number | 
             streamingContent: internal.streamText,
           });
         },
+        onReasoning: (text) => {
+          // Reasoning is a sign of life too: the "loading model" hint must go.
+          internal.hasReceivedToken = true;
+          clearModelLoadingTimer(internal);
+          internal.reasoningText += text;
+          patch(sessionId, { statusMessage: null, streamingReasoning: internal.reasoningText });
+        },
+        onReset: (answer, reasoning) => {
+          internal.streamText = answer;
+          internal.reasoningText = reasoning;
+          patch(sessionId, { streamingContent: answer, streamingReasoning: reasoning });
+        },
         onToolStart: (name, taskId) => {
           if (taskId) {
             const current = getRun(sessionId).taskStates[taskId];
@@ -503,7 +527,10 @@ async function runStream(sessionId: string, content: string, editFrom: number | 
           });
         },
         onDone: (data) => {
-          const text = internal.streamText || data.response || '';
+          // The API's own answer wins: it is the reply with any reasoning
+          // taken out, even if the stream showed some of it as text.
+          const text = (!data.cancelled && data.response) || internal.streamText || data.response || '';
+          const reasoning = data.reasoning || internal.reasoningText;
 
           // A turn that produced nothing leaves no message behind — appending
           // an empty bubble (or worse, a stale fallback) would look like the
@@ -514,6 +541,7 @@ async function runStream(sessionId: string, content: string, editFrom: number | 
           if (!text.trim()) {
             patch(sessionId, {
               streamingContent: '',
+              streamingReasoning: '',
               streamingTools: [],
               statusMessage: null,
             });
@@ -531,6 +559,8 @@ async function runStream(sessionId: string, content: string, editFrom: number | 
             elapsed_seconds: data.elapsed_seconds,
             model: data.model,
             route_reason: data.route_reason,
+            reasoning: reasoning || undefined,
+            reasoning_seconds: reasoning ? (data.reasoning_seconds ?? undefined) : undefined,
             // Snapshot the plan onto the message it belongs to — the live
             // `plan`/`taskStates` reset on the next turn, so this is the only
             // place the diagram survives once generation settles.
@@ -545,6 +575,7 @@ async function runStream(sessionId: string, content: string, editFrom: number | 
             plan: [],
             taskStates: {},
             streamingContent: '',
+            streamingReasoning: '',
             streamingTools: [],
             statusMessage: null,
           });
@@ -636,6 +667,7 @@ export async function stop(sessionId: string): Promise<void> {
       isLoading: false,
       settledAt: Date.now(),
       streamingContent: '',
+      streamingReasoning: '',
       streamingTools: [],
     });
   }

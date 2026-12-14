@@ -87,6 +87,10 @@ export interface ChatMessage {
   /** The model that wrote this reply, and why routing chose it (a code such as `keyword:compara`). */
   model?: string | null;
   route_reason?: string | null;
+  /** What the model reasoned before answering: never part of `content`. */
+  reasoning?: string | null;
+  /** How long it reasoned, in seconds, when that was timed. */
+  reasoning_seconds?: number | null;
 }
 
 /** What became of a card the user answered in a chat. */
@@ -204,6 +208,22 @@ export interface StreamTokenEvent {
   content: string;
 }
 
+/** A piece of the model's reasoning: shown folded away, never in the answer. */
+export interface StreamReasoningEvent {
+  type: 'reasoning';
+  content: string;
+}
+
+/**
+ * The stream found that text it had sent was on the wrong side (an answer
+ * that turned out to be reasoning, or the reverse): both are replaced.
+ */
+export interface StreamResetEvent {
+  type: 'reset';
+  content: string;
+  reasoning: string;
+}
+
 export interface StreamTaskStartEvent {
   type: 'task_start';
   id: string;
@@ -265,6 +285,10 @@ export interface StreamDoneEvent {
   elapsed_seconds: number;
   /** True when the user stopped the generation before it finished. */
   cancelled?: boolean;
+  model?: string;
+  route_reason?: string;
+  reasoning?: string;
+  reasoning_seconds?: number | null;
 }
 
 /** Emitted just before `done` when the user pressed stop. */
@@ -285,6 +309,8 @@ export interface StreamStatusEvent {
 export type StreamEvent =
   | StreamPlanEvent
   | StreamTokenEvent
+  | StreamReasoningEvent
+  | StreamResetEvent
   | StreamTaskStartEvent
   | StreamTaskEndEvent
   | StreamTaskRetryEvent

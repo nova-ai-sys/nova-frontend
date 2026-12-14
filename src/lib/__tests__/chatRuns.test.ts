@@ -78,3 +78,42 @@ describe('the project a chat was started in', () => {
     expect(sentProject()).toBeNull();
   });
 });
+
+describe('a reply with reasoning', () => {
+  type StreamCallbacks = {
+    onReasoning: (text: string) => void;
+    onToken: (text: string) => void;
+    onReset: (answer: string, reasoning: string) => void;
+    onDone: (data: Record<string, unknown>) => void;
+  };
+
+  it('keeps the reasoning out of the answer, live and once done', async () => {
+    let live = { content: '', reasoning: '' };
+    stream.mockImplementationOnce(async (_s: string, _m: string, cb: StreamCallbacks) => {
+      cb.onReasoning('The user ');
+      cb.onReasoning('greets.');
+      cb.onToken('Thinking');
+      cb.onReset('', 'The user greets. Thinking');
+      cb.onToken('¡Hola!');
+      const run = chatRuns.getRun('s-reason');
+      live = { content: run.streamingContent, reasoning: run.streamingReasoning };
+      cb.onDone({
+        response: '¡Hola!',
+        reasoning: 'The user greets. Thinking',
+        reasoning_seconds: 1.5,
+        tools_used: [],
+        token_usage: null,
+        total_tokens: 0,
+        iteration_count: 1,
+        elapsed_seconds: 2,
+      });
+    });
+    chatRuns.send('s-reason', 'hola', 'hola');
+    await vi.waitFor(() => expect(chatRuns.getRun('s-reason').isLoading).toBe(false));
+
+    expect(live).toEqual({ content: '¡Hola!', reasoning: 'The user greets. Thinking' });
+    const reply = chatRuns.getRun('s-reason').pending.at(-1);
+    expect(reply).toMatchObject({ content: '¡Hola!', reasoning: 'The user greets. Thinking', reasoning_seconds: 1.5 });
+    expect(chatRuns.getRun('s-reason').streamingReasoning).toBe('');
+  });
+});

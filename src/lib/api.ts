@@ -179,6 +179,8 @@ export async function sendMessageStream(
     onTaskRetry?: (event: StreamTaskRetryEvent) => void;
     onReplan?: (event: StreamReplanEvent) => void;
     onToken: (token: string) => void;
+    onReasoning?: (text: string) => void;
+    onReset?: (answer: string, reasoning: string) => void;
     onToolStart: (name: string, taskId?: string) => void;
     onToolEnd: (tool: { name: string; result: string }, taskId?: string) => void;
     onDone: (data: {
@@ -191,6 +193,8 @@ export async function sendMessageStream(
       cancelled?: boolean;
       model?: string;
       route_reason?: string;
+      reasoning?: string;
+      reasoning_seconds?: number | null;
     }) => void;
     onError: (message: string) => void;
     onStatus?: (message: string) => void;
@@ -233,6 +237,12 @@ export async function sendMessageStream(
         break;
       case 'token':
         callbacks.onToken(event.content);
+        break;
+      case 'reasoning':
+        callbacks.onReasoning?.(event.content);
+        break;
+      case 'reset':
+        callbacks.onReset?.(event.content, event.reasoning);
         break;
       case 'task_start':
         callbacks.onTaskStart?.(event);
