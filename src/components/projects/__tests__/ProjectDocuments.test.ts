@@ -22,11 +22,13 @@ vi.mock('@/lib/api', async (original) => ({
   listProjectDocuments: vi.fn(),
   uploadProjectDocument: vi.fn(),
   deleteProjectDocument: vi.fn(),
+  deleteProjectDocuments: vi.fn(),
 }));
 
 const list = vi.mocked(api.listProjectDocuments);
 const upload = vi.mocked(api.uploadProjectDocument);
 const remove = vi.mocked(api.deleteProjectDocument);
+const removeMany = vi.mocked(api.deleteProjectDocuments);
 
 const project = { id: 'p1', name: 'Garden' } as WorkspaceProject;
 const doc = (name: string, extra: Partial<ProjectDocument> = {}): ProjectDocument => ({
@@ -216,5 +218,109 @@ describe('ProjectDocuments', () => {
 
     const picker = find(screen().tree, named('RemoteFilePicker')).props as unknown as { provider: string; projectId: string };
     expect(picker).toMatchObject({ provider: 'microsoft', projectId: 'p1' });
+  });
+
+  describe('choosing several documents', () => {
+    type RowProps = { document: ProjectDocument; selected: boolean; selecting: boolean; onToggle: () => void };
+    type BarProps = { total: number; count: number; state: string; onToggleAll: () => void; onRemove: () => void; onCancel: () => void };
+    type DialogProps = { open: boolean; count: number; preview: { names: string[]; more: number }; onConfirm: () => Promise<void> };
+    const twelve = Array.from({ length: 12 }, (_, i) => doc(`d${i}.pdf`));
+    const view = () => {
+      const s = screen();
+      return {
+        ...s,
+        rowProps: () => findAll(s.tree, named('DocumentRow')).map((el) => el.props as unknown as RowProps),
+        bar: () => find(s.tree, named('SelectionBar')).props as unknown as BarProps,
+        dialog: () => find(s.tree, named('BulkRemoveDialog')).props as unknown as DialogProps,
+      };
+    };
+
+    it('ticks rows one by one, and "select all" takes every document, not only the five shown', async () => {
+      list.mockResolvedValue(twelve);
+      screen();
+      await settle();
+
+      const first = view();
+      expect(first.rowProps()).toHaveLength(5);
+      expect(first.bar()).toMatchObject({ total: 12, count: 0, state: 'none' });
+      first.rowProps()[1].onToggle();
+      view().rowProps()[3].onToggle();
+
+      const some = view();
+      expect(some.bar()).toMatchObject({ count: 2, state: 'some' });
+      expect(some.rowProps().map((r) => r.selected)).toEqual([false, true, false, true, false]);
+      expect(some.rowProps().every((r) => r.selecting)).toBe(true);
+
+      some.bar().onToggleAll();
+      expect(view().bar()).toMatchObject({ count: 12, state: 'all' });
+      view().bar().onToggleAll();
+      expect(view().bar()).toMatchObject({ count: 0, state: 'none' });
+
+      view().rowProps()[0].onToggle();
+      view().bar().onCancel();
+      expect(view().bar().count).toBe(0);
+    });
+
+    it('removes the selection after confirming, in one request, then refreshes the list', async () => {
+      list.mockResolvedValue(twelve);
+      screen();
+      await settle();
+
+      view().bar().onToggleAll();
+      view().bar().onRemove();
+      const asking = view().dialog();
+      expect(asking).toMatchObject({ open: true, count: 12, preview: { more: 7 } });
+      expect(asking.preview.names).toEqual(['d0.pdf', 'd1.pdf', 'd2.pdf', 'd3.pdf', 'd4.pdf']);
+      expect(removeMany).not.toHaveBeenCalled();
+
+      removeMany.mockResolvedValue({ deleted: twelve.map((d) => d.id), failed: [] });
+      list.mockResolvedValue([]);
+      await asking.onConfirm();
+      screen();
+      await settle();
+
+      expect(removeMany).toHaveBeenCalledWith('p1', twelve.map((d) => d.id));
+      expect(remove).not.toHaveBeenCalled();
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(toast).toHaveBeenCalledWith('projects.docs.removedMany', 'success');
+      expect(refreshProjects).toHaveBeenCalled();
+      const after = screen();
+      expect(after.rows()).toEqual([]);
+      expect(textOf(after.names('EmptyState'))).toContain('projects.docs.emptyHint');
+    });
+
+    it('keeps what could not be removed listed and ticked, and says so', async () => {
+      list.mockResolvedValue(twelve.slice(0, 3));
+      screen();
+      await settle();
+
+      view().rowProps()[0].onToggle();
+      view().rowProps()[2].onToggle();
+      view().bar().onRemove();
+      removeMany.mockResolvedValue({ deleted: ['doc-d0.pdf'], failed: ['doc-d2.pdf'] });
+      list.mockResolvedValue(twelve.slice(1, 3));
+      await view().dialog().onConfirm();
+      screen();
+      await settle();
+
+      expect(toast).toHaveBeenCalledWith('projects.docs.removedPartly', 'warning');
+      const after = view();
+      expect(after.rows()).toEqual(['d1.pdf', 'd2.pdf']);
+      expect(after.rowProps().map((r) => r.selected)).toEqual([false, true]);
+      expect(after.dialog().open).toBe(false);
+    });
+
+    it('drops a ticked document from the count once it is removed on its own', async () => {
+      list.mockResolvedValue(twelve.slice(0, 3));
+      remove.mockResolvedValue({ deleted: true });
+      screen();
+      await settle();
+
+      view().rowProps()[0].onToggle();
+      (find(screen().tree, named('DocumentRow')).props as unknown as { onRemove: () => void }).onRemove();
+      await (find(screen().tree, named('ConfirmDialog')).props as unknown as { onConfirm: () => Promise<void> }).onConfirm();
+
+      expect(view().bar()).toMatchObject({ total: 2, count: 0, state: 'none' });
+    });
   });
 });

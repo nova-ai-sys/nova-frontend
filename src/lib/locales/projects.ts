@@ -68,8 +68,24 @@ export const projects: LocaleModule = {
     'projects.docs.removeOf': 'Remove {name}',
     'projects.docs.removeTitle': 'Remove "{name}" from this project?',
     'projects.docs.removeBody':
-      'NOVA deletes the text it read from this document and stops using it. Your original file is not touched.',
+      'NOVA deletes the text it read from this document, which is its note in the brain, and stops using it. Your original file is not touched.',
     'projects.docs.removeError': 'Could not remove the document',
+    'projects.docs.selectAll': 'Select all {n}',
+    'projects.docs.selectAllOne': 'Select the document',
+    'projects.docs.selectOf': 'Select {name}',
+    'projects.docs.selected': '{n} selected',
+    'projects.docs.selectedOne': '1 selected',
+    'projects.docs.removeSelected': 'Remove the selected documents',
+    'projects.docs.cancelSelection': 'Clear the selection (Esc)',
+    'projects.docs.removeManyTitle': 'Remove {n} documents from this project?',
+    'projects.docs.removeManyMore': 'and {n} more',
+    'projects.docs.removeManyBody':
+      'NOVA deletes the text it read from these documents, which is their notes in the brain, and stops using them. Other notes are not changed, and your original files are not touched.',
+    'projects.docs.removeManyConfirm': 'Remove {n}',
+    'projects.docs.removedOne': 'Document removed',
+    'projects.docs.removedMany': '{n} documents removed',
+    'projects.docs.removedPartly': 'Removed {done} of {total}. The rest could not be removed and are still selected.',
+    'projects.docs.removeManyError': 'The documents could not be removed',
 
     // Adding from Google Drive / OneDrive
     'projects.remote.service.google': 'Google Drive',
@@ -178,8 +194,24 @@ export const projects: LocaleModule = {
     'projects.docs.removeOf': 'Quitar {name}',
     'projects.docs.removeTitle': '¿Quitar «{name}» de este proyecto?',
     'projects.docs.removeBody':
-      'NOVA elimina el texto que leyó de este documento y deja de usarlo. Tu archivo original no se toca.',
+      'NOVA elimina el texto que leyó de este documento, que es su nota en el cerebro, y deja de usarlo. Tu archivo original no se toca.',
     'projects.docs.removeError': 'No se pudo quitar el documento',
+    'projects.docs.selectAll': 'Seleccionar los {n}',
+    'projects.docs.selectAllOne': 'Seleccionar el documento',
+    'projects.docs.selectOf': 'Seleccionar {name}',
+    'projects.docs.selected': '{n} seleccionados',
+    'projects.docs.selectedOne': '1 seleccionado',
+    'projects.docs.removeSelected': 'Quitar los documentos seleccionados',
+    'projects.docs.cancelSelection': 'Quitar la selección (Esc)',
+    'projects.docs.removeManyTitle': '¿Quitar {n} documentos de este proyecto?',
+    'projects.docs.removeManyMore': 'y {n} más',
+    'projects.docs.removeManyBody':
+      'NOVA elimina el texto que leyó de estos documentos, que son sus notas en el cerebro, y deja de usarlos. Las demás notas no cambian y tus archivos originales no se tocan.',
+    'projects.docs.removeManyConfirm': 'Quitar {n}',
+    'projects.docs.removedOne': 'Documento quitado',
+    'projects.docs.removedMany': 'Se han quitado {n} documentos',
+    'projects.docs.removedPartly': 'Se han quitado {done} de {total}. El resto no se ha podido quitar y sigue seleccionado.',
+    'projects.docs.removeManyError': 'No se han podido quitar los documentos',
 
     // Añadir desde Google Drive / OneDrive
     'projects.remote.service.google': 'Google Drive',

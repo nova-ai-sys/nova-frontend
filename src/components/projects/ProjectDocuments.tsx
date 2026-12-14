@@ -17,7 +17,15 @@ import { useWorkspace } from '@/state/workspace';
 import {
   ACCEPT_ATTRIBUTE,
   DOCUMENTS_PER_STEP,
+  deleteDocuments,
   nextShown,
+  pruneSelection,
+  selectAllState,
+  selectionPreview,
+  shownAfterDelete,
+  toggleAll,
+  toggleSelected,
+  type SelectAllState,
   MAX_FILE_MB,
   documentType,
   prepareUploads,
@@ -29,7 +37,8 @@ import { RemoteFilePicker } from './RemoteFilePicker';
 
 /**
  * The documents of a project: upload from the computer (button or drag and
- * drop), add from Google Drive or OneDrive, open the text NOVA read, remove.
+ * drop), add from Google Drive or OneDrive, open the text NOVA read, remove
+ * one, or tick several (or all of them) and remove those together.
  *
  * A project with `local: true` exists only in this browser (the API was
  * unreachable when it was made) and cannot hold documents.
@@ -63,6 +72,10 @@ function Documents({ projectId }: { projectId: string }) {
   const [removeBusy, setRemoveBusy] = useState(false);
   // A long list opens a few files at a time; new files go on top, so they are always in view.
   const [shown, setShown] = useState(DOCUMENTS_PER_STEP);
+  // Ticked documents. Read through `selection`, which drops ids no longer listed.
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   // Counts enter/leave pairs: moving over a child fires a leave on the parent.
   const dragDepth = useRef(0);
@@ -82,6 +95,20 @@ function Documents({ projectId }: { projectId: string }) {
       cancelled = true;
     };
   }, [projectId, attempt]);
+
+  const selection = pruneSelection(selected, documents);
+  const selecting = selection.size > 0;
+  const dialogOpen = bulkOpen || !!removing || !!picker;
+
+  // Escape lets go of the selection, unless a dialog is open: there it closes the dialog.
+  useEffect(() => {
+    if (!selecting || dialogOpen || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) setSelected(new Set());
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selecting, dialogOpen]);
 
   const retry = () => {
     setList({ status: 'loading' });
@@ -140,6 +167,33 @@ function Documents({ projectId }: { projectId: string }) {
       toast(t('projects.docs.removeError'), 'error');
     } finally {
       setRemoveBusy(false);
+    }
+  };
+
+  const confirmBulkRemove = async () => {
+    if (bulkBusy || selection.size === 0) return;
+    setBulkBusy(true);
+    const ids = documents.filter((d) => selection.has(d.id)).map((d) => d.id);
+    const { deleted, failed } = await deleteDocuments(projectId, ids);
+    setBulkBusy(false);
+    setBulkOpen(false);
+    if (deleted.length > 0) {
+      const gone = new Set(deleted);
+      const remaining = documents.filter((d) => !gone.has(d.id));
+      setDocuments(remaining);
+      setShown(shownAfterDelete(shown, remaining.length));
+      // Fetch the list again: the API's word is the one that counts.
+      setAttempt((n) => n + 1);
+      void refreshProjects().catch(() => undefined);
+    }
+    // What could not be removed stays ticked, ready to try again.
+    setSelected(new Set(failed));
+    if (failed.length === 0) {
+      toast(deleted.length === 1 ? t('projects.docs.removedOne') : t('projects.docs.removedMany', { n: deleted.length }), 'success');
+    } else if (deleted.length === 0) {
+      toast(t('projects.docs.removeManyError'), 'error');
+    } else {
+      toast(t('projects.docs.removedPartly', { done: deleted.length, total: ids.length }), 'warning');
     }
   };
 
@@ -254,9 +308,24 @@ function Documents({ projectId }: { projectId: string }) {
 
       {list.status === 'ready' && documents.length > 0 && (
         <Card className="overflow-hidden">
+          <SelectionBar
+            total={documents.length}
+            count={selection.size}
+            state={selectAllState(selection, documents)}
+            onToggleAll={() => setSelected(toggleAll(selection, documents))}
+            onRemove={() => setBulkOpen(true)}
+            onCancel={() => setSelected(new Set())}
+          />
           <ul className="divide-y divide-line">
             {documents.slice(0, shown).map((document) => (
-              <DocumentRow key={document.id} document={document} onRemove={() => setRemoving(document)} />
+              <DocumentRow
+                key={document.id}
+                document={document}
+                selected={selection.has(document.id)}
+                selecting={selecting}
+                onToggle={() => setSelected(toggleSelected(selection, document.id))}
+                onRemove={() => setRemoving(document)}
+              />
             ))}
           </ul>
           {(documents.length > shown || shown > DOCUMENTS_PER_STEP) && (
@@ -300,6 +369,15 @@ function Documents({ projectId }: { projectId: string }) {
       >
         <p>{t('projects.docs.removeBody')}</p>
       </ConfirmDialog>
+
+      <BulkRemoveDialog
+        open={bulkOpen}
+        busy={bulkBusy}
+        preview={selectionPreview(selection, documents)}
+        count={selection.size}
+        onClose={() => setBulkOpen(false)}
+        onConfirm={confirmBulkRemove}
+      />
     </div>
   );
 }
@@ -328,7 +406,162 @@ function UploadRow({ upload }: { upload: UploadItem }) {
   );
 }
 
-function DocumentRow({ document, onRemove }: { document: ProjectDocument; onRemove: () => void }) {
+/** Classes that show a row's tick box on hover or focus, and always once choosing has started or on touch. */
+const revealOnHover =
+  'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-100 [@media(hover:none)]:opacity-100';
+const hideOnHover =
+  'group-hover:opacity-0 group-focus-within:opacity-0 max-sm:opacity-0 [@media(hover:none)]:opacity-0';
+
+/** A native tick box in NOVA's green; `indeterminate` is a DOM property, so it is set through the ref. */
+function TickBox({
+  checked,
+  indeterminate = false,
+  label,
+  onChange,
+  className,
+}: {
+  checked: boolean;
+  indeterminate?: boolean;
+  label: string;
+  onChange: () => void;
+  className?: string;
+}) {
+  return (
+    <input
+      type="checkbox"
+      checked={checked}
+      onChange={onChange}
+      aria-label={label}
+      data-state={indeterminate ? 'indeterminate' : checked ? 'checked' : 'unchecked'}
+      ref={(el) => {
+        if (el) el.indeterminate = indeterminate;
+      }}
+      className={cn('h-4 w-4 shrink-0 cursor-pointer accent-accent', className)}
+    />
+  );
+}
+
+/**
+ * The head of the list: "select all" (every document of the project, not only
+ * those shown) and, once something is ticked, how many and what to do.
+ */
+export function SelectionBar({
+  total,
+  count,
+  state,
+  onToggleAll,
+  onRemove,
+  onCancel,
+}: {
+  total: number;
+  count: number;
+  state: SelectAllState;
+  onToggleAll: () => void;
+  onRemove: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useI18n();
+  const selectAll = total === 1 ? t('projects.docs.selectAllOne') : t('projects.docs.selectAll', { n: total });
+  return (
+    <div
+      className={cn(
+        'flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-1.5',
+        count > 0 && 'bg-muted',
+      )}
+    >
+      <label className="-m-2 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center">
+        <TickBox checked={state === 'all'} indeterminate={state === 'some'} label={selectAll} onChange={onToggleAll} />
+      </label>
+      <span className="min-w-0 flex-1 text-xs text-fg-muted" aria-live="polite">
+        {count === 0
+          ? selectAll
+          : count === 1
+            ? t('projects.docs.selectedOne')
+            : t('projects.docs.selected', { n: count })}
+      </span>
+      {count > 0 && (
+        <span className="flex items-center gap-1">
+          <Button variant="ghost" size="sm" onClick={onCancel} title={t('projects.docs.cancelSelection')}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            className="gap-1.5"
+            onClick={onRemove}
+            aria-label={t('projects.docs.removeSelected')}
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden />
+            {t('projects.docs.remove')}
+          </Button>
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** "Remove these?" for several documents: names a few, counts the rest, says what happens to their notes. */
+export function BulkRemoveDialog({
+  open,
+  busy,
+  count,
+  preview,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean;
+  busy: boolean;
+  count: number;
+  preview: { names: string[]; more: number };
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const { t } = useI18n();
+  const one = count === 1;
+  return (
+    <ConfirmDialog
+      open={open && count > 0}
+      onClose={onClose}
+      onConfirm={onConfirm}
+      title={
+        one
+          ? t('projects.docs.removeTitle', { name: preview.names[0] ?? '' })
+          : t('projects.docs.removeManyTitle', { n: count })
+      }
+      confirmLabel={one ? t('projects.docs.remove') : t('projects.docs.removeManyConfirm', { n: count })}
+      danger
+      busy={busy}
+    >
+      {!one && (
+        <ul className="space-y-1 rounded-xl border border-line bg-muted px-3.5 py-2.5 text-fg">
+          {preview.names.map((name, i) => (
+            <li key={`${i}-${name}`} className="truncate">
+              {name}
+            </li>
+          ))}
+          {preview.more > 0 && (
+            <li className="text-fg-muted">{t('projects.docs.removeManyMore', { n: preview.more })}</li>
+          )}
+        </ul>
+      )}
+      <p>{one ? t('projects.docs.removeBody') : t('projects.docs.removeManyBody')}</p>
+    </ConfirmDialog>
+  );
+}
+
+export function DocumentRow({
+  document,
+  selected = false,
+  selecting = false,
+  onToggle,
+  onRemove,
+}: {
+  document: ProjectDocument;
+  selected?: boolean;
+  selecting?: boolean;
+  onToggle?: () => void;
+  onRemove: () => void;
+}) {
   const { t, lang } = useI18n();
   const added = formatDate(document.added_at, lang);
   const details = [
@@ -342,8 +575,22 @@ function DocumentRow({ document, onRemove }: { document: ProjectDocument; onRemo
   ].filter(Boolean);
 
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
-      <FileText className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
+    <li
+      className={cn('group flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3', selected && 'bg-accent-soft')}
+    >
+      {/* The tick box takes the place of the file icon, so nothing moves when it appears. */}
+      <label className="relative -m-2 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center">
+        <FileText
+          className={cn('h-4 w-4 text-fg-muted transition-opacity', selecting ? 'opacity-0' : hideOnHover)}
+          aria-hidden
+        />
+        <TickBox
+          checked={selected}
+          label={t('projects.docs.selectOf', { name: document.name })}
+          onChange={() => onToggle?.()}
+          className={cn('absolute transition-opacity focus-visible:opacity-100', selecting ? 'opacity-100' : revealOnHover)}
+        />
+      </label>
       <div className="min-w-0 flex-1 basis-48">
         <p className="flex flex-wrap items-center gap-2">
           <span className="min-w-0 truncate text-sm font-medium text-fg">{document.name}</span>
