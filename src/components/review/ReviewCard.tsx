@@ -105,11 +105,15 @@ export function ReviewCard({ review, busy, onResolve, onDismiss }: ReviewCardPro
           </form>
         ) : review.status === 'resolved' ? (
           <div className="mt-4 rounded-xl border border-accent-line bg-accent-soft p-3.5">
-            <p className="text-xs font-medium uppercase tracking-wide text-fg-muted">{t('review.yourAnswer')}</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-fg-muted">
+              {t(review.resolved_by === 'nova' ? 'review.novaAnswer' : 'review.yourAnswer')}
+            </p>
             <p className="mt-1 whitespace-pre-wrap text-sm text-fg [overflow-wrap:anywhere]">{review.comment}</p>
           </div>
         ) : (
-          <p className="mt-4 text-sm text-fg-muted">{t('review.dismissedNote')}</p>
+          <p className="mt-4 text-sm text-fg-muted">
+            {t(review.resolved_by === 'nova' ? 'review.dismissedByNova' : 'review.dismissedNote')}
+          </p>
         )}
       </article>
 

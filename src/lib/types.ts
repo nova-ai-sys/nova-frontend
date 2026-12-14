@@ -741,4 +741,14 @@ export interface Review {
   comment: string | null;
   created_at: string;
   resolved_at: string | null;
+  /** Who closed it: the user, or NOVA (a newer fact settled it, or a re-check set it aside). */
+  resolved_by?: 'user' | 'nova' | null;
+}
+
+/** What checking the open items again did with them. */
+export interface RecheckResult {
+  checked: number;
+  kept: number;
+  dismissed: number;
+  resolved: number;
 }

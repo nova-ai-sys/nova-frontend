@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { CircleCheck, RefreshCw, SearchCheck } from 'lucide-react';
+import { CircleCheck, ListRestart, RefreshCw, SearchCheck } from 'lucide-react';
 import { Page } from '@/components/layout/Page';
 import { Button } from '@/components/ui/Button';
 import { EmptyState, Notice } from '@/components/ui/Feedback';
@@ -24,7 +24,7 @@ export function ReviewPage() {
   const { toast } = useToast();
   const [store] = useState(() => new ReviewsStore());
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
-  const { filter, phase, reviews, open, busy, scan } = state;
+  const { filter, phase, reviews, open, busy, scan, recheck } = state;
 
   useEffect(() => {
     void store.load();
@@ -46,12 +46,34 @@ export function ReviewPage() {
   };
 
   const scanning = scan.phase === 'running';
+  const rechecking = recheck.phase === 'running';
   const checkNow = (
-    <Button variant="secondary" onClick={() => void store.scan()} disabled={scanning || phase === 'unavailable'}>
-      {scanning ? <Spinner className="h-4 w-4" /> : <SearchCheck className="h-4 w-4" aria-hidden />}
-      {scanning ? t('review.checking') : t('review.checkNow')}
-    </Button>
+    <div className="flex flex-wrap items-center gap-2">
+      {open > 0 && (
+        <Button
+          variant="ghost"
+          onClick={() => void store.recheck()}
+          disabled={rechecking || scanning || phase === 'unavailable'}
+          title={t('review.recheckHint')}
+        >
+          {rechecking ? <Spinner className="h-4 w-4" /> : <ListRestart className="h-4 w-4" aria-hidden />}
+          {rechecking ? t('review.rechecking') : t('review.recheck')}
+        </Button>
+      )}
+      <Button variant="secondary" onClick={() => void store.scan()} disabled={scanning || rechecking || phase === 'unavailable'}>
+        {scanning ? <Spinner className="h-4 w-4" /> : <SearchCheck className="h-4 w-4" aria-hidden />}
+        {scanning ? t('review.checking') : t('review.checkNow')}
+      </Button>
+    </div>
   );
+  const recheckMessage = () => {
+    if (recheck.phase === 'running') return t('review.recheckRunning');
+    if (recheck.phase === 'failed') return t('review.recheckFailed');
+    if (recheck.phase !== 'done') return '';
+    const { dismissed, resolved, kept } = recheck.result;
+    if (dismissed + resolved === 0) return t('review.recheckNothing');
+    return t('review.recheckDone', { dismissed, resolved, kept });
+  };
 
   return (
     <Page
@@ -91,6 +113,24 @@ export function ReviewPage() {
           {scan.phase === 'found' && (scan.found === 1 ? t('review.scanFoundOne') : t('review.scanFound', { n: scan.found }))}
           {scan.phase === 'nothing' && t('review.scanNothing')}
           {scan.phase === 'failed' && t('review.scanFailed')}
+        </Notice>
+      )}
+
+      {recheck.phase !== 'idle' && (
+        <Notice
+          role="status"
+          tone={recheck.phase === 'failed' ? 'danger' : recheck.phase === 'done' ? 'accent' : 'neutral'}
+          icon={rechecking ? <Spinner className="h-4 w-4" /> : undefined}
+          className="mb-5"
+          action={
+            !rechecking && (
+              <Button variant="ghost" size="sm" onClick={() => store.clearRecheck()}>
+                {t('common.dismiss')}
+              </Button>
+            )
+          }
+        >
+          {recheckMessage()}
         </Notice>
       )}
 

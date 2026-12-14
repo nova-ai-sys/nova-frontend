@@ -1,4 +1,4 @@
-import type { AutomationTemplate, BrainGraph, BrainSearchResult, BrainStatus, DeviceFlowStart, DeviceFlowStatusResponse, Note, NoteSummary, ParsedAutomation, Project, ProjectDocument, RemoteFile, Review, Schedule, AuthorizeUrlResponse, ConnectionListResponse, HistoryResponse, InboxListResponse, OllamaCatalogModel, OllamaModel, OllamaStatus, PendingAction, ProviderTestResult, PullProgress, ScheduledTask, ScheduledTaskListResponse, SessionSummary, SettingsData, StreamEvent, StreamReplanEvent, StreamTaskEndEvent, StreamTaskRetryEvent, SystemMetrics, TaskExecutionListResponse, ToolInfo } from './types';
+import type { AutomationTemplate, BrainGraph, BrainSearchResult, BrainStatus, DeviceFlowStart, DeviceFlowStatusResponse, Note, NoteSummary, ParsedAutomation, Project, ProjectDocument, RemoteFile, Review, Schedule, AuthorizeUrlResponse, ConnectionListResponse, HistoryResponse, InboxListResponse, OllamaCatalogModel, OllamaModel, OllamaStatus, PendingAction, ProviderTestResult, PullProgress, RecheckResult, ScheduledTask, ScheduledTaskListResponse, SessionSummary, SettingsData, StreamEvent, StreamReplanEvent, StreamTaskEndEvent, StreamTaskRetryEvent, SystemMetrics, TaskExecutionListResponse, ToolInfo } from './types';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -581,6 +581,10 @@ export const dismissReview = (id: string) =>
   request<Review>(`/brain/reviews/${encodeURIComponent(id)}/dismiss`, { method: 'POST' });
 
 export const scanReviews = () => request<{ started: boolean }>('/brain/reviews/scan', { method: 'POST' });
+
+/** Check the open items again under the current rules; sets aside the ones that no longer hold. */
+export const recheckReviews = () =>
+  request<RecheckResult>('/brain/reviews/recheck', { method: 'POST' });
 
 /** Whether a check for things to review is running. An older API answers 404 or 405. */
 export const getReviewScan = () => request<{ running: boolean }>('/brain/reviews/scan');

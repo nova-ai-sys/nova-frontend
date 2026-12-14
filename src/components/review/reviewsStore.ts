@@ -1,6 +1,6 @@
-import { ApiError, dismissReview, getReviewScan, isUnavailable, listReviews, resolveReview, scanReviews } from '@/lib/api';
+import { ApiError, dismissReview, getReviewScan, isUnavailable, listReviews, recheckReviews, resolveReview, scanReviews } from '@/lib/api';
 import { refreshReviewCount } from '@/hooks/useReviewCount';
-import type { Review, ReviewStatus } from '@/lib/types';
+import type { RecheckResult, Review, ReviewStatus } from '@/lib/types';
 
 /**
  * The state behind the review panel, kept outside React so it can be tested
@@ -19,6 +19,14 @@ export type ReviewsPhase = 'loading' | 'ready' | 'unavailable' | 'error';
  */
 export type ScanPhase = 'idle' | 'running' | 'found' | 'nothing' | 'failed';
 
+/**
+ * Checking the open items again under the current rules ("Check again"):
+ * `done` carries what became of them.
+ */
+export type RecheckState =
+  | { phase: 'idle' | 'running' | 'failed' }
+  | { phase: 'done'; result: RecheckResult };
+
 export interface ReviewsState {
   filter: ReviewStatus;
   phase: ReviewsPhase;
@@ -30,6 +38,7 @@ export interface ReviewsState {
   /** Reviews with a request in flight, by id. */
   busy: Record<string, 'resolve' | 'dismiss'>;
   scan: { phase: ScanPhase; found: number };
+  recheck: RecheckState;
 }
 
 export interface ReviewsDeps {
@@ -37,6 +46,7 @@ export interface ReviewsDeps {
   resolveReview: typeof resolveReview;
   dismissReview: typeof dismissReview;
   scanReviews: typeof scanReviews;
+  recheckReviews: typeof recheckReviews;
   getReviewScan: typeof getReviewScan;
   refreshReviewCount: () => Promise<void> | void;
   wait: (ms: number) => Promise<void>;
@@ -59,6 +69,7 @@ const defaultDeps: ReviewsDeps = {
   resolveReview,
   dismissReview,
   scanReviews,
+  recheckReviews,
   getReviewScan,
   refreshReviewCount,
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -73,6 +84,7 @@ export class ReviewsStore {
     error: null,
     busy: {},
     scan: { phase: 'idle', found: 0 },
+    recheck: { phase: 'idle' },
   };
   private readonly deps: ReviewsDeps;
   private readonly listeners = new Set<() => void>();
@@ -221,6 +233,30 @@ export class ReviewsStore {
   /** Put the check's message away. */
   clearScan(): void {
     if (this.state.scan.phase !== 'running') this.set({ scan: { phase: 'idle', found: 0 } });
+  }
+
+  /**
+   * Check the open items again under the current rules. The API sets aside
+   * the ones that are no longer conflicts; the list is then read again.
+   * Resolves when it is over; the outcome is in `state.recheck`.
+   */
+  async recheck(): Promise<void> {
+    if (this.state.recheck.phase === 'running') return;
+    this.set({ recheck: { phase: 'running' } });
+    try {
+      const result = await this.deps.recheckReviews();
+      this.set({ recheck: { phase: 'done', result } });
+    } catch {
+      this.set({ recheck: { phase: 'failed' } });
+      return;
+    }
+    void this.deps.refreshReviewCount();
+    await this.load();
+  }
+
+  /** Put the re-check's message away. */
+  clearRecheck(): void {
+    if (this.state.recheck.phase !== 'running') this.set({ recheck: { phase: 'idle' } });
   }
 }
 

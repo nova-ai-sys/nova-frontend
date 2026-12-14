@@ -67,4 +67,20 @@ describe('ReviewCard', () => {
     expect(html).toContain('You said these two notes do not disagree.');
     expect(html).not.toContain('<textarea');
   });
+
+  it('says when NOVA, not the user, closed an item', () => {
+    const settled = render({
+      ...base,
+      status: 'resolved',
+      resolved_by: 'nova',
+      comment: 'the user — city: Valencia',
+      resolved_at: '2026-12-02T10:00:00+00:00',
+    });
+    expect(settled).toContain('Newer information, kept by NOVA');
+    expect(settled).not.toContain('Your answer');
+    const setAside = render({ ...base, status: 'dismissed', resolved_by: 'nova', resolved_at: '2026-12-02T10:00:00+00:00' });
+    expect(setAside).toContain('NOVA checked again');
+    const mine = render({ ...base, status: 'dismissed', resolved_by: 'user', resolved_at: '2026-12-02T10:00:00+00:00' });
+    expect(mine).toContain('You said these two notes do not disagree.');
+  });
 });

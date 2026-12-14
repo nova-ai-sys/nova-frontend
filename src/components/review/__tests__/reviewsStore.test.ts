@@ -7,10 +7,11 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   resolveReview: vi.fn(),
   dismissReview: vi.fn(),
   scanReviews: vi.fn(),
+  recheckReviews: vi.fn(),
   getReviewScan: vi.fn(),
 }));
 
-import { ApiError, dismissReview, getReviewScan, listReviews, resolveReview, scanReviews } from '@/lib/api';
+import { ApiError, dismissReview, getReviewScan, listReviews, recheckReviews, resolveReview, scanReviews } from '@/lib/api';
 import { noteHref, ReviewsStore, SCAN_QUIET_POLLS } from '../reviewsStore';
 
 const list = vi.mocked(listReviews);
@@ -18,6 +19,7 @@ const resolve = vi.mocked(resolveReview);
 const dismiss = vi.mocked(dismissReview);
 const scan = vi.mocked(scanReviews);
 const scanStatus = vi.mocked(getReviewScan);
+const recheck = vi.mocked(recheckReviews);
 
 const review = (id: string, status: Review['status'] = 'open'): Review => ({
   id,
@@ -282,5 +284,37 @@ describe('ReviewsStore.scan', () => {
 describe('noteHref', () => {
   it('points at the note in the brain, with the path encoded', () => {
     expect(noteHref('memories/my home.md')).toBe('/brain?note=memories%2Fmy%20home.md');
+  });
+});
+
+describe('ReviewsStore.recheck', () => {
+  it('checks the open items again and reads the list back', async () => {
+    list.mockResolvedValueOnce({ reviews: [review('a'), review('b')], open: 2 });
+    const store = makeStore();
+    await store.load();
+    recheck.mockResolvedValue({ checked: 2, kept: 1, dismissed: 1, resolved: 0 });
+    list.mockResolvedValueOnce({ reviews: [review('b')], open: 1 });
+    await store.recheck();
+    expect(recheck).toHaveBeenCalledTimes(1);
+    expect(store.getState().recheck).toEqual({
+      phase: 'done',
+      result: { checked: 2, kept: 1, dismissed: 1, resolved: 0 },
+    });
+    expect(store.getState().reviews.map((r) => r.id)).toEqual(['b']);
+    expect(store.getState().open).toBe(1);
+    expect(refreshReviewCount).toHaveBeenCalled();
+    store.clearRecheck();
+    expect(store.getState().recheck.phase).toBe('idle');
+  });
+
+  it('says when it failed and leaves the list alone', async () => {
+    list.mockResolvedValueOnce({ reviews: [review('a')], open: 1 });
+    const store = makeStore();
+    await store.load();
+    recheck.mockRejectedValue(new Error('down'));
+    await store.recheck();
+    expect(store.getState().recheck.phase).toBe('failed');
+    expect(store.getState().reviews.map((r) => r.id)).toEqual(['a']);
+    expect(list).toHaveBeenCalledTimes(1);
   });
 });
