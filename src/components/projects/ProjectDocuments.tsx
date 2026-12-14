@@ -34,6 +34,10 @@ import {
   type UploadItem,
 } from './documents';
 import { RemoteFilePicker } from './RemoteFilePicker';
+import { DriveBrowser } from './DriveBrowser';
+import { DriveImports } from './DriveImports';
+import { useDriveImports } from './useDriveImports';
+import { originOf } from './driveState';
 
 /**
  * The documents of a project: upload from the computer (button or drag and
@@ -68,6 +72,7 @@ function Documents({ projectId }: { projectId: string }) {
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [dragging, setDragging] = useState(false);
   const [picker, setPicker] = useState<RemoteProvider | null>(null);
+  const [driveOpen, setDriveOpen] = useState(false);
   const [removing, setRemoving] = useState<ProjectDocument | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
   // A long list opens a few files at a time; new files go on top, so they are always in view.
@@ -96,9 +101,16 @@ function Documents({ projectId }: { projectId: string }) {
     };
   }, [projectId, attempt]);
 
+  // An import that brought documents: fetch the list again, and the counts on the project cards.
+  const onImported = useCallback(() => {
+    setAttempt((n) => n + 1);
+    void refreshProjects().catch(() => undefined);
+  }, [refreshProjects]);
+  const imports = useDriveImports(projectId, onImported);
+
   const selection = pruneSelection(selected, documents);
   const selecting = selection.size > 0;
-  const dialogOpen = bulkOpen || !!removing || !!picker;
+  const dialogOpen = bulkOpen || !!removing || !!picker || driveOpen;
 
   // Escape lets go of the selection, unless a dialog is open: there it closes the dialog.
   useEffect(() => {
@@ -234,7 +246,7 @@ function Documents({ projectId }: { projectId: string }) {
             <Button onClick={() => fileInput.current?.click()}>
               <Upload className="h-4 w-4" aria-hidden /> {t('projects.docs.choose')}
             </Button>
-            <Button variant="secondary" onClick={() => setPicker('google')}>
+            <Button variant="secondary" onClick={() => setDriveOpen(true)}>
               <GoogleIcon className="h-4 w-4" /> {t('projects.docs.fromDrive')}
             </Button>
             <Button variant="secondary" onClick={() => setPicker('microsoft')}>
@@ -261,6 +273,8 @@ function Documents({ projectId }: { projectId: string }) {
           </ul>
         </Card>
       )}
+
+      <DriveImports imports={imports} />
 
       {list.status === 'loading' && (
         <Card className="flex justify-center py-10">
@@ -350,6 +364,13 @@ function Documents({ projectId }: { projectId: string }) {
           )}
         </Card>
       )}
+
+      <DriveBrowser
+        open={driveOpen}
+        projectId={projectId}
+        onClose={() => setDriveOpen(false)}
+        onStarted={imports.add}
+      />
 
       <RemoteFilePicker
         provider={picker}
@@ -564,6 +585,7 @@ export function DocumentRow({
 }) {
   const { t, lang } = useI18n();
   const added = formatDate(document.added_at, lang);
+  const origin = originOf(document, t(`projects.docs.kind.${document.kind === 'onedrive' ? 'onedrive' : 'drive'}`));
   const details = [
     t(`projects.docs.type.${documentType(document)}`),
     document.size > 0
@@ -600,6 +622,11 @@ export function DocumentRow({
           {document.status === 'error' && <Badge tone="danger">{t('projects.docs.status.error')}</Badge>}
         </p>
         <p className="mt-0.5 text-xs text-fg-muted">{details.join(' · ')}</p>
+        {origin && (
+          <p className="mt-0.5 truncate text-xs text-fg-subtle" title={origin}>
+            {t('projects.docs.origin', { origin })}
+          </p>
+        )}
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {document.status !== 'missing' && document.note_path && (

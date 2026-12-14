@@ -23,6 +23,8 @@ vi.mock('@/lib/api', async (original) => ({
   uploadProjectDocument: vi.fn(),
   deleteProjectDocument: vi.fn(),
   deleteProjectDocuments: vi.fn(),
+  listDriveImports: vi.fn(async () => []),
+  listLinkedFolders: vi.fn(async () => []),
 }));
 
 const list = vi.mocked(api.listProjectDocuments);
