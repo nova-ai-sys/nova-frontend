@@ -11,6 +11,9 @@ import { refreshInboxCount } from './useInboxCount';
 /** Fired on `window` when a routine result reaches the inbox; the inbox page reloads on it. */
 export const INBOX_EVENT = 'nova:inbox';
 
+/** Fired on `window` with a Drive import's progress; the project's documents follow it. */
+export const IMPORT_EVENT = 'nova:import';
+
 type InboxEvent = Extract<LiveEvent, { type: 'inbox' }>;
 
 /**
@@ -77,6 +80,7 @@ export function useLiveEvents(): string {
       source.onmessage = (message: MessageEvent<string>) => {
         const event = parseLiveEvent(message.data);
         if (event?.type === 'inbox') onInbox.current(event);
+        else if (event?.type === 'import') window.dispatchEvent(new CustomEvent(IMPORT_EVENT, { detail: event.job }));
       };
       // The browser's own retry gives up on an error status (the API not up
       // yet behind the dev proxy), so reconnecting is done here, with backoff.

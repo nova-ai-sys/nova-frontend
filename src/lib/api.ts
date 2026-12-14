@@ -1,3 +1,4 @@
+import type { DriveImport, DrivePage, DrivePlace, LinkedFolder } from './types';
 import type { AutomationTemplate, BrainGraph, BrainSearchResult, BrainStatus, DeviceFlowStart, DeviceFlowStatusResponse, Note, NoteSummary, ParsedAutomation, Project, ProjectDocument, RemoteFile, Review, Schedule, AuthorizeUrlResponse, ConnectionListResponse, HistoryResponse, InboxListResponse, OllamaCatalogModel, OllamaModel, OllamaStatus, PendingAction, ProviderTestResult, PullProgress, RecheckResult, ScheduledTask, ScheduledTaskListResponse, SessionSummary, SettingsData, StreamEvent, StreamReplanEvent, StreamTaskEndEvent, StreamTaskRetryEvent, SystemMetrics, TaskExecutionListResponse, ToolInfo } from './types';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
@@ -529,6 +530,63 @@ export async function listRemoteFiles(
   const data = await request<{ files: RemoteFile[] }>(`/connections/${provider}/files${query({ q })}`, { signal });
   return data.files;
 }
+
+/* ── Google Drive browser and folder imports ──────────────── */
+
+/** My Drive, Shared with me, Starred, Recent and each shared drive. 409: Google is not connected. */
+export async function listDrivePlaces(signal?: AbortSignal): Promise<DrivePlace[]> {
+  return (await request<{ places: DrivePlace[] }>('/connections/google/places', { signal })).places;
+}
+
+/** One page of a place or a folder in it, folders first; `q` searches by name there. */
+export const browseDrive = (
+  params: { place: string; folder?: string | null; q?: string; page_token?: string | null; with_path?: boolean },
+  signal?: AbortSignal,
+) =>
+  request<DrivePage>(
+    `/connections/google/browse${query({
+      place: params.place,
+      folder: params.folder || undefined,
+      q: params.q?.trim() || undefined,
+      page_token: params.page_token || undefined,
+      with_path: params.with_path ? true : undefined,
+    })}`,
+    { signal },
+  );
+
+/** Start reading Drive files and folders into a project; answers at once with the import (202). */
+export const startDriveImport = (projectId: string, ids: readonly string[], label?: string) =>
+  request<DriveImport>(`/projects/${encodeURIComponent(projectId)}/imports`, {
+    method: 'POST',
+    json: { provider: 'google', ids, ...(label ? { label } : {}) },
+  });
+
+export async function listDriveImports(projectId: string, signal?: AbortSignal): Promise<DriveImport[]> {
+  return (await request<{ imports: DriveImport[] }>(`/projects/${encodeURIComponent(projectId)}/imports`, { signal })).imports;
+}
+
+export const cancelDriveImport = (projectId: string, jobId: string) =>
+  request<DriveImport>(
+    `/projects/${encodeURIComponent(projectId)}/imports/${encodeURIComponent(jobId)}/cancel`,
+    { method: 'POST' },
+  );
+
+export async function listLinkedFolders(projectId: string): Promise<LinkedFolder[]> {
+  return (await request<{ folders: LinkedFolder[] }>(`/projects/${encodeURIComponent(projectId)}/linked-folders`)).folders;
+}
+
+/** Read the linked folders again: new and changed files only. */
+export const syncLinkedFolders = (projectId: string, ids?: readonly string[]) =>
+  request<DriveImport>(`/projects/${encodeURIComponent(projectId)}/linked-folders/sync`, {
+    method: 'POST',
+    json: ids ? { ids } : {},
+  });
+
+export const unlinkFolder = (projectId: string, folderId: string) =>
+  request<{ unlinked: boolean }>(
+    `/projects/${encodeURIComponent(projectId)}/linked-folders/${encodeURIComponent(folderId)}`,
+    { method: 'DELETE' },
+  );
 
 /* ── Brain ────────────────────────────────────────────────── */
 

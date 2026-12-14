@@ -74,6 +74,9 @@ export function parseLiveEvent(data: string): LiveEvent | null {
   try {
     const event = JSON.parse(data) as Partial<LiveEvent> | null;
     if (event?.type === 'ping') return { type: 'ping' };
+    if (event?.type === 'import' && event.job && typeof event.job === 'object' && typeof event.job.id === 'string') {
+      return { type: 'import', job: event.job };
+    }
     if (event?.type === 'inbox' && typeof event.id === 'string') {
       return {
         type: 'inbox',

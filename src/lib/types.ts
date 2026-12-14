@@ -435,7 +435,8 @@ export interface InboxListResponse {
 /** What `GET /api/v1/events` sends. */
 export type LiveEvent =
   | { type: 'ping' }
-  | { type: 'inbox'; id: string; task_id?: string; task_name: string; status: 'success' | 'error'; preview: string };
+  | { type: 'inbox'; id: string; task_id?: string; task_name: string; status: 'success' | 'error'; preview: string }
+  | { type: 'import'; job: DriveImport };
 
 /* ── External service connections ────────────────────────── */
 
@@ -658,8 +659,102 @@ export interface ProjectDocument {
   /** The brain note holding this document's text. */
   note_path: string;
   source_url: string | null;
+  /** The Drive folders it came from, for a folder import ("Marketing › 2026"). */
+  source_path?: string | null;
   status: ProjectDocumentStatus;
   added_at: string;
+}
+
+/* ── Google Drive browser and folder imports ──────────────── */
+
+export type DrivePlaceKind = 'my_drive' | 'shared_with_me' | 'starred' | 'recent' | 'shared_drive';
+
+/** Where files live: My Drive, Shared with me, Starred, Recent, or a shared drive (`drive:<id>`). */
+export interface DrivePlace {
+  id: string;
+  kind: DrivePlaceKind;
+  /** A shared drive's name; the fixed places are named by the interface. */
+  name: string | null;
+}
+
+/** A file or folder in Drive, as `GET /connections/google/browse` lists it. */
+export interface DriveItem {
+  id: string;
+  name: string;
+  mime: string;
+  folder: boolean;
+  /** NOVA can read it (or it is a folder). */
+  supported: boolean;
+  modified: string | null;
+  size: number | null;
+  owner: string | null;
+  icon_link: string | null;
+  url: string | null;
+  drive_id: string | null;
+  shortcut: boolean;
+}
+
+export interface DriveCrumb {
+  id: string;
+  name: string;
+}
+
+export interface DrivePage {
+  items: DriveItem[];
+  next_page_token: string | null;
+  incomplete: boolean;
+  /** The folders from the place down to the one asked for, when asked with `with_path`. */
+  path: DriveCrumb[] | null;
+}
+
+export type DriveImportStatus = 'listing' | 'importing' | 'saving' | 'done' | 'cancelled' | 'failed';
+
+/** Why a file was not read: what it is (video, image…) or what stopped it. */
+export type DriveSkipReason =
+  | 'video'
+  | 'image'
+  | 'audio'
+  | 'archive'
+  | 'other'
+  | 'unchanged'
+  | 'too_large'
+  | 'no_text'
+  | 'limit';
+
+/** An import of Drive files and folders into a project, running or finished. */
+export interface DriveImport {
+  id: string;
+  project_id: string;
+  provider: 'google';
+  label: string;
+  status: DriveImportStatus;
+  found: number;
+  total: number;
+  done: number;
+  imported: number;
+  updated: number;
+  skipped: Partial<Record<DriveSkipReason, number>>;
+  skipped_total: number;
+  failed: number;
+  failures: { name: string; reason: string }[];
+  current: string | null;
+  capped: boolean;
+  too_deep: number;
+  limits: { max_depth: number; max_files: number };
+  folders: { id: string; name: string }[];
+  error: string | null;
+  started_at: string;
+  finished_at: string | null;
+}
+
+/** A Drive folder imported into a project, which "Sync again" reads anew. */
+export interface LinkedFolder {
+  id: string;
+  provider: 'google';
+  name: string;
+  drive_id: string | null;
+  linked_at: string;
+  last_synced_at: string | null;
 }
 
 /* ── Brain ────────────────────────────────────────────────── */

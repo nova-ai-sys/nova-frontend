@@ -81,6 +81,12 @@ describe('the live event stream', () => {
     expect(parseLiveEvent('{"type":"other"}')).toBeNull();
     expect(parseLiveEvent('{"type":"inbox"}')).toBeNull();
     expect(parseLiveEvent('not json')).toBeNull();
+    // A Drive import's progress is passed on whole; one without a job is not.
+    expect(parseLiveEvent('{"type":"import","job":{"id":"j1","status":"importing"}}')).toEqual({
+      type: 'import',
+      job: { id: 'j1', status: 'importing' },
+    });
+    expect(parseLiveEvent('{"type":"import"}')).toBeNull();
   });
 
   it('waits longer after each failed reconnect, up to 30 s', () => {
