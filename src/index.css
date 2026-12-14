@@ -571,6 +571,13 @@
   }
 }
 
+/* The screen being left, on its way out (see useRouteTransition). */
+.route-leaving {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease-in;
+}
+
 /* Code-block scrollbars sit on the dark code surface in both themes. */
 .code-scroll {
   scrollbar-color: var(--code-line) transparent !important;
