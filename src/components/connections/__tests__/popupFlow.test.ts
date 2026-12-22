@@ -8,7 +8,7 @@ const authorize = vi.mocked(getAuthorizeUrl);
 const URL = 'https://accounts.google.com/o/oauth2/v2/auth?state=abc';
 
 function setup({ blocked = false } = {}) {
-  const popup: PopupHandle & { close: ReturnType<typeof vi.fn> } = { location: { href: '' }, close: vi.fn() };
+  const popup: PopupHandle & { close: ReturnType<typeof vi.fn<() => void>> } = { location: { href: '' }, close: vi.fn<() => void>() };
   const openWindow = vi.fn(() => (blocked ? null : popup));
   const isConnected = vi.fn(async () => false);
   const states: PopupFlowState[] = [];

@@ -11,7 +11,6 @@ import {
   Cpu,
   Database,
   FileText,
-  Github,
   Globe,
   HelpCircle,
   Link2,
@@ -23,6 +22,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import { Github } from '@/components/ui/GithubIcon';
 import { DocsMarkdown } from '@/components/docs/DocsMarkdown';
 import { Spinner } from '@/components/ui/Spinner';
 import { useDocs, type DocPage } from '@/hooks/useDocs';
