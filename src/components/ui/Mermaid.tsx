@@ -99,7 +99,7 @@ function configure(mermaid: typeof import('mermaid').default, dark: boolean) {
     // the diagram itself, by measuring its natural dimensions and scaling
     // to fit — an SVG that stretches to its parent would make that
     // measurement circular and the fit would never settle.
-    flowchart: { curve: 'basis', htmlLabels: true, padding: 12, useMaxWidth: false },
+    flowchart: { curve: 'basis', padding: 12, useMaxWidth: false },
     sequence: { mirrorActors: false, useMaxWidth: false },
   });
 }

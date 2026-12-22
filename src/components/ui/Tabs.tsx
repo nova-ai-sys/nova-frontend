@@ -23,7 +23,7 @@ export function Tabs<T extends string>({ label, value, options, onChange, classN
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const index = options.findIndex((o) => o.value === value);
-    let next = index;
+    let next: number;
     if (e.key === 'ArrowRight') next = (index + 1) % options.length;
     else if (e.key === 'ArrowLeft') next = (index - 1 + options.length) % options.length;
     else if (e.key === 'Home') next = 0;
@@ -99,7 +99,7 @@ export function SegmentedControl<T extends string>({ label, value, options, onCh
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const index = options.findIndex((o) => o.value === value);
-    let next = index;
+    let next: number;
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (index + 1) % options.length;
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (index - 1 + options.length) % options.length;
     else return;
